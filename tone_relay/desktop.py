@@ -8130,7 +8130,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         if self.reference is None or self.reference_loading:
             return None
         anchor = self._snapshot(shot)
-        # (3.2: a match for many photos is for everybody on them: the one person stands on this photo only)
+        # (3.2: a match for many photos is for everybody on them, save where a person was chosen on the photo: match_region.for_photo)
         anchor = replace(anchor, match_regions=match_region.at(anchor.match_regions, None))
         if isinstance(self.reference, CubeLook):
             strength = (anchor.tone, anchor.chroma, anchor.protect)
@@ -8261,7 +8261,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 if current and result.match_p1 is not None and result.match_p1['status'] != 'cross-scene':
                     values.update(match=result.fit, match_p1=result.match_p1, reference_epoch=epoch,
                                   match_mode=reference.mode, fitted_mode=reference.mode)
-                    values['match_regions'] = reference.anchor.match_regions
+                    values['match_regions'] = match_region.for_photo(reference.anchor.match_regions, result.photo.match_regions)
                     if result.strength is not None:
                         values.update(zip(('tone', 'chroma', 'skin'), (round(v * 100) for v in result.strength)))
                 elif result.fit is not None and current:
@@ -8270,7 +8270,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                                   chroma=round(reference.chroma * 100), skin=round(reference.protect * 100),
                                   match_p1=result.match_p1,
                                   match_guard=reference.anchor.match_guard,
-                                  match_regions=reference.anchor.match_regions)
+                                  match_regions=match_region.for_photo(reference.anchor.match_regions, result.photo.match_regions))
                 if portrait is not None and result.outputs:
                     values['portrait'] = copy_settings.portrait_for(portrait, shot)
                 change = PhotoChange.apply(shot, **values)

@@ -105,6 +105,7 @@ def _plan_matcher(reference, size):
 
     def on_parts(photo):
         found = match_region.on_photo(photo.preview, photo.portrait, photo.strokes, photo.analysis, strict=False)
+        found = found.of(match_region.who(photo.match_regions))
         return match_region.fit(match_whole(photo), found, where, reference.mode)
     if reference.mode == 'aligned':         # (one calibration, from the anchor, as for the whole photo)
         match = on_parts(replace(reference.anchor, preview=_pixels(reference.anchor, size)))
@@ -205,7 +206,7 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
         report('分析參考色調…' if match_photo else '準備匯出照片…')
         result = BatchResult(photo)
         try:
-            regions = photo.match_regions if ref is None else ref.anchor.match_regions
+            regions = photo.match_regions if ref is None else match_region.for_photo(ref.anchor.match_regions, photo.match_regions)
             if regions and photo.preview is None:
                 photo = replace(photo, preview=_pixels(photo, preview_side))     # (one frame: the parts are found on it once)
             record, cleared = photo.match_p1, False

@@ -70,6 +70,12 @@ def at(parts, place):
     return parts if place is None or not parts else (*parts, '@{:.5f},{:.5f}'.format(*place))
 
 
+def for_photo(parts, own):
+    """The parts a match for many photos is on, for the photo whose parts are `own`: of the person who was chosen on that photo,
+    else of everybody (another photo's person stands elsewhere)."""
+    return at(parts, who(own))
+
+
 def moved(parts, point):
     """The parts with the person's place taken to another frame (frame_change.py)."""
     place = who(parts)

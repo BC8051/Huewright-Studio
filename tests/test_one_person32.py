@@ -21,6 +21,7 @@ from test_skin_steps33 import analysis_of, face_row, grainy_skin, photo, stain  
 
 from tone_relay import copy_settings, frame_change, i18n, light_scene, match_region as M, one_person as P  # noqa: E402
 from tone_relay import one_person_panel as panel  # noqa: E402
+from tone_relay.batch import BatchPhoto, BatchReference, process_batch  # noqa: E402
 from tone_relay.color import Color, build_cube  # noqa: E402
 from tone_relay.edit_state import EditSettings, decode_state, encode_state, look_digest, newer_features  # noqa: E402
 from tone_relay.exports import Formats, export_photo  # noqa: E402
@@ -338,6 +339,26 @@ class OnAPhoto(unittest.TestCase):
         self.assertEqual(float(np.abs(laid - before)[:, side:].max()), 0.)
         self.assertGreater(float(np.abs(laid - before)[:, :side].max()), .02)
 
+    def test_a_match_for_many_photos_keeps_the_person_of_each(self):
+        place = self.people.persons[0].place
+        entry = BatchPhoto(self.path, None, Color(), Optics(), Retouch(), (), None, None, .65, .85, .4)
+        other = self.small[::-1] // 2 + 9000
+        reference = BatchReference(other, 'scene', replace(entry, match_regions=M.PARTS), .65, .85, .4,
+                                   parts=lambda: M.Reference((other,)))
+        folder = Path(self.folder.name) / 'batch'
+        folder.mkdir()
+        results = process_batch((replace(entry, match_regions=M.at(('hair',), place)), entry), reference, destination=folder,
+                                formats=Formats(tiff=True))
+        self.assertFalse([result.problems for result in results if result.problems])
+        side = self.full.shape[1] // 2 + 20
+        moved = [np.abs(load_photo(next(p for p in result.outputs if str(p).endswith('.tif'))).image.astype(np.int32) - self.full).max(-1)
+                 for result in results]
+        self.assertLessEqual(int(moved[0][:, side:].max()), 1)      # his alone
+        self.assertGreater(int(moved[0][:, :side].max()), 1000)
+        self.assertGreater(int(moved[1][:, side:].max()), 1000)     # nobody was chosen on that photo: everybody
+        his, all_ = (next(fit.match for fit in result.fit.parts if fit.part == 'hair').chroma for result in results)
+        self.assertFalse(np.array_equal(his, all_))                 # (fitted from his own hair)
+
 
 class Window(keys.Window):
     def setUp(self):
@@ -496,6 +517,26 @@ class Window(keys.Window):
         self.assertEqual(w.current.match_regions, ('skin', 'clothes'))
         w._region_clicked(0)
         self.assertEqual(w.current.match_regions, ())
+
+    def test_a_batch_leaves_the_person_who_was_chosen(self):
+        from tone_relay.batch import BatchResult
+        from tone_relay.color import Match
+        w = self.w
+        w.current.match_regions = M.at(('skin', 'hair'), RIGHT)
+        w.reference, table = self.w.current.photo.image, np.zeros((5, 9))
+        fit = Match(chroma=table)
+        asked = []
+
+        def batch(photos, reference, **_):
+            asked.append((reference.anchor.match_regions, [photo_.match_regions for photo_ in photos]))
+            return [BatchResult(photo_, fit) for photo_ in photos]
+        self.w.reference = mock.Mock(image=w.current.photo.image)
+        with mock.patch.object(self.desktop, 'process_batch', batch), mock.patch('tone_relay.desktop.exec_localized'):
+            w._run_batch(w.photos, w._batch_reference(w.current))
+            self.wait(lambda: w.batch_job is None and not w.matching, 'batch')
+        self.assertEqual(asked[0][0], ('skin', 'hair'))
+        self.assertEqual([shot.match_regions for shot in w.photos], [M.at(('skin', 'hair'), RIGHT), ('skin', 'hair'), ('skin', 'hair')])
+        w.reference = None
 
     def test_three_languages(self):
         w = self.w
