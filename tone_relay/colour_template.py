@@ -70,9 +70,9 @@ WEIGHTS = np.array([.6, 1.4, 1.4])      # of L, a, b in the distance of two mate
 ALIKE = .05                 # OKLab: a material this far from the nearest colour of the palette counts half
 EASY = np.array([4e-5, 8e-5, 1.2e-4, 1e-4])     # what a light costs: of two that fit as well, the smaller one
 
-BESIDE = .3                 # what the subject network gives less than this is not the person
-SEEN = .03                  # OKLab: a change that is seen
-SPILT = .05                 # of a part: from here on `beside` says so
+SEEN = .03                  # OKLab: a change, or a difference, that is seen
+ONE_COLOUR = .05            # OKLab: two places of one colour, for `beside`
+SPILT = .02                 # of a part: from here on `beside` says so
 
 
 class TemplateError(ValueError):
@@ -304,27 +304,53 @@ def only_parts(match):
 
 
 def beside(found, match, regions, strengths):
-    """{part: share}: how much of what the match visibly changes on a part lies outside the person, where that is worth a word.
+    """What the user should look at: {part: share} where that much of the part is probably something of the same colour behind or
+    beside the person, and visibly changes with it; {'edge': share} where hair and clothes have one colour and get two.
 
-    A part's outline follows the colours of the photo. A wall, a flower or a dress of the wig's own colour beside the wig is taken
-    along by it. Whether a pixel is the person's is asked of another network, which looks for the subject and not for parts of him."""
+    A part's outline follows the colours of the photo. Of a wall in the colour of the costume it takes a piece along. Whether a pixel
+    is the person's is asked of another network, which looks for the subject; that one leaves out boots and dark sleeves, so what it
+    calls outside counts only where the photo goes on beyond the outline in the same colour. How often this is right:
+    docs/studio/COLOUR-TEMPLATES-3.2.md."""
     regions = [part for part in PARTS if part in regions and part in found.outlines]
     if not regions:
         return {}
     h, w = found.picture.shape[:2]
-    away = _resized(_u2net(found.picture, 'subject'), (w, h)) < BESIDE
-    plain, spilt = build_cube(None, *strengths), {}
-    for part, cube in cubes(match, regions, *strengths).items():
+    outside = _resized(_u2net(found.picture, 'subject'), (w, h)) < .5
+    lab, plain = cv2.blur(rgb_to_lab(as_float(found.picture)), (3, 3)), build_cube(None, *strengths)
+    laid, said = cubes(match, regions, *strengths), {}
+
+    def moved(cube, places):
+        pixels = found.picture[places][:, None]
+        return (rgb_to_lab(np.clip(apply_cube(pixels, cube), 0, 1)) - rgb_to_lab(np.clip(apply_cube(pixels, plain), 0, 1)))[:, 0]
+    for part, cube in laid.items():
         own = found.share(part) > .5
-        there = own & away
-        if there.sum() < SPILT * own.sum():
-            continue
-        pixels = found.picture[there][:, None]
-        moved = np.linalg.norm(rgb_to_lab(np.clip(apply_cube(pixels, cube), 0, 1)) - rgb_to_lab(np.clip(apply_cube(pixels, plain), 0, 1)), axis=-1)
-        share = float((moved > SEEN).sum() / own.sum())
-        if share >= SPILT:
-            spilt[part] = share
-    return spilt
+        size, taken = own.sum(), np.zeros((h, w), bool)
+        count, pieces, areas, _ = cv2.connectedComponentsWithStats(
+            cv2.morphologyEx((own & outside).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)))
+        for index in range(1, count):
+            if areas[index, cv2.CC_STAT_AREA] < .004 * size:
+                continue
+            piece = pieces == index
+            beyond = lab[(cv2.dilate(piece.astype(np.uint8), np.ones((25, 25), np.uint8)) > 0) & ~own & outside]
+            if len(beyond) < 40:
+                continue
+            here, there = lab[piece], beyond[::max(1, len(beyond) // 300)]
+            some = here[::max(1, len(here) // 300)]
+            near = np.sqrt(((some[:, None] - there) ** 2).sum(-1)).min(1) < SEEN
+            if np.linalg.norm(np.median(here, 0) - np.median(beyond, 0)) < ONE_COLOUR and near.mean() >= .5:
+                taken |= piece
+        if taken.sum() >= SPILT * size:
+            share = float((np.linalg.norm(moved(cube, taken), axis=-1) > SEEN).sum() / size)
+            if share >= SPILT:
+                said[part] = share
+    hair, clothes = (found.core(part) if part in found.outlines else None for part in ('hair', 'clothes'))
+    if hair is not None and clothes is not None and {'hair', 'clothes'} & set(regions):
+        if np.linalg.norm(np.median(lab[hair], 0) - np.median(lab[clothes], 0)) < ONE_COLOUR:
+            shifts = [np.median(moved(laid[part], own), 0) if part in laid else np.zeros(3) for part, own in (('hair', hair), ('clothes', clothes))]
+            apart = float(np.linalg.norm(shifts[0] - shifts[1]))
+            if apart > SEEN:
+                said['edge'] = apart
+    return said
 
 
 def nothing(picture):

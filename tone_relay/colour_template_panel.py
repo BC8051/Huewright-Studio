@@ -31,7 +31,8 @@ NOTES = {
     'nothing': '這張照片沒有找到「{name}」裡的部位，沒有改動。',
     'keep_one': '範本要套用到至少一個部位。不要追色請按「清除目前追色」。',
     'again': '這張照片已套用這個範本。',
-    'beside': '{parts}以外的地方也有 {share}% 跟著變色，多半是背景或物品同色。請放大看邊緣；不自然時取消那個部位。',
+    'beside': '{parts}的範圍裡約 {share}% 可能是同色的背景或物品，也跟著變色。請放大看，不自然時取消那個部位。',
+    'edge': '頭髮和服裝顏色很接近，兩者的分界可能不準。請放大看。',
 }
 SWATCH = QSize(66, 20)
 ROWS = 5            # of the list that are seen at once
@@ -326,14 +327,16 @@ class ColourTemplates:
         known = self._template_made(shot.match)
         if known is None:
             return None
-        spilt = {part: share for part, share in known[1].items() if part in shot.match_regions}
+        wanted = {*shot.match_regions, *(('edge',) if {'hair', 'clothes'} & set(shot.match_regions) else ())}
+        spilt = {part: share for part, share in known[1].items() if part in wanted}
         if not spilt:
             return None
-        return tr(self._fit_note(shot)) + '\n' + tr(self._beside_text(spilt))
-
-    @staticmethod
-    def _beside_text(spilt):
-        return NOTES['beside'].format(parts=match_region.listed(spilt), share=round(100 * max(spilt.values())))
+        lines, parts = [self._fit_note(shot)], [part for part in PARTS if part in spilt]
+        if parts:
+            lines.append(NOTES['beside'].format(parts=match_region.listed(parts), share=round(100 * max(spilt[part] for part in parts))))
+        if 'edge' in spilt:
+            lines.append(NOTES['edge'])
+        return '\n'.join(map(tr, lines))
 
     # --- on many
     def _template_batch(self, shot, anchor):
@@ -353,7 +356,7 @@ class ColourTemplates:
         self.template_fits.extend((match, beside, None) for match, beside in run.done.values())
         spilt = [path for path, (_, beside) in run.done.items() if beside]
         if spilt:
-            lines.append(tr(f'{len(spilt)} 張的背景或物品和假髮、服裝同色，可能一起變色，請看一下：') + _names(spilt))
+            lines.append(tr(f'{len(spilt)} 張有同色的地方，可能跟著變色或分界不準，請放大看：') + _names(spilt))
         return lines
 
     # --- saving

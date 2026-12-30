@@ -2207,7 +2207,7 @@
     "這張照片沒有找到「{name}」裡的部位，沒有改動。": "None of the parts of “{name}” were found in this photo. Nothing was changed.",
     "範本要套用到至少一個部位。不要追色請按「清除目前追色」。": "A template needs at least one part. To remove it press “Clear Current Color Match”.",
     "這張照片已套用這個範本。": "This photo already has this template.",
-    "{parts}以外的地方也有 {share}% 跟著變色，多半是背景或物品同色。請放大看邊緣；不自然時取消那個部位。": "About {share}% of the change lies outside the person ({parts}): the background or an object probably has the same color. Zoom in on the edges, and switch that part off if it looks wrong.",
+    "{parts}的範圍裡約 {share}% 可能是同色的背景或物品，也跟著變色。請放大看，不自然時取消那個部位。": "About {share}% of this may be a background or object of the same color ({parts}), and it changed as well. Zoom in, and switch the part off if it looks wrong.",
     "存成角色色彩範本": "Save Character Colors",
     "例如角色名": "For example the character",
     "取自": "Taken from",
@@ -2224,7 +2224,7 @@
     "套用角色色彩範本": "Character Colors",
     "無法套用範本": "Could Not Apply the Template",
     "{count} 張沒有找到範本裡的部位，沒有改動：": "{count} without any part of the template, not changed:",
-    "{count} 張的背景或物品和假髮、服裝同色，可能一起變色，請看一下：": "{count} with a background or object in the color of the wig or costume. It may have changed as well, please look:",
+    "{count} 張有同色的地方，可能跟著變色或分界不準，請放大看：": "{count} with something of the same color beside the person, which may have changed as well. Please zoom in:",
     "預覽更新完再按一次「存成範本」。": "Press “Save as Template” again when the preview is up to date.",
     "正在量這張照片的顏色…": "Measuring the colors of this photo…",
     "無法存成範本": "Could Not Save the Template",
@@ -2253,7 +2253,8 @@
     "範本沒有可用的名稱。": "The template has no usable name.",
     "範本裡的顏色數值不正確。": "The colors in the template are not valid.",
     "範本太多，請先刪除不用的。": "There are too many templates. Delete some first.",
-    "名稱": "Name"
+    "名稱": "Name",
+    "頭髮和服裝顏色很接近，兩者的分界可能不準。請放大看。": "Hair and clothes have nearly the same color, so the edge between them may be off. Please zoom in."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4463,7 +4464,7 @@
     "這張照片沒有找到「{name}」裡的部位，沒有改動。": "这张照片没有找到“{name}”里的部位，没有改动。",
     "範本要套用到至少一個部位。不要追色請按「清除目前追色」。": "模板要应用到至少一个部位。不要追色请按“清除目前追色”。",
     "這張照片已套用這個範本。": "这张照片已应用这个模板。",
-    "{parts}以外的地方也有 {share}% 跟著變色，多半是背景或物品同色。請放大看邊緣；不自然時取消那個部位。": "{parts}以外的地方也有 {share}% 跟着变色，多半是背景或物品同色。请放大看边缘；不自然时取消那个部位。",
+    "{parts}的範圍裡約 {share}% 可能是同色的背景或物品，也跟著變色。請放大看，不自然時取消那個部位。": "{parts}的范围里约 {share}% 可能是同色的背景或物品，也跟着变色。请放大看，不自然时取消那个部位。",
     "存成角色色彩範本": "存成角色色彩模板",
     "例如角色名": "例如角色名",
     "取自": "取自",
@@ -4480,7 +4481,7 @@
     "套用角色色彩範本": "应用角色色彩模板",
     "無法套用範本": "无法应用模板",
     "{count} 張沒有找到範本裡的部位，沒有改動：": "{count} 张没有找到模板里的部位，没有改动：",
-    "{count} 張的背景或物品和假髮、服裝同色，可能一起變色，請看一下：": "{count} 张的背景或物品和假发、服装同色，可能一起变色，请看一下：",
+    "{count} 張有同色的地方，可能跟著變色或分界不準，請放大看：": "{count} 张有同色的地方，可能跟着变色或分界不准，请放大看：",
     "預覽更新完再按一次「存成範本」。": "预览更新完再按一次“存成模板”。",
     "正在量這張照片的顏色…": "正在量这张照片的颜色…",
     "無法存成範本": "无法存成模板",
@@ -4509,6 +4510,7 @@
     "範本沒有可用的名稱。": "模板没有可用的名称。",
     "範本裡的顏色數值不正確。": "模板里的颜色数值不正确。",
     "範本太多，請先刪除不用的。": "模板太多，请先删除不用的。",
-    "名稱": "名称"
+    "名稱": "名称",
+    "頭髮和服裝顏色很接近，兩者的分界可能不準。請放大看。": "头发和服装颜色很接近，两者的分界可能不准。请放大看。"
   }
 }

@@ -277,18 +277,43 @@ class Files(unittest.TestCase):
 
 
 class Beside(unittest.TestCase):
-    def test_what_changes_outside_the_person_is_said(self):
-        photo = person(light=WARM)
-        match = T.fit(template(person()), photo)
-        everywhere, h, w = np.ones(photo.picture.shape[:2], np.float32), *photo.picture.shape[:2]
-        half = everywhere.copy()
-        half[:, 80:120] = 0                                         # half of what is called hair is not the person
-        for subject, wanted in ((everywhere, {}), (half, {'hair': .5})):
-            with mock.patch.object(T, '_u2net', return_value=subject):
-                found = T.beside(photo, match, M.PARTS, (.65, .85, .4))
-                self.assertEqual({part: round(share, 1) for part, share in found.items()}, wanted)
-                self.assertEqual(T.beside(photo, match, ('skin',), (.65, .85, .4)), {})
-                self.assertEqual(T.beside(photo, match, M.PARTS, (0., 0., 0.)), {})     # (nothing changes: nothing to say)
+    """The hair takes a piece of what is beside it along: 20 of its 60 columns, and the photo goes on after them."""
+
+    def photo(self, wall):
+        whole = person(light=WARM)
+        picture = whole.picture.copy()
+        x = np.arange(80, 160) if wall is None else np.arange(160, 240)
+        picture[:, 120:160] = picture[:, x[40:]] if wall is None else to_u16(np.clip(lab_to_rgb(np.tile(np.array(wall, np.float32), (160, 40, 1))), 0, 1))
+        hair = np.zeros(picture.shape[:2], bool)
+        hair[:, 80:140] = True
+        return M.Parts({**whole.outlines, 'hair': Flat(hair)}, picture)
+
+    def said(self, photo, regions=M.PARTS, strengths=(.65, .85, .4), subject=None, like=None):
+        if subject is None:
+            subject = np.ones(photo.picture.shape[:2], np.float32)
+            subject[:, 120:160] = 0
+        match = T.fit(template(like or person()), photo)
+        with mock.patch.object(T, '_u2net', return_value=subject):
+            return T.beside(photo, match, regions, strengths)
+
+    def test_a_wall_in_the_colour_of_the_wig(self):
+        found = self.said(self.photo(None))
+        self.assertEqual(set(found), {'hair'})
+        self.assertAlmostEqual(found['hair'], 1 / 3, delta=.05)
+        self.assertEqual(self.said(self.photo(None), ('skin',)), {})
+        self.assertEqual(self.said(self.photo(None), strengths=(0., 0., 0.)), {})           # (nothing changes: nothing to say)
+        self.assertEqual(self.said(self.photo(None), subject=np.ones((160, 400), np.float32)), {})
+
+    def test_what_the_subject_network_leaves_out_is_not_enough(self):
+        photo = self.photo(None)
+        photo.picture[:, 140:160] = to_u16(np.array([.1, .5, .1]))  # the photo does not go on in the same colour: boots, a sleeve
+        self.assertEqual(self.said(photo), {})
+
+    def test_hair_and_dress_of_one_colour(self):
+        same = person(clothes=((HAIR, 1.),), light=WARM)
+        everybody = np.ones((160, 400), np.float32)
+        self.assertEqual(set(self.said(same, ('hair',), subject=everybody)), {'edge'})      # one changes, the other does not
+        self.assertEqual(self.said(same, subject=everybody, like=person(clothes=((HAIR, 1.),))), {})    # both change alike
 
 
 @MODELS
@@ -483,23 +508,26 @@ class Window(keys.Window):
     def test_a_batch_names_the_photos_that_need_a_look(self):
         w = self.w
         self.save()
-        half = np.ones((160, 400), np.float32)
-        half[:, 80:120] = 0
         notices = []
+        lamp = resize_photo(load_photo(self.people[1], 1560).image, 400)
+
+        def beside(found, *_):
+            return {'hair': .31} if np.array_equal(found.picture, lamp) else {}
 
         def look(image):                                            # one of the photos shows nobody
             return M.Parts({}, resize_photo(image, 400)) if np.ptp(image[::9, ::9].astype(int)) < 9000 else thirds(image)
         with (mock.patch.object(self.desktop, 'exec_localized', lambda box, *_: notices.append(box.text())),
-              mock.patch.object(T, '_u2net', lambda *_: half), mock.patch.object(M, 'look', look)):
+              mock.patch.object(T, 'beside', beside), mock.patch.object(M, 'look', look)):
             light_scene._known.clear()
             w.match_batch_button.click()
             self.wait(lambda: notices and not w.jobs, 'batch')
         self.assertIn('lamp.png', notices[0])
         self.assertIn('同色', notices[0])
+        self.assertNotIn('shade.png', notices[0])
         shot = self.row('lamp')
-        self.assertIn('以外的地方', w.match_note.text())
+        self.assertIn('頭髮的範圍裡約 31%', w.match_note.text())
         w._region_clicked(2)                                        # without the hair there is nothing beside it
-        self.assertNotIn('以外的地方', w.match_note.text())
+        self.assertNotIn('範圍裡', w.match_note.text())
         self.assertIsNotNone(shot.match)
 
     def test_saved_again_renamed_and_given_away(self):
