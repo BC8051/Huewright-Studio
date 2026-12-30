@@ -110,7 +110,8 @@ class SelectedThumbnails(unittest.TestCase):
         icon = thumbnail_icon(values)
         size = icon.availableSizes(QIcon.Mode.Normal)[0]
         self.assertEqual(icon.availableSizes(QIcon.Mode.Selected), [size])
-        self.assertEqual(icon.pixmap(size, 1., QIcon.Mode.Normal).cacheKey(), icon.pixmap(size, 1., QIcon.Mode.Selected).cacheKey())
+        normal, selected = (icon.pixmap(size, 1., mode).cacheKey() for mode in (QIcon.Mode.Normal, QIcon.Mode.Selected))
+        self.assertEqual(normal, selected)
 
 
 if __name__ == '__main__':
