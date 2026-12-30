@@ -23,8 +23,8 @@ jobs:
       matrix:
         # macos-15 is the Apple-silicon host. When none takes the job (GitHub ends it after 15 minutes, as on
         # 2026-12-24), the other three still say what they found.
-        # A feature branch has the other three; the integration branch has all four.
-        runner: ${{ fromJSON(startsWith(github.ref, 'refs/heads/feature/') && '["ubuntu-24.04","macos-15-intel","windows-2022"]' || '["ubuntu-24.04","macos-15","macos-15-intel","windows-2022"]') }}
+        # A feature branch has the other three; the integration branch and feature/3.2-portrait (pinch on a trackpad) have all four.
+        runner: ${{ fromJSON(startsWith(github.ref, 'refs/heads/feature/') && github.ref != 'refs/heads/feature/3.2-portrait' && '["ubuntu-24.04","macos-15-intel","windows-2022"]' || '["ubuntu-24.04","macos-15","macos-15-intel","windows-2022"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 190         # 7 minutes of set-up, 35 to 110 of tests (hosted Macs differ by 1.6 times), then the smoke and diagnostic steps
     env:

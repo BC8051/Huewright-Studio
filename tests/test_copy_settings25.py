@@ -105,7 +105,7 @@ class Groups(unittest.TestCase):
             chosen(edited(), EditSettings(), {'tone', 'no_such_group'})
 
     def test_what_is_placed_on_one_picture_is_off_at_first(self):
-        self.assertEqual(set(IDS) - DEFAULT, {'crop', 'geometry', 'lighting', 'masks', 'strokes', 'negative'})
+        self.assertEqual(set(IDS) - DEFAULT, {'sky', 'crop', 'geometry', 'lighting', 'masks', 'strokes', 'negative'})
         self.assertEqual(len(IDS), len(set(IDS)))
 
     def test_the_groups_a_photo_was_edited_in(self):
