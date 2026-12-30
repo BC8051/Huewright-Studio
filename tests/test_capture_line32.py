@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image  # noqa: E402
 from PySide6.QtCore import QItemSelectionModel, QSettings  # noqa: E402
-from PySide6.QtGui import QFont, QFontInfo, QFontMetrics  # noqa: E402
+from PySide6.QtGui import QFont, QFontMetrics  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
 from test_capture_info32 import ASCII, SHORT, SHOT, jpeg_of, tiff  # noqa: E402
@@ -124,8 +124,11 @@ class Line(Case):
         self.assertLess(max(control.geometry().bottom() for control in (*line.cells, line.nothing)), line.names.geometry().top(), what)
 
     def host(self, spacing=100, style=''):
-        """Letters as another host has them: that wide (per cent), and with that style on top."""
-        wide = max(1, QFontMetrics(QFont(self.plain)).averageCharWidth()) * (spacing - 100) / 100
+        """Letters as another host has them: that wide (per cent of common ones, unless these are wider already: the boxes of a
+        host without fonts), and with that style on top."""
+        font = QFont(self.plain)
+        common = max(1, min(QFontMetrics(font).averageCharWidth(), round(.6 * capture_line.pixels(font))))
+        wide = max(0, common * spacing / 100 - QFontMetrics(font).averageCharWidth())
         self.place.setStyleSheet(STYLE + WORKSPACE_STYLE + style + f'QLabel {{ letter-spacing: {wide:.1f}px; }}')
         self.app.processEvents()
 
@@ -162,7 +165,7 @@ class Line(Case):
         for width in range(usual, 0, -4):                       # as narrow as it takes, whatever the font
             self.line.resize(width, self.line.sizeHint().height())
             self.fits(width)
-            sizes = {QFontInfo(cell.font()).pixelSize() for cell in self.line.cells}
+            sizes = {capture_line.pixels(cell.font()) for cell in self.line.cells}
             self.assertEqual(len(sizes), 1)                     # (all four alike)
             seen.append((*sizes, any(cell.text() != whole for cell, whole in zip(self.line.cells, self.line.values))))
         self.assertFalse(seen[0][1])
