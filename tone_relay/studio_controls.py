@@ -294,8 +294,6 @@ class StudioControls(QTabWidget):
         for key, title, lower, upper, factor, suffix in parameters:
             knob = Knob(title, lower, upper, round(getattr(defaults, key) * factor), suffix=suffix)
             knob.layout().itemAt(0).widget().setMinimumWidth(94)
-            if suffix == ' K':
-                knob.box.setFixedWidth(68)
             knob.changed.connect(lambda field=key, control=knob, scale=factor:
                                  update(control.name, control, field, control.value / scale if scale > 1
                                         else control.value))
