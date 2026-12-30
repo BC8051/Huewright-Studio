@@ -89,7 +89,8 @@ def _rendered(developed, native, path, step):
         v2=settings.portrait.v2, method=settings.portrait.method)
     colour = (developed.match, settings.tone / 100, settings.chroma / 100, settings.skin / 100, settings.grade, settings.match_guard,
               settings.match_regions)
-    renderer = PreviewRenderer(scopes=False, defer_v2=True, keep_going=True)
+    # (light beams as the file has them, which is what the single view shows once it has settled: rays_final.py)
+    renderer = PreviewRenderer(scopes=False, defer_v2=True, keep_going=True, rays_final=True)
     pixels, _, _, _, mattes = renderer.render(native, colour, settings.optics, portrait, tuple(settings.strokes), developed.analysis,
                                               settings.film, frame_shape=photo.size[::-1], progress=step, lens_path=path,
                                               origin=photo.image)
@@ -530,7 +531,8 @@ class Compare(QObject):
                 and window.current.decoded_options == (window.current.raw, window.current.negative)):
             shot = window.current
             settled = (window.preview_pixels if window.last_preview == window.preview_revision and not window.preview_running
-                       and window._own_look(shot) and not window.display_ai_mattes.get('_skipped') else None)
+                       and window._own_look(shot) and not window.display_ai_mattes.get('_skipped')
+                       and '_rays_waiting' not in window.display_ai_mattes else None)
             self.ready[shot.path] = shot.edit_stamp, (shot.photo, shot.analysis, settled)
         window._set_gallery(True)
         self.on = True

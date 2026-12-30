@@ -7,19 +7,23 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
+import tifffile  # noqa: E402
 from PIL import Image  # noqa: E402
 from PySide6.QtCore import QEventLoop, QPoint, QSettings, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 from shiboken6 import isValid  # noqa: E402
 
-from tone_relay import denoise_order  # noqa: E402
+from tone_relay import compare_view, creative_rays, denoise_order  # noqa: E402
+from tone_relay.batch import BatchPhoto, process_batch  # noqa: E402
 from tone_relay.edit_state import (CatalogMark, EditSettings, EditStore, _settings_of, decode_state, encode_state,  # noqa: E402
                                    file_signature)
-from tone_relay.imaging import LightMask  # noqa: E402
+from tone_relay.exports import Formats  # noqa: E402
+from tone_relay.imaging import LightMask, load_photo  # noqa: E402
 from tone_relay.photo_copies import path_of  # noqa: E402
 from tone_relay.thumbnail_cache import ThumbnailCache  # noqa: E402
 
@@ -104,6 +108,28 @@ class Snapshots(Folder):
         self.assertNotIn('denoise_order', former['optics'])
         self.assertNotIn('selections', former.get('features', {}))
         self.assertEqual((new['optics']['denoise_order'], new['features']['selections']), (denoise_order.VERSION,) * 2)
+
+
+class Beams(Folder):
+    """Two photos side by side (4-6) and 創意光束 at the quality of the file (fix/3.1.1): what is seen at 100 % is what the file has."""
+    def test_side_by_side_has_the_light_of_the_file(self):
+        y, x = np.mgrid[:900, :1400].astype(np.float32)
+        light = .15 + .75 * np.exp(-((x - 500) ** 2 + (y - 200) ** 2) / 90000)
+        for centre in np.random.default_rng(1).uniform(0, 1400, 40):        # trunks before a bright sky
+            light[:, int(centre):int(centre) + 15] *= .25
+        path = self.folder / 'a.tif'
+        tifffile.imwrite(path, np.rint(np.stack([light, light * .95, light * .8], -1) * 65535).astype(np.uint16), photometric='rgb')
+        plain = EditSettings()
+        state = replace(plain, optics=replace(plain.optics, rays=creative_rays.new_edit('forest', 'dramatic')))
+        with patch.object(creative_rays, 'analysis_inputs', lambda image, *_, **__: (None, None)):
+            creative_rays.clear_cache()
+            developed = compare_view.Developed(load_photo(path), state, None, None)
+            shown, skipped = compare_view._rendered(developed, developed.photo.image, path, lambda *_: None)
+            creative_rays.clear_cache()
+            done, = process_batch([BatchPhoto(path, None, state.grade, state.optics, state.portrait, (), None, None, .65, .85, .4)], None,
+                                  destination=self.folder / 'out', formats=Formats(tiff=True))
+        self.assertEqual((done.problems, skipped), ([], False))
+        np.testing.assert_array_equal(shown, load_photo(done.outputs[0]).image)
 
 
 class Menus(Folder):
