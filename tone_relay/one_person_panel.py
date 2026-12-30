@@ -277,12 +277,13 @@ class SinglePerson:
     def _match_person(self, place):
         """參考追色 on the parts of one person, or of everybody. The fit follows: it is made from his pixels."""
         shot = self.current
-        if shot is None or not match_region.clean(shot.match_regions):
+        parts = self._regions_shown(shot) if shot is not None else ()
+        if not parts:
             return
         again = {}
         if shot.match is not None and shot.match.parts is not None and self.reference is not None and not self._match_outdated(shot):
             again['match'] = replace(shot.match, parts=None)
-        if self._change_photo('追色範圍', match_regions=match_region.at(shot.match_regions, place), **again):
+        if self._change_photo('追色範圍', match_regions=match_region.at(parts, place), **again):
             self._fit_parts(self.undo_history[-1])
             self._queue_preview(1)
         self._sync()
@@ -331,7 +332,7 @@ class SinglePerson:
             row.setEnabled(ready)
         self.person_row.show_people(entries, place, self._person_note(shot, people, place, stored, lost, titles) if ready else '',
                                     place is not None and place in stored)
-        parts = match_region.clean(shot.match_regions) if ready else ()
+        parts = match_region.clean(self._regions_shown(shot)) if ready else ()
         who = match_region.who(parts)
         entries, lost = self._entries(people, (who,) if who else ())
         note = '' if not parts else tr(NOTES['lost']) if who in lost else tr(NOTES['finding']) if shot in self.person_finding else ''

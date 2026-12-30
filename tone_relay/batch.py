@@ -11,6 +11,7 @@ import numpy as np
 from .crop import FULL as CROP_FULL
 from .geometry import Geometry
 from .color import Color, Match, build_cube, fit_match
+from .colour_template import ForBatch
 from .edit_state import EditSettings
 from .exports import Formats, OUTPUT_SUFFIXES, export_photo, photo_stem, planned_tails
 from .film import Film
@@ -66,7 +67,7 @@ class SameSceneBatch:
 
 @dataclass(frozen=True)
 class BatchReference:
-    pixels: np.ndarray | CubeLook | SceneSample
+    pixels: np.ndarray | CubeLook | SceneSample | ForBatch      # (ForBatch: 角色色彩範本)
     mode: str
     anchor: BatchPhoto
     tone: float
@@ -115,6 +116,8 @@ def _plan_matcher(reference, size):
 def _plan_whole(reference, size):
     if reference is None:
         return None
+    if isinstance(reference.pixels, ForBatch):
+        return reference.pixels.match
     if isinstance(reference.pixels, CubeLook):
         match = Match(lut=reference.pixels)
         return lambda _photo: match

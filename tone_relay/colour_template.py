@@ -49,7 +49,7 @@ import numpy as np
 
 from .color import (QUANTILES, TONES, Colours, Match, apply_cube, as_float, build_cube, fit_match, fit_pairs, lab_to_linear,
                     lab_to_rgb, linear_to_lab, rgb_to_lab)
-from .match_region import PARTS, REACH, PartFit, _still_skin
+from .match_region import PARTS, REACH, PartFit, _still_skin, on_photo, who
 
 _LOG = logging.getLogger(__name__)
 SUFFIX = '.hwcolor'
@@ -58,6 +58,7 @@ MOST_BYTES = 64 * 1024      # of a file; one with three parts has about 2 KB
 NAME = 60                   # characters of a name
 MOST = 500                  # templates in the folder that are read
 SAMPLES = 6000              # pixels of a part the grade is tried on
+OUTSIDE = .10               # lightness beyond the part's own where the shift of its colour has ended
 STEPS = 4                   # how often `fit` looks at what the grade makes of it
 
 
@@ -171,10 +172,12 @@ class _After:
 def _fit_spread(target, picture, part, own, pixels, after):
     """Skin or hair: the spread of its colours to that of the template."""
     wanted, best = target, None
+    ends = np.quantile(rgb_to_lab(as_float(pixels))[:, 0], (.005, .995))
     for _ in range(STEPS):
         made = fit_match(picture, wanted, 'distribution', (own, None), REACH[part])
         if part == 'skin':
             made = _still_skin(made)
+        made = _own_light(made, *ends)
         got = Colours.of(after.lab(pixels, made))
         off = _apart(got, target)
         if best is None or off < best[0]:
@@ -182,6 +185,19 @@ def _fit_spread(target, picture, part, own, pixels, after):
         wanted = Colours(np.maximum.accumulate(np.clip(wanted.light + target.light - got.light, 0, 1)),
                          np.clip(wanted.centres + target.centres - got.centres, -.4, .4), target.spreads)
     return best[1]
+
+
+def _own_light(match, dark, light):
+    """The match, without a shift of the colour of what is much darker or lighter than the part itself: the sun behind black hair
+    became as blue as the hair had become less brown."""
+    rows = match.chroma
+    first, last = rows[:1].copy(), rows[-1:].copy()
+    first[0, 0], last[0, 0] = min(dark, first[0, 0]) - 1e-4, max(light, last[0, 0]) + 1e-4
+    none_below, none_above = first.copy(), last.copy()
+    none_below[0, 3:] = none_above[0, 3:] = 0
+    none_below[0, 0] -= OUTSIDE
+    none_above[0, 0] += OUTSIDE
+    return replace(match, chroma=np.concatenate((none_below, first, rows, last, none_above)))
 
 
 def _apart(first, second):
@@ -254,6 +270,36 @@ def _fit_clothes(target, pixels, others, after):
             best = off, made
         wanted = np.clip(wanted + goal - got, [0, -.4, -.4], [1, .4, .4])
     return best[1]
+
+
+@dataclass(frozen=True, eq=False)
+class ForBatch:
+    """A template for many photos: what a batch has in the place of a reference photo."""
+    template: Template
+    regions: tuple                          # the parts it is laid on
+    strengths: tuple                        # 亮度匹配, 色彩匹配, 保護膚色 (0..1)
+    done: dict = field(default_factory=dict)            # {photo's path: (its Match, what `beside` says)}
+    without: list = field(default_factory=list)         # paths of the photos that show none of the parts
+
+    def match(self, photo):
+        """The Match of a `batch.BatchPhoto` with its pixels, or None: it shows none of the parts."""
+        found = on_photo(photo.preview, photo.portrait, photo.strokes, photo.analysis, strict=False).of(who(photo.match_regions))
+        made = fit(self.template, found, photo.grade, photo.film)
+        if not made.parts:
+            self.without.append(photo.source)
+            return None
+        self.done[photo.source] = made, beside(found, made, self.regions, self.strengths)
+        return made
+
+
+def only_parts(match):
+    """Whether a match was made by `fit`: it has something for parts of the person and nothing for the whole photo."""
+    return (match is not None and bool(match.parts) and match.luminance is not None and match.luminance.shape == (2, 2)
+            and np.array_equal(match.luminance, [[0, 1], [0, 1]]) and not match.chroma[:, 1:].any())
+
+
+def beside(found, match, regions, strengths):
+    return {}
 
 
 def nothing(picture):

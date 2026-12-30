@@ -107,6 +107,8 @@ from .closing import WorkAtClose
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .one_person_panel import SinglePerson
+from .colour_template import Template
+from .colour_template_panel import ColourTemplates
 from .portrait_v2_panel import PortraitV2Panel
 from .panel_widgets import EdgeToggle, Fold, QuickLook, Segmented, SubHead, hue_track, track
 from .portrait_v2 import studio as portrait_v2
@@ -740,7 +742,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SinglePerson, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SinglePerson, ColourTemplates, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -795,6 +797,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.eyes = Eyes(self, data_path / 'eyes')          # 3.1: the grid and the single view on the eyes
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
+        self._init_templates(data_path)     # 3.2: 角色色彩範本 (colour_template.py)
         self.user_films = {}
         self.film_dir_loaded = False
         favorites = self.settings.value('film_favorites', [], type=list)
@@ -1577,6 +1580,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         ref_actions.addWidget(button('示範照片', self.open_demo, 'Quiet'))
         reference.addLayout(ref_actions)
         controls.addWidget(reference)
+        controls.addWidget(self._template_panel())
         self.mode_combo = combo(MATCH_MODES)
         set_tooltip(self.mode_combo, '跨場景會保留來源物件的色相。整體色盤會把參考的色彩分布套到主體和背景。')
         self.mode_combo.currentIndexChanged.connect(self._match_mode_changed)
@@ -5023,8 +5027,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             set_text(self.kelvin_note, '')
         idle = self.export_job is None and self.batch_job is None
         ready_reference = self.reference is not None and not self.reference_loading
-        ref_is_lut = isinstance(self.reference, CubeLook)
-        self.mode_combo.setVisible(not ref_is_lut)
+        self.mode_combo.setVisible(not isinstance(self.reference, (CubeLook, Template)))
         group_reference = isinstance(self.reference, ReferenceGroup)
         self.mode_combo.setEnabled(not group_reference)
         self.region_row.setEnabled(bool(ready))
@@ -5039,8 +5042,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         lower_legs, length = self._sync_shape_controls(shot, analysis)
         if shot:
             self.mode_combo.setCurrentIndex(self.mode_combo.findData('scene' if group_reference else shot.match_mode))
+            shown = self._regions_shown(shot)
             for index, part in enumerate((None, *match_region.PARTS)):
-                self.region_row.group.button(index).setChecked(part in shot.match_regions or (not index and not shot.match_regions))
+                self.region_row.group.button(index).setChecked(part in shown or (not index and not shown))
             self.tone.set_value(shot.tone)
             self.chroma.set_value(shot.chroma)
             self.protect.set_value(shot.skin)
@@ -5122,6 +5126,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._sync_method_note()
         self._sync_veins_note()
         self._sync_people()
+        self._sync_templates()
         self.syncing = False
         self._portrait_v2_prepare()             # the V2 tab is open on this photo: analyse it now
         self._sync_workspace()
@@ -5714,6 +5719,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             set_text(self.match_note, '先載入來源與參考照片。')
         elif shot in self.matching:
             set_text(self.match_note, '正在分析參考色調…')
+        elif (text := self._template_note(shot)) is not None:
+            set_text(self.match_note, text)
         elif shot.match and shot.match_regions and not self._match_outdated(shot):
             set_text(self.match_note, self._fit_note(shot))
         elif (shot.match_p1 is not None and shot.reference_epoch == self.reference_epoch
@@ -5722,7 +5729,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             set_text(self.match_note, self._same_scene_note(shot.match_p1))
         elif shot.match and self.reference and shot.reference_epoch != self.reference_epoch:
             set_text(self.match_note, '目前仍用上一組追色。可用新的參考照重新分析。')
-        elif (shot.match and self.reference and not ref_is_lut
+        elif (shot.match and self.reference and not ref_is_lut and self._template() is None
               and shot.fitted_mode != ('scene' if isinstance(self.reference, ReferenceGroup) else shot.match_mode)):
             # (several references are always fitted cross-scene, whatever mode the photo had before: 2.8.0 then
             # asked to fit again for ever, and the button answered that the match was already applied)
@@ -5736,7 +5743,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
     def _match_outdated(self, shot):
         """Whether the loaded reference, or the mode, is another one than the photo's match was made with."""
         ref = self.reference
-        return ref is not None and (shot.reference_epoch != self.reference_epoch or not isinstance(ref, CubeLook)
+        return ref is not None and (shot.reference_epoch != self.reference_epoch or not isinstance(ref, (CubeLook, Template))
                                     and shot.fitted_mode != ('scene' if isinstance(ref, ReferenceGroup) else shot.match_mode))
 
     def _region_clicked(self, index):
@@ -5745,8 +5752,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         shot = self.current
         if shot is None or self.syncing:
             return
-        chosen = set(shot.match_regions) ^ {match_region.PARTS[index - 1]} if index else ()
-        if self._change_photo('追色範圍', match_regions=match_region.clean(tuple(chosen))):
+        chosen = self._region_choice(shot, index)
+        if chosen is not None and self._change_photo('追色範圍', match_regions=chosen):
             self._fit_parts(self.undo_history[-1])
             self._queue_preview(1)
             if shot.match is not None and shot not in self.matching:
@@ -5806,7 +5813,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                         self._message(self._fit_note(shot))
             self._sync()
         who = match_region.who(shot.match_regions)
-        self._job(lambda _: match_region.fit(whole, match_region.on_photo(*content, strict=False).of(who), where(), mode), completed)
+        self._job(self._template_refit(shot) or (lambda _: match_region.fit(
+            whole, match_region.on_photo(*content, strict=False).of(who), where(), mode)), completed)
 
     def _same_scene_toggled(self, checked):
         self.settings.setValue('color_same_scene', bool(checked))
@@ -5888,6 +5896,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             # The photo is being developed again (a new white balance, another develop setting): the button is
             # lit, and 2.8.0 did nothing at all when it was pressed.
             self._message(REDEVELOPING_NOTE)
+            return
+        if self._template() is not None:
+            self._apply_template()
             return
         epoch = self.reference_epoch
         mode = 'scene' if isinstance(ref, ReferenceGroup) else shot.match_mode
@@ -8132,6 +8143,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         anchor = self._snapshot(shot)
         # (3.2: a match for many photos is for everybody on them, save where a person was chosen on the photo: match_region.for_photo)
         anchor = replace(anchor, match_regions=match_region.at(anchor.match_regions, None))
+        if self._template() is not None:
+            return self._template_batch(shot, anchor)
         if isinstance(self.reference, CubeLook):
             strength = (anchor.tone, anchor.chroma, anchor.protect)
             if shot.match is None or shot.match.lut is not self.reference:
@@ -8196,7 +8209,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         dialog = self._ask_export(
             shot, folder, self.settings.value('adobe_converter'), batch=tuple(targets),
             reference_ready=reference is not None,
-            paired=shot.match_mode == 'aligned' and not isinstance(self.reference, CubeLook),
+            paired=shot.match_mode == 'aligned' and not isinstance(self.reference, (CubeLook, Template)),
             stylize_portraits=shot.portrait.in_use,
         )
         if dialog is None:
@@ -8298,8 +8311,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 text += '\n' + tr(f'{len(failures)} 張有格式或處理錯誤，詳情可展開查看。')
             if unprocessed:
                 text += '\n' + tr(f'另有 {unprocessed} 張尚未處理。')
+            looks = self._template_batch_notes(reference)
+            text = '\n\n'.join((text, *looks))
             self._message(title + '完成 · ' + str(successes) + ' 張')
-            if self.close_waits is not None and not failures and not unprocessed:
+            if self.close_waits is not None and not failures and not unprocessed and not looks:
                 return                          # (the window is closed when all is done: nobody is there to read it)
             notice = QMessageBox(QMessageBox.Icon.Information, title + ('已停止' if unprocessed else '完成'),
                                  text, parent=self)
