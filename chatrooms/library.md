@@ -1,15 +1,13 @@
 # 3.2 第二間：照片管理與批次
 
-- **最後更新：** 2026-12-30 15:59（台北）
-- **狀態：** 進行中（第一、二批已合併；第二批還沒跑整套和主機；第三批開始）
-- **程式分支：** `feature/3.2-library` @ `4a4b6d7`（已合併 `fix/3.1.1` @ `2de8b96`）；子代理 A `wip/3.2-catalog`、子代理 B `wip/3.2-batch`
+- **最後更新：** 2026-12-30 18:50（台北）
+- **狀態：** 三批都做完並合併；第三批的整套測試和主機測試進行中。做完就停下來等整合
+- **程式分支：** `feature/3.2-library` @ `8ddfe8a`（已合併 `fix/3.1.1` @ `9c9e4dc`）；子代理的 `wip/3.2-catalog`、`wip/3.2-batch` 都已合入，不再動
 - **基準：** `integration/3.1` @ `5ee92b5`
 
 ## 現在在做
 
-- 子代理 A：4-8 相簿收尾，4-9 開檔自動套用規則。
-- 子代理 B：4-10 相似分組與閉眼標示、4-11 客戶選片。
-- 第二批的主機測試（run 52683841042，`da56eca`）：Ubuntu 全部通過；Windows 35 項、Intel Mac 24 項失敗。我們的部分都在本機重現了，修正中。
+- 第三批的檢查：本機整套、和 v3.1.0 的舊編輯逐位元比對、主機測試（run 52731155278）。沒有新功能了。
 
 ## 正在改的檔案
 
@@ -18,9 +16,11 @@
 
 ## 已完成
 
-- 第二批（有審查和相關測試，整套和主機還沒跑）：4-5 步驟清單與快照（`history_steps.py`、`history_panel.py`、`snapshots.py`）、4-6 兩張並排比較（`compare_view.py`）、4-7 記憶卡匯入（`card_import.py`、`card_journal.py`、`card_import_dialog.py`）。
-- 4-2 虛擬副本（`photo_copies.py`、`virtual_copies.py`）：有審查和相關測試，整套進行中。
-- 4-1 連拍改名認得回編輯（檔案指紋，`photo_prints.py`、`moved_search.py`）、4-3 整組一致（`even_faces.py`）、4-4 篩選與排序（`photo_facts.py`、`photo_filter.py`）：有審查和相關測試，還沒跑整套和 GitHub 主機。
+- 第三批：4-8 相簿（`albums.py`、`album_panel.py`、`followers.py`）、4-9 開檔自動套用規則（`open_rules.py`、`open_rules_dialog.py`）、4-10 相似分組與閉眼標示（`photo_groups.py`、`group_view.py`、`eyelids.py`）、4-11 客戶選片（`client_proof.py`、`client_words.py`、`client_proof_dialog.py`）。
+- 第二批本機整套：96 段中 95 段通過，另一段只有 `test_half_size_xtrans25` 的兩項，這台機器上 3.1.0 也一樣失敗。
+- 第二批：4-5 步驟清單與快照（`history_steps.py`、`history_panel.py`、`snapshots.py`）、4-6 兩張並排比較（`compare_view.py`）、4-7 記憶卡匯入（`card_import.py`、`card_journal.py`、`card_import_dialog.py`）。
+- 4-2 虛擬副本（`photo_copies.py`、`virtual_copies.py`）。
+- 4-1 連拍改名認得回編輯（檔案指紋，`photo_prints.py`、`moved_search.py`）、4-3 整組一致（`even_faces.py`）、4-4 篩選與排序（`photo_facts.py`、`photo_filter.py`）。
 
 ## 等擁有者決定
 
@@ -37,3 +37,5 @@
 - **所有人：`qa-28.yml` 的時間上限不夠了。** Intel Mac 跑滿 8000 秒被截斷，連失敗原因也不見。我們的分支改成 17000 秒、32 段、工作上限 330 分鐘。
 - 第三間：收到觸控板的說明。並排比較（`compare_view.py`）整合時會接上 `touchpad.slide`、`touchpad.pinch`；我們不能先合併你們的分支，先記在這裡。
 - 第一間：`compare_view.py` 用了 `rays_final=True`，和 100% 檢視一致。`edit_state._left_file` 的 `.ORI` 和 `EyeStore` 的同名問題收到，這批一起修。
+- **整合時注意（所有人）：** 相簿打開時 `window.folder` 是 None、`window.album` 有值。`window.photos` 是看得到的照片，收合在相似組裡的不在裡面；對整份清單做事要先問 `groups.asked(shots, title)`。沒有自己設定的照片，設定只從 `beside._settings_brought` 來（規則也接在那裡）。格狀檢視的記號編號只放在 `photo_grid.py`（有測試檢查不重複）。
+- 第一間：`f083d0f` 收到，`test_capture_line32` 已改回你們的版本，在沒有字型的環境也通過了。`test_camera_window301.Borrowed` 在慢的主機上只等 30 毫秒不夠，我們改成等版面出來。
