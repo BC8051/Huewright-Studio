@@ -1440,7 +1440,7 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
     def add_snapshot(self, path, signature, name, state):
         """Keep the settings `state` of the photo under a name. -> Snapshot"""
         file, number = self._version(path)
-        payload = encode_state(state)
+        payload = encode_state(state, path=photo_copies.file_of(path))
 
         def add(db):
             held = photo_prints.kept(db, [file]).get(file)
@@ -1734,7 +1734,8 @@ class EditStore(albums.AlbumStore, open_rules.RuleStore):
         for path, signature, revision, state in records:
             if number := photo_copies.number_of(path):
                 name, file = _key(path), _key(photo_copies.file_of(path))
-                edits.append((file, number, *signature, revision, encode_state(state), revision if name in self.gone_copies else 0))
+                edits.append((file, number, *signature, revision, encode_state(state, path=photo_copies.file_of(path)),
+                              revision if name in self.gone_copies else 0))
                 if name in self.unread or name in self.changed:
                     kept.append((name, file, number))
         for path, signature, revision, info in marks:

@@ -19,6 +19,7 @@ from .exports import Formats, Target, _delivered, export_targets
 from .failures import describe
 from .i18n import current_language, exec_localized, set_text, set_tooltip, tr
 from .output_finish import EncodingOptions
+from .photo_copies import file_of
 from .widgets import label
 
 PROGRAM, TOLD = 'photoshop/program', 'photoshop/told'       # settings: the program the user chose ('': found by itself); that it was explained
@@ -290,7 +291,7 @@ class PhotoshopTrip:
             self._register_photos((path,), stored, marks, signatures)
             self._sidecars_found(found)
             self._list_beside(path, source)
-            if self.folder is None:             # (photos that were added one by one: the list is put together from these)
+            if self.folder is None and self.album is None:             # (photos that were added one by one: the list is put together from these)
                 self.imported_paths = dict.fromkeys(self.display_paths) | self.imported_paths
             self._display_photos(self.display_paths, focus=path if looking else None)
             self._look_later(left)
@@ -305,6 +306,6 @@ class PhotoshopTrip:
         paths = list(self.display_paths)
         at = paths.index(source) + 1
         stem = photoshop.photo_of(path.stem)
-        while at < len(paths) and (photoshop.photo_of(paths[at].stem) or paths[at].stem) == stem and paths[at].parent == source.parent:
-            at += 1                             # (its JPEG, and the edited ones that came before)
+        while at < len(paths) and (photoshop.photo_of(paths[at].stem) or paths[at].stem) == stem and file_of(paths[at]).parent == source.parent:
+            at += 1                             # (its JPEG, its virtual copies, and the edited ones that came before)
         self.display_paths = (*paths[:at], path, *paths[at:])

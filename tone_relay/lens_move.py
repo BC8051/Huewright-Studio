@@ -149,7 +149,7 @@ def _size(path):
         return size[::-1] if file.sizes.flip & 4 else size
 
 
-PLACES = 'optics', 'strokes', 'negative', 'geometry', 'crop'           # the settings that have places in them
+PLACES = 'optics', 'strokes', 'portrait', 'match_regions', 'negative', 'geometry', 'crop'      # the settings that have places in them
 
 
 def follow(state, path, was, now, size=None, left=()):
@@ -168,4 +168,4 @@ def moved(state, bend, left=()):
 def places(optics):
     """What of a photo's optics lies on the picture."""
     return (optics.masks, optics.studio_lights, optics.relight, optics.relight_x, optics.relight_y, optics.light_shafts, optics.lens,
-            optics.rays.scene)
+            optics.rays.scene, optics.sky.gaps)

@@ -149,7 +149,7 @@ class SimpleExportDialog(QDialog):
         shell.setContentsMargins(0, 0, 0, 0)
         shell.setSpacing(0)
         can_keep_raw = any(raw_sources) and not (self.needs_converter and not (self.converter or find_dnglab()))
-        self.photo = Photo(shot.path, self.sample, self.full_size, can_keep_raw)
+        self.photo = Photo(shot.file, self.sample, self.full_size, can_keep_raw)
         self.panel = VersionPanel(self.settings, self.photo, lambda: self.folder.text().strip() or str(folder), self._as_preset)
         shell.addWidget(self.panel)
         left = QVBoxLayout()

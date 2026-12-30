@@ -134,20 +134,20 @@ class CameraColours:
 
     def _sync_camera_colours(self, idle):
         shot = self.current
-        ready = bool(idle and shot is not None and shot.photo is not None and shot not in self.matching and camera_look.has_one(shot.path))
+        ready = bool(idle and shot is not None and shot.photo is not None and shot not in self.matching and camera_look.has_one(shot.file))
         self.camera_colours_action.setEnabled(ready)
         self.fuji_panel.colours.setEnabled(ready)
 
     def _take_camera_colours(self):
         from .desktop import PREVIEW, MatchRequest
         shot = self.current
-        if shot is None or shot.photo is None or shot in self.matching or self.batch_job is not None or not camera_look.has_one(shot.path):
+        if shot is None or shot.photo is None or shot in self.matching or self.batch_job is not None or not camera_look.has_one(shot.file):
             return
         if shot.decoded_options != (shot.raw, shot.negative):
             self._message(WAIT)
             return
         self._finish_drag_edit()
-        path, source, revision = shot.path, shot.photo.image, shot.match_revision
+        path, source, revision = shot.file, shot.photo.image, shot.match_revision
         decode = same_scene.decode_digest(shot.raw, shot.negative)
         request = self.matching[shot] = MatchRequest(self.reference_epoch, self.undo_history[-1] if self.undo_history else None)
         self._message('正在比對相機的 JPEG…')

@@ -150,7 +150,7 @@ class LensCorrection:
         combo.blockSignals(False)
         combo.setEnabled(applies)
         self.lens_remember.setVisible(bool(applies and chosen and chosen != 'file'))
-        self.lens_remember.setChecked(bool(chosen) and lens_sources.remembered(shot.path if shot is not None else None) == chosen)
+        self.lens_remember.setChecked(bool(chosen) and lens_sources.remembered(shot.file if shot is not None else None) == chosen)
 
     def _lens_source_chosen(self, _index=None):
         shot, name = self.current, self.lens_source.currentData()
@@ -182,11 +182,11 @@ class LensCorrection:
             dialog = LensfunDialog(self, *result)
             if dialog.exec() and dialog.chosen():
                 self._use_lens_source(shot, dialog.chosen())
-        path = shot.path
+        path = shot.file
         self._job(lambda _: lens_sources.for_choice(path), show)
 
     def _bring_lens_profile(self, shot):
-        name, _ = file_dialogs.getOpenFileName(self, tr('匯入鏡頭設定檔'), str(shot.path.parent), 'Lens profile (*.lcp *.LCP)')
+        name, _ = file_dialogs.getOpenFileName(self, tr('匯入鏡頭設定檔'), str(shot.file.parent), 'Lens profile (*.lcp *.LCP)')
         if name:
             self._take_lens_profile(shot, Path(name))
 
@@ -204,7 +204,7 @@ class LensCorrection:
         shot = self.current
         if shot is None or shot.photo is None:
             return
-        name, path = shot.raw.lens_profile if on else '', shot.path
+        name, path = shot.raw.lens_profile if on else '', shot.file
         self._job(lambda _: lens_sources.remember(path, name), lambda _, error: error and self._alert('無法記住', error), busy=False,
                   writes_file=True)
 
@@ -223,7 +223,7 @@ class LensCorrection:
             left = [name for name in change.after if name != 'optics']
             if 'optics' in change.after and lens_move.places(change.before['optics']) != lens_move.places(change.after['optics']):
                 left.append('optics')
-            size, path = shot.photo.size if shot.photo is not None else None, shot.path
+            size, path = shot.photo.size if shot.photo is not None else None, shot.file
             self._job(lambda _, state=state, was=was, now=now, size=size, path=path, left=tuple(left):
                       lens_move.follow(state, path, was, now, size, left),
                       lambda result, error, change=change, state=state, left=tuple(left): self._lens_followed(change, state, left, result, error),

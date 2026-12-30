@@ -142,7 +142,7 @@ class Window(unittest.TestCase):
         self.assertIs(w.stage_stack.currentWidget(), c.view)
         self.assertTrue(w.view_group.button(3).isChecked())
         self.assertFalse(w.catalog_bar.isVisibleTo(w))
-        self.assertIs(w.current.path.stem, 'd')
+        self.assertEqual(w.current.path.stem, 'd')
         QTest.keyClick(c.view, Qt.Key.Key_Tab)
         self.assertEqual((self.active(), w.current.path.stem), ('b', 'b'))
         # Back where it was opened, with the selection that was there.

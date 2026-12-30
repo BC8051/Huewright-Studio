@@ -98,9 +98,9 @@ class PartsAtFileQuality:
                     raise CancelledError
             going()
             frame, renderer = kept[2:] if kept is not None else (
-                larger_frame(photo, shot.path, options, full), PreviewRenderer(scopes=False, keep_going=True, rays_final=True))
+                larger_frame(photo, shot.file, options, full), PreviewRenderer(scopes=False, keep_going=True, rays_final=True))
             going()
-            return frame, renderer, as_the_file(renderer, frame, shown, settings, frame_shape, shot.path, going)
+            return frame, renderer, as_the_file(renderer, frame, shown, settings, frame_shape, shot.file, going)
 
         def done(output, error):
             self.parts_stop = None

@@ -20,7 +20,7 @@ from PySide6.QtCore import QEvent, QItemSelectionModel, QObject, QRect, QRectF, 
 from PySide6.QtGui import QCursor, QImage, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QMenu, QPushButton, QWidget
 
-from . import eyes
+from . import eyes, touchpad
 from .crop import cropped_size, valid
 from .edit_state import EditSettings
 from .eye_view import GOLD, GROUND, INK, QUIET, _pill, developed_place, places
@@ -233,7 +233,7 @@ class CompareView(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMinimumSize(340, 240)
         self.setCursor(QCursor(Qt.CursorShape.OpenHandCursor))
-        self.drag, self.wheel = None, 0
+        self.drag, self.wheel, self.spread = None, 0, 1.        # (`spread`: how far two fingers were spread since the last step)
 
     # where things are, in device pixels
     def boxes(self):
@@ -383,6 +383,13 @@ class CompareView(QWidget):
             self.compare.toggle_zoom(side, self.inside(side, event.position()))
 
     def wheelEvent(self, event):
+        slid = touchpad.slide(event)
+        if slid is not None:                    # two fingers on a touchpad take the picture along, as in the single view (touchpad.py)
+            dpr = self.devicePixelRatioF()
+            self.compare.move(self.side_at(event.position()), slid.x() * dpr, slid.y() * dpr,
+                              alone=bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+            event.accept()
+            return
         self.wheel += event.angleDelta().y()
         if abs(self.wheel) >= 120:
             side = self.side_at(event.position())
@@ -401,6 +408,15 @@ class CompareView(QWidget):
             return True
         if event.type() == QEvent.Type.DevicePixelRatioChange:
             self.compare.feed()
+        elif touchpad.owned(event):             # there are fixed sizes: the fingers go from one to the next (as in eye_view.py)
+            spread = touchpad.pinch(self, event)
+            self.spread = self.spread * spread[0] if spread is not None else 1.
+            if not 1 / touchpad.STEP < self.spread < touchpad.STEP:
+                side = self.side_at(spread[1])
+                self.compare.zoom_step(1 if self.spread > 1 else -1, side, self.inside(side, spread[1]))
+                self.spread = 1.
+            event.accept()
+            return True
         return super().event(event)
 
     def keyPressEvent(self, event):

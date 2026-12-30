@@ -656,7 +656,7 @@ class SocialSheets:
         self._finish_drag_edit()
         for shot in shots:
             self._read_external_settings(shot)
-        return tuple(Entry(self._snapshot(shot, checked=False), shot.path.name, exported_size(shot) if shot.photo is not None else None)
+        return tuple(Entry(self._snapshot(shot, checked=False), shot.title, exported_size(shot) if shot.photo is not None else None)
                      for shot in shots)
 
     def _sheet_may_begin(self):
@@ -687,7 +687,7 @@ class SocialSheets:
 
     def _ask_sheet(self, window, entries, shot):
         from .desktop import usable_folder
-        folder = usable_folder(self.settings.value('output_folder') or str(shot.path.parent), Path.home())
+        folder = usable_folder(self.settings.value('output_folder') or str(shot.file.parent), Path.home())
         dialog = window(self, entries, folder, self.settings)
         if exec_localized(dialog) != QDialog.DialogCode.Accepted:
             return None

@@ -157,7 +157,7 @@ class Dialog(Folder):
         self.addCleanup(window.deleteLater)
         window.settings = QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat)
         window.current = window.preview_pixels = None
-        shot = SimpleNamespace(path=self.photo, photo=None, portrait=Retouch(), strokes=(), optics=Optics(),
+        shot = SimpleNamespace(path=self.photo, file=self.photo, photo=None, portrait=Retouch(), strokes=(), optics=Optics(),
                                geometry=Geometry(), crop=(0., 0., 1., 1.))
         dialog = ExportDialog(window, shot, self.out, None)
         for box in (dialog.raw, dialog.editable, dialog.linear, dialog.tiff, dialog.png, dialog.webp, dialog.psd):
@@ -185,7 +185,7 @@ class Dialog(Folder):
         for geometry, crop, size in ((Geometry(), (0., 0., .5, .5), (3000, 2000)),
                                      (Geometry(turns=1), (.5, 0., 1., .5), (2000, 3000)),
                                      (Geometry(turns=1), (0., 0., 1., 1.), (4000, 6000))):
-            shot = SimpleNamespace(path=self.photo, photo=photo, portrait=Retouch(), strokes=(), optics=Optics(),
+            shot = SimpleNamespace(path=self.photo, file=self.photo, photo=photo, portrait=Retouch(), strokes=(), optics=Optics(),
                                    geometry=geometry, crop=crop)
             window.current, window.preview_pixels = shot, frame
             simple, classic = SimpleExportDialog(window, shot, self.out, None), ExportDialog(window, shot, self.out, None)

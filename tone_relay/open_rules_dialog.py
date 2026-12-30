@@ -22,6 +22,7 @@ from .film import BUILTINS, import_preset
 from .i18n import exec_localized, set_text, set_tooltip, tr
 from .open_rules import Given, Rule
 from .photo_copies import number_of
+from .lens_panel import MODES as LENS_CHOICES         # (the same words as in the panel 細節)
 from .widgets import label
 
 TITLE = '開檔自動套用規則'
@@ -29,8 +30,6 @@ WHAT = ('照片第一次打開、並排比較、貼上設定或匯出時，套�
         '規則以後改了或刪了，已經開過的照片不變。')
 HERE = ('規則和套用的結果存在這台電腦的編輯目錄裡。你動手編輯之前，照片不算已編輯，也不寫進 XMP；'
         '3.1 以前的版本會顯示沒有套用規則的樣子。')
-# As in the panel 細節.
-LENS_CHOICES = (('內嵌資料（暗角與變形）', 'embedded'), ('內嵌資料（含相機關閉的）', 'always'), ('只修暗角', 'vignetting'), ('不校正', 'off'))
 _LOG = logging.getLogger(__name__)
 
 
