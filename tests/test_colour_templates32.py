@@ -355,7 +355,7 @@ class OnAPhoto(unittest.TestCase):
         state = EditSettings(self.grade, match=self.match, match_regions=M.PARTS)
         file, = export_photo(self.paths[1], self.folder, 'opened', Formats(tiff=True), build_cube(self.match, .65, .85, .4, self.grade),
                              Optics(), Retouch(), (), None, state=state)
-        # (An Apple chip takes the table for a file on its GPU and for this view on the CPU: one step of 65535, as in test_match_region33.)
+        # (A Mac takes the table for a file on its GPU, and this view asks for the CPU: one step of 65535, as in test_match_region33.)
         self.assertLessEqual(np.abs(view.astype(np.int32) - load_photo(file).image).max(), 1)
         preview = PreviewRenderer(gpu=False, scopes=False).render(self.photo, colour, Optics(), Retouch(), (), None, Film())[0]
         self.assertLess((np.abs(preview.astype(np.int32) - resize_photo(view, 1560)).max(-1) > 4 * 257).mean(), .01)
