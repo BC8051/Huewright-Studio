@@ -185,8 +185,7 @@ class MaskKey(unittest.TestCase):
         w._change_photo('points', grade=replace(w.current.grade, points=points))
         w._sync_points(0)
         w.show_point_range.setChecked(True)
-        if not self.same('first'):
-            self.skipTest('the colour range is shown elsewhere')
+        self.assertTrue(self.same('first'))
         w._sync_points(1)
         self.assertTrue(self.same('second'))
         w._point_adjusted(w.point_knobs[next(iter(w.point_knobs))])

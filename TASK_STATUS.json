@@ -2261,5 +2261,40 @@
       "Huewright_3.1.0_Windows_x64.zip": "5b7c9e49769c53c651f8517e7d3e9ed0f649e1f18fd4dbc0ac45749bc0bacf0a"
     },
     "checked": "downloaded from the draft: hashes as in its notes, commit 7607cbe, program files as in the commit, no private path, photo or log; the update centre offers it to 2.8.0, 3.0.0 and 3.0.1 on all three platforms (tried with the draft's data)"
+  },
+  "fixes_311": {
+    "agent": "Claude (room 1 of three, two agents at the owner's wish)",
+    "branch": "fix/3.1.1",
+    "base": "integration/3.1 @ 5ee92b5",
+    "owner": "2026-12-30 09:24 and 09:40 (Tokyo): the orders of the three rooms; the numbers of the photo under the histogram first",
+    "status": "both batches built and read; hosted run of the whole under way; not merged into integration, not packaged, not released",
+    "batch_1": [
+      "3-1 capture_info.py, capture_line.py",
+      "1-1 widgets.thumbnail_icon",
+      "1-2 .ori",
+      "1-3 content_guard.region_planes",
+      "1-4 Knob.value_width",
+      "1-5 desktop._grade_tint",
+      "1-6 closing.py",
+      "file_names.py"
+    ],
+    "known": [
+      "the 171 RAW samples of the order could not be asked: raw.pixls.us does not answer",
+      "Pentax DSLRs: the lens is a number, no name is shown",
+      "no .ORI made by a camera was at hand"
+    ],
+    "tests": "hosted run 52663158061 of 12a1c69 (first batch): ubuntu every test passed, the job failed for tests that said 'skipped'; windows-2022 and macos-15 failed in the lines under the histogram (letters of those hosts) and one old test with a race; all repaired. The next run says whether.",
+    "evidence": "docs/studio/FIXES-3.1.1.md, tests/test_*32.py, benchmarks/capture_info32, benchmarks/masks32",
+    "batch_2": [
+      "2-1 denoise_order.py",
+      "2-2 rays_final.py",
+      "2-4 one-channel RAW",
+      "raw_denoise.names (found by room 2)",
+      "the context menu (0cea7f9 of room 2)",
+      "quit_reason.py"
+    ],
+    "owner_to_try": [
+      "on the Mac: Cmd+Q while a repair is computed: a question; while an export runs: a question; logging out while a repair is computed: no question of ours"
+    ]
   }
 }
