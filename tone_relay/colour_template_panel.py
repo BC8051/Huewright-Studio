@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QInputDialog,
                                QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QVBoxLayout)
 
-from . import colour_template, file_dialogs, match_region, one_person
+from . import colour_template, file_dialogs, match_region
 from .batch import BatchReference
 from .colour_template import SUFFIX, Template, TemplateError, Templates
 from .i18n import exec_localized, listed, set_text, set_tooltip, tr
@@ -373,7 +373,6 @@ class ColourTemplates:
             return
         finished, base, snapshot = self.preview_pixels, self.preview_renderer.base, self._render_snapshot(shot)[3:6]
         image, analysis, version2 = shot.photo.image, shot.analysis, shot.portrait.v2 != type(shot.portrait.v2)()
-        several = analysis is not None and len(analysis.faces) > 1
         self.template_saving = True
         self._message('正在量這張照片的顏色…')
         self._sync_templates()
@@ -381,13 +380,7 @@ class ColourTemplates:
         def work(_status):
             # Portrait V2 may have moved the person away from the picture everything else is found on.
             found = match_region.look(base.image) if version2 and base is not None else match_region.on_photo(image, *snapshot, strict=False)
-            people = one_person.of(analysis, image) if several else None
-            measured = [(EVERYBODY, colour_template.measure(found, finished), None)]
-            for number, person in enumerate(people.persons if people is not None else ()):
-                parts = colour_template.measure(found.of(person.place), finished)
-                if parts:
-                    measured.append((PERSON.format(number=number + 1), parts, person))
-            return measured, people
+            return colour_template.measure_each(found, finished, image, analysis)
 
         def completed(result, error):
             self.template_saving = False
@@ -407,19 +400,20 @@ class ColourTemplates:
 
     def _whose(self, shot, measured, people):
         """The row of `measured` to begin with: the person who is chosen, else the largest one."""
-        if people is None or len(measured) < 3:
+        if people is None or len(measured) < 2:
             return 0
         place = match_region.who(shot.match_regions) or self._person()
         number = people.match((place,)).get(place) if place is not None else None
-        if number is not None:
-            title = PERSON.format(number=number + 1)
-            return next((row for row, item in enumerate(measured) if item[0] == title), 0)
-        return max(range(1, len(measured)), key=lambda row: (lambda box: (box[2] - box[0]) * (box[3] - box[1]))(measured[row][2].box))
+        if number is None:
+            boxes = {number: people.persons[number].box for number, _ in measured[1:]}
+            number = max(boxes, key=lambda one: (boxes[one][2] - boxes[one][0]) * (boxes[one][3] - boxes[one][1]))
+        return next((row for row, item in enumerate(measured) if item[0] == number), 0)
 
     def _ask_template(self, measured, who, replaced):
+        titled = [(EVERYBODY if number is None else PERSON.format(number=number + 1), parts) for number, parts in measured]
         name, chosen = (replaced.name, tuple(replaced.parts)) if replaced is not None else ('', PARTS)
         while True:
-            dialog = SaveTemplate(self, [item[:2] for item in measured], who, name, chosen)
+            dialog = SaveTemplate(self, titled, who, name, chosen)
             if exec_localized(dialog) != QDialog.DialogCode.Accepted:
                 return
             name, chosen, who = colour_template.clean_name(dialog.name.text()), tuple(dialog.taken()), dialog.who.currentIndex()

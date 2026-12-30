@@ -14,7 +14,7 @@ import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 
 import test_shortcuts25 as keys  # noqa: E402
-from tone_relay import colour_template as T, i18n, light_scene, match_region as M  # noqa: E402
+from tone_relay import colour_template as T, i18n, light_scene, match_region as M, one_person as P  # noqa: E402
 from tone_relay import colour_template_panel as panel  # noqa: E402
 from tone_relay.batch import BatchPhoto, BatchReference, process_batch  # noqa: E402
 from tone_relay.color import (Color, apply_cube, as_float, build_cube, fit_match, lab_to_rgb, linear_to_srgb, rgb_to_lab,  # noqa: E402
@@ -368,6 +368,20 @@ class OnAPhoto(unittest.TestCase):
         self.assertTrue(np.array_equal(view, load_photo(result.outputs[0]).image))
         self.assertIs(run.done[self.paths[1]][0], result.fit)
 
+    def test_the_colours_of_one_of_several_people(self):
+        first, second = (resize_photo(photo, 1100) for photo in (self.first, self.photo[:, ::-1]))
+        pair = np.hstack((first, second))
+        found = M.on_photo(pair, Retouch(), (), None)
+        measured, people = T.measure_each(found, pair, pair)        # (nobody has looked for faces yet)
+        self.assertEqual([number for number, _ in measured][:3], [None, 0, 1])
+        for number, parts in measured[1:]:
+            left = people.persons[number].place[0] < .5
+            like = T.measure(M.on_photo(first if left else second, Retouch(), (), None), first if left else second)
+            off = [float(np.linalg.norm(T._middle(parts[part]) - T._middle(like[part]))) for part in ('skin', 'hair')]
+            self.assertLess(max(off), .03, number)
+        self.assertGreater(float(np.linalg.norm(T._middle(measured[1][1]['skin']) - T._middle(measured[2][1]['skin']))), .05)
+        self.assertEqual(T.measure_each(self.found, self.photo, self.photo)[1], None)
+
     def test_a_photo_without_a_person_is_left_alone(self):
         path = self.folder / 'wall.png'
         cv2.imwrite(str(path), np.full((600, 800, 3), (90, 120, 160), np.uint8))
@@ -563,6 +577,22 @@ class Window(keys.Window):
             self.wait(lambda: w.template_list.count() == 2 and not w.jobs, 'imported')
         self.assertEqual([w.template_list.item(row).text() for row in range(2)], ['巡音', '巡音 2'])
         self.assertEqual((told[0][0], 'bad.hwcolor' in told[0][1]), ('有範本沒有匯入', True))
+
+    def test_whose_colours(self):
+        w, colours = self.w, template(person()).parts
+        other = {'hair': colours['hair']}
+        people = P.People((P.Person((.2, .5), 0, (.1, .2, .3, .4), .4), P.Person((.7, .5), 1, (.5, .1, .9, .9), .4)), np.ones((4, 4), np.uint8))
+        measured = [(None, colours), (0, other), (1, colours)]
+        self.assertEqual(w._whose(w.current, measured, people), 2)  # (the larger one)
+        w.current.match_regions = M.at(('hair',), (.2, .5))
+        self.assertEqual(w._whose(w.current, measured, people), 1)  # the one who is chosen
+        self.assertEqual(w._whose(w.current, measured[:1], None), 0)
+        w.current.match_regions = ()
+        with self.answer('一號'):
+            w._ask_template(measured, 1, None)
+            self.wait(lambda: w._template() is not None and not w.jobs, 'saved')
+        self.assertEqual([self.asked.who.itemText(row) for row in range(3)], ['所有人', '第 1 人', '第 2 人'])
+        self.assertEqual(set(w._template().parts), {'hair'})
 
     def test_a_reference_photo_takes_over_again(self):
         w = self.w

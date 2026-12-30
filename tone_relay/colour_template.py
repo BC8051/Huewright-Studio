@@ -140,6 +140,24 @@ def measure(found, finished):
     return parts
 
 
+def measure_each(found, finished, image, analysis=None):
+    """([(None, colours of everybody), (number, colours of that person), ...], the `one_person.People`): the persons only when the
+    photo shows several faces. `image`, `analysis`: the photo and what is known of its faces; the analysis is made here when the
+    page of the portraits was never opened."""
+    from . import one_person
+    from .retouch import analyze, detect_faces
+    measured = [(None, measure(found, finished))]
+    faces = analysis.faces if analysis is not None else detect_faces(found.picture)
+    if len(faces) < 2:
+        return measured, None
+    people = one_person.of(analysis if analysis is not None else analyze(image), image)
+    for number, person in enumerate(people.persons):
+        parts = measure(found.of(person.place), finished)
+        if parts:
+            measured.append((number, parts))
+    return measured, people
+
+
 # --- laid on a photo ------------------------------------------------------------------------------------------------------
 
 def fit(template, photo, grade=None, film=None):
