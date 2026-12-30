@@ -121,6 +121,6 @@ class EyeLooks:
         self.eye_sides.setEnabled(ready)
         for index, name in enumerate(self._eye_fields()):
             self.eye_sides.group.button(index).setChecked(seen is None or not getattr(seen, name))
-        text = eye_look.note(shot.analysis, seen) if ready and shot.analysis is not None else ''
+        text = eye_look.note(shot.analysis, seen, bool(shot.geometry.flip)) if ready and shot.analysis is not None else ''
         set_text(self.eye_note, text)
         self.eye_note.setVisible(bool(text))

@@ -682,8 +682,9 @@ def paint(result, image, cfg, analysis):
     return result
 
 
-def note(analysis, cfg):
-    """Why the make-up of the eyes does nothing on the photo: a sentence for the panel, or ''."""
+def note(analysis, cfg, mirrored=False):
+    """Why the make-up of the eyes does nothing on the photo, or on one eye of its only face: a sentence for the panel, or ''.
+    `mirrored`: the photo is shown the other way round."""
     held = analysis.found.get('eye_look')
     if held is None or not any(getattr(cfg, name) for name in AMOUNTS):
         return ''
@@ -693,4 +694,6 @@ def note(analysis, cfg):
             why, '沒有找到看得清楚的眼睛，不會作用。')
     if cfg.iris_tint and all(eye.iris is None for eye in eyes):
         return '看不到虹膜（閉眼、側臉或太小），虹膜顏色不會作用。'
+    if len(eyes) == 1 and not (cfg.eye_left_off, cfg.eye_right_off)[1 - eyes[0].side]:
+        return '右邊的眼睛看不清楚，沒有畫。' if (eyes[0].side == 0) != mirrored else '左邊的眼睛看不清楚，沒有畫。'
     return ''

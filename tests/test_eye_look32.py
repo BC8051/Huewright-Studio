@@ -329,7 +329,18 @@ class Paint(unittest.TestCase):
             self.assertEqual(K.note(analysis, Retouch()), '')
         _, shut, _ = drawn(shut=True)
         self.assertIn('虹膜', K.note(shut, Retouch(iris_tint=.5)))
-        self.assertEqual(K.note(shut, Retouch(eye_shadow=.5)), '')
+        self.assertNotIn('虹膜', K.note(shut, Retouch(eye_shadow=.5)))
+
+    def test_which_eye_is_left_out(self):
+        _, one, _ = drawn()                     # (the eye on the right of the frame)
+        shadow = Retouch(eye_shadow=.5)
+        self.assertEqual(K.note(one, shadow), '左邊的眼睛看不清楚，沒有畫。')
+        self.assertEqual(K.note(one, shadow, mirrored=True), '右邊的眼睛看不清楚，沒有畫。')
+        self.assertEqual(K.note(one, replace(shadow, eye_left_off=1.)), '')           # (it is not wanted)
+        self.assertEqual(K.note(one, Retouch()), '')
+        eye, = one.found['eye_look'][1].eyes
+        one.found['eye_look'] = 1560, K.Eyes((eye, replace(eye, side=0)))
+        self.assertEqual(K.note(one, shadow), '')
 
 
 @MODELS

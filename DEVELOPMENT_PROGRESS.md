@@ -3,6 +3,7 @@
 - Ledger `portrait_32`. First batch: one person of a group photo can be retouched alone (skin, eyes, teeth, make-up, face shape, Portrait V2, match on parts); a pinch on a touchpad zooms and a slide moves the photo; why preview and export of a match on parts differ is known, nothing to repair without moving finished photos.
 - More form in a face (a slider under AI 局部壓暗) is in the program since the owner saw the samples; closed eyes are set aside (no photos to test with). The window has a match on parts as the file does, a moment after the preview.
 - Second batch: the colours of a character as a template of about 3 KB (hair, skin, clothes; numbers only) for another photo or a whole batch; another sky from a photo of the owner's, with the old light taken out of the edges.
+- Third batch: eye shadow, liner, lashes and the colour of the iris, for one eye or one person too; petals, snow, sparks and rain by near and far, all drawn by the program; gaps in another sky by a click; a painted face keeps its skin when a template is laid on.
 - Photos edited before keep every pixel. Not merged, no package, no release.
 
 ## 3.1.1: faults of 3.1.0, and the numbers of the photo under the histogram — fix/3.1.1 (2026-12-30, Claude, with two agents at the owner's wish)

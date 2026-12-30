@@ -21,16 +21,19 @@
 
 # 3.2, room 3: persons and picture (feature/3.2-portrait, 2026-12-30)
 
-- Ledger `portrait_32`; accounts `docs/studio/PORTRAIT-3.2.md` (overview, touchpad) `docs/studio/PEOPLE-3.2.md`, `COLOUR-TEMPLATES-3.2.md` and `SKY-3.2.md`. From `integration/3.1` @ `5ee92b5`, `fix/3.1.1` merged in.
+- Ledger `portrait_32`; accounts `docs/studio/PORTRAIT-3.2.md` (overview, touchpad) `docs/studio/PEOPLE-3.2.md`, `COLOUR-TEMPLATES-3.2.md`, `SKY-3.2.md`, `EYE-MAKEUP-3.2.md` and `SCENE-EFFECTS-3.2.md`. From `integration/3.1` @ `5ee92b5`, `fix/3.1.1` merged in.
 - Single persons: `Retouch.people`, `Reshape.people`, `PortraitV2.people`, and `'@x,y'` in `EditSettings.match_regions`. Places are in the developed frame (before turns, mirror and crop), as strokes are. Empty: not written. Ask `match_region.who(parts)` and `at(parts, place)`, never read the text yourself.
 - Settings of single persons never go to another photo: a new way to copy settings must go through `copy_settings.chosen` or `one_person.on_another`.
 - The persons of a photo come from `one_person.of(analysis)` only, so that window and file have the same.
 - Two fingers on a touchpad: a new view that zooms asks `touchpad.slide(event)` before it takes a wheel event for a wheel, and `touchpad.pinch(widget, event)` in `event`.
 - `benchmarks/portrait_samples/` is not part of the program (samples for the owner). Face Form (`face_form.py`) is.
 - Another sky (`sky.py`, `Optics.sky`): a caller of `render_color` gives `sky=`; `exports.py` has its entries (`sky.facing`, `skied`, `sky.plan`). They have to go along when `feature/3.2-output` splits that file. A sky photo that is gone stops an export and says which.
+- Petals, snow, sparks and rain (`scene_effects.py`, `Optics.scene_effects`) go beside the sky: `render_color(effects=)`, `scene_effects.facing` (it does `sky.facing` first), `scene_effects.plan`.
+- What is kept in the coordinates of the photo goes through `frame_change.moved`; `lens_move.places` of `feature/3.2-output` needs the same at the integration: the `people` of `Retouch`, `Reshape` and `PortraitV2`, the `'@x,y'` of `match_regions`, `sky.places` and `sky.moved`.
+- Make-up of the eyes (`eye_look.py`) is not the older slider `eye_makeup`, which stays as it was.
 - `parts_final.py` works as `rays_final.py` does: the preview first, the nearer picture behind it. Whoever adds to what a preview is made of has to hand it to both.
 - `qa-28.yml` on this branch asks for all four hosts, as the orders say (section 1); the other feature branches keep three.
-- Reproduce, from `tests/`: `python -m unittest test_one_person32 test_touchpad32 test_face_form32 test_parts_final32 test_colour_templates32 test_sky32`. Rollback: revert the merges; 3.1.0 reads the records and shows everybody alike.
+- Reproduce, from `tests/`: `python -m unittest test_one_person32 test_touchpad32 test_face_form32 test_parts_final32 test_colour_templates32 test_sky32 test_eye_look32 test_scene_effects32`. Rollback: revert the merges; 3.1.0 reads the records and shows everybody alike.
 
 # 3.1.0, Build 31000: published 2026-12-30 (tag v3.1.0 @ 7607cbe). New work starts from `integration/3.1`
 
