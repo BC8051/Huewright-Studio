@@ -232,5 +232,21 @@ class APhotoThatDoesNotGetToPhotoshop(trips.Trip):
         self.assertFalse([letter for letter in why if '\u3400' <= letter <= '\u9fff'], why)
 
 
+class TheSamplePhotoInPhotoshop(trips.Trip):
+    """Its TIFF was written into the folder of the program itself, where the sample lies."""
+    locals().update(dict.fromkeys(name for name in dir(trips.Trip) if name.startswith('test')))
+
+    def test_another_folder_is_asked_for(self):
+        self.open(1)
+        w, asked = self.w, []
+        w._ask_elsewhere = lambda folder: asked.append(folder)
+        w._hand_over = lambda *_: asked.append('written beside it')
+        with patch.object(desktop.MainWindow._edit_in_photoshop.__globals__['photoshop'], 'writable', lambda _: True), \
+                patch.dict(desktop.MainWindow._edit_in_photoshop.__globals__, ASSETS=w.photos[0].path.parent):
+            w.photoshop_action.trigger()
+            self.until(lambda: asked, 'the question')
+        self.assertEqual(asked, [w.photos[0].path.parent])
+
+
 if __name__ == '__main__':
     unittest.main()

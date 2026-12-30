@@ -15,6 +15,7 @@ from shiboken6 import isValid
 
 from . import file_dialogs, photoshop
 from .batch import as_edited
+from .beside import ASSETS
 from .exports import Formats, Target, _delivered, export_targets
 from .failures import describe
 from .i18n import current_language, exec_localized, set_text, set_tooltip, tr
@@ -122,9 +123,9 @@ class PhotoshopTrip:
         chosen, elsewhere = chosen_program(self.settings), dict(self.photoshop_elsewhere)
 
         def look(_):
-            """(the program, the folders of the photos that cannot be written)"""
+            """(the program, the folders of the photos that cannot be written; the sample photo lies among the program's own files)"""
             folders = dict.fromkeys(elsewhere.get(entry.photo.source.parent, entry.photo.source.parent) for entry in entries)
-            return chosen if chosen is not None and photoshop.usable(chosen) else photoshop.find(), [folder for folder in folders if not photoshop.writable(folder)]
+            return chosen if chosen is not None and photoshop.usable(chosen) else photoshop.find(), [folder for folder in folders if folder == ASSETS or not photoshop.writable(folder)]
 
         def looked(found, error):
             self.export_job = None
