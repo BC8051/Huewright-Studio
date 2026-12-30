@@ -3,6 +3,7 @@ from concurrent.futures import CancelledError
 from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
+import errno
 import os
 from pathlib import Path
 import re
@@ -279,6 +280,17 @@ def write_rendered_tiff(path, image, packet=None, *, compression='deflate', capt
                      iccprofile=icc or SRGB_PROFILE.tobytes(), software='Huewright',
                      rowsperstrip=64, extratags=tags + capture_tags)
 
+def _all_there(path):
+    """A TIFF or DNG that was just written, on a disk that may have become full with it: NumPy hands the last pixels over when it closes its
+    copy of the file, and says nothing when they find no room. Raises OSError, as any other write does."""
+    size = os.stat(path).st_size
+    with tifffile.TiffFile(path) as file:
+        first = file.pages[0]
+        for page in (first, *(first.pages or ())):
+            if any(start + length > size for start, length in zip(page.dataoffsets, page.databytecounts)):
+                raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC), str(path))
+
+
 def _png_chunk(kind, payload):
     return struct.pack('>I', len(payload)) + kind + payload + struct.pack('>I', zlib.crc32(kind + payload))
 
@@ -389,6 +401,14 @@ def photo_stem(source, suffix=''):
     ended the whole batch, and could not be exported from the simple dialog, which has no field for the name."""
     name = Path(source).stem + suffix
     return safe_stem(name if name.strip('. ') else 'photo')
+
+
+class _Written:
+    """A file as Pillow gets it for a JPEG. By its number (`fileno`) Pillow writes a JPEG of a large photo in one call of the system and does not look
+    how much of it was written: on a disk that became full with it the end was missing, and the export said that it was done (until 3.2)."""
+
+    def __init__(self, file):
+        self.write, self.flush = file.write, file.flush
 
 
 _JPEG_BASE = []
@@ -829,6 +849,7 @@ def _write_rendered(image, outcome, state, metadata, progress):
         dng = stage / (stem + output_tail('_Rendered.dng', formats))
         write_linear_dng(dng, image, rendered_packet(state))
         raw_page(dng)
+        _all_there(dng)
         outputs.append(dng)
     if formats.flattened and formats.frame is not None:
         from . import social_layout
@@ -854,6 +875,7 @@ def _write_rendered(image, outcome, state, metadata, progress):
         tif = stage / (stem + output_tail('_Rendered.tif', formats))
         write_rendered_tiff(tif, image, packet, compression=encoding.tiff_compression,
                             capture_tags=capture_tags, **({} if icc is None else {'icc': icc}))
+        _all_there(tif)
         outputs.append(tif)
     if formats.png:
         progress('正在寫入 16-bit PNG…')
@@ -879,7 +901,8 @@ def _write_rendered(image, outcome, state, metadata, progress):
             target = stage / (stem + output_tail('_Rendered.jpg', formats))
             smooth = formats.smooth and keeps_grain('jpeg', encoding.jpeg_quality)
             rgb = _encoder_rgb8(image, smooth)
-            rgb.save(target, 'JPEG', **jpeg_arguments(encoding), **extra)
+            with open(target, 'xb') as file:
+                rgb.save(_Written(file), 'JPEG', **jpeg_arguments(encoding), **extra)
             outputs.append(target)
         if formats.webp:
             progress('正在寫入 WebP…')

@@ -251,7 +251,7 @@ class Choice:
                 return None
             return cls(Path(source), Path(data['target']), Path(data['second']) if data['second'] else None, rule,
                        str(data['role']), data['folders'], data['go_on'] is True, data['missing'] is True, data['again'] is True)
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, RecursionError):
             return None
 
 

@@ -31,15 +31,16 @@ class Alike:
 class Search:
     """One search. `listed`: path -> signature of all photos asked about; `photos`: those the catalog has nothing for.
     `brought`: {path: whether it was written here for a photo of this name} of photos that show what a settings file says.
-    `copies`: only virtual copies are looked for, for photos that have their edits."""
+    `copies`: only virtual copies are looked for, for photos that have their edits. `others`: EditStore.of_another."""
 
-    def __init__(self, store, photos, back, stop=lambda: False, brought=None, copies=False):
-        self.copies = copies
+    def __init__(self, store, photos, back, stop=lambda: False, brought=None, copies=False, others=()):
+        self.copies, self.others = copies, others
         self.store, self.photos, self.back, self.stop, self.brought = store, photos, back, stop, brought or {}
         self.listed = {**photos, **back}
         self.names = {_key(path): path for path in self.listed}
         self.looked = {}                # path -> fingerprint of its file, read in this search
         self.nodes, self.fresh = {}, {}     # files that are what they were under another number; with another header
+        self.known = set()              # photos that have edits of their own beside their fingerprint: they need not be read (`copies`)
         self.strangers = {}             # path -> the fingerprint of the photo whose edits it shows
         self.rows, self.texts, self.groups, self.folded = {}, {}, {}, {}
 
@@ -103,6 +104,14 @@ class Search:
         except OSError:
             return True
 
+    def was_beside(self, path, now, name):
+        """Whether the file system says that this photo is hardly the one of that record: it is another file, and nothing has happened to it
+        since the record was stored (a file that is renamed, copied or put back gets the time of that). Two frames of a burst of which
+        one was edited and then thrown away: the other one was offered its edits until 3.2. No file is read for this question."""
+        (mine, _, since), (number, *_) = (getattr(now, 'node', '').partition('.'), self.texts[name].node.partition('.'))
+        return (since.isdecimal() and bool(number) and not (mine == number and self.store.numbers_stay(path.parent))
+                and int(since) < self.texts[name].revision)
+
     def twins(self, groups, look, mine):
         """Whether another of these photos looks the same."""
         for group in groups:
@@ -114,6 +123,13 @@ class Search:
     # ---- 3: whose record it is ----
     def newest(self, names):
         return max(names, key=lambda name: self.rows[name][1])
+
+    def speaking(self, names):
+        """Of several records that fit, those that say anything. A photo whose edits were taken back, or that gave a name to another one,
+        leaves an empty record there: after the next change of its name nobody knew any more which of the two is meant."""
+        full = self.store._run(lambda db: [name for name in names if self.store._moved_record(db, name, Path(name), signature=self.rows[name][0])
+                                           is not None])
+        return full or [self.newest(names)]
 
     def by_content(self, path, text, away, taken, placeless, groups):
         """-> the record's name, a photo_prints.Left, UNSURE; None: none of the records with a fingerprint is this photo's."""
@@ -128,8 +144,10 @@ class Search:
             if not hits and not spare:
                 continue
             named = [name for name in hits if Path(name).name == path.name]
-            if named:
-                return self.newest(named)
+            if named:                       # (or it was seen in this folder since, under the name it has just given away)
+                return self.newest(named + [name for name in hits if Path(name).parent == path.parent])
+            if len(hits) > 1:
+                hits = self.speaking(hits)
             if len(hits) > 1 or self.twins(groups, look, mine):
                 return UNSURE
             return hits[0] if hits else max(spare, key=lambda one: one.revision)
@@ -147,6 +165,8 @@ class Search:
             left = [name for name in candidates if _left_file(name)]
             if len(left) == 1:              # (its settings file is still where the photo was last)
                 candidates = left
+            else:
+                candidates = self.speaking(candidates)
         if len(candidates) == 1 and sum(len(group.photos) for group in groups) == 1:
             return candidates[0]
         # (Not said of a photo when the record is that of another one here, by its name.)
@@ -164,7 +184,7 @@ class Search:
         printed = [name for name in away if name in self.texts]
         # (One record and one photo, and nothing else of their size and time: those say enough. A frame of a burst that alone was
         # renamed is not the one whose file is missing because no other was renamed.)
-        crowd = sum(group.crowd for group in groups) > 2
+        crowd = sum(group.crowd for group in groups) > 2 or path in self.known or any(self.was_beside(path, now, name) for name in printed)
         if not (path in self.strangers or taken or placeless or crowd and printed):
             return self.by_size_and_time(path, now, away, groups)
         text = self.content(path)
@@ -183,23 +203,59 @@ class Search:
             return UNSURE if any(self.rows[name][0] == tuple(now) for name in bare) else None
         return self.by_size_and_time(path, now, bare, groups)
 
+    # ---- 4: ordinary photos, each of a size and time of its own, that have changed names ----
+    def names_given_away(self, chosen, wait):
+        """Whose name another photo has now, as size and time say: what is there beside the edits is of the former one, and is exchanged with
+        them. (Until 3.2 there were only edits, and a photo without any of its own was looked for. With a place in an album, a snapshot or
+        what a rule gave under its name it was not, and had the ones of the photo that had been called so.) -> the names"""
+        found = {one if isinstance(one, str) else one.path for one in chosen.values() if one is not None and one is not UNSURE}
+        given_away = {path for path in self.others if path not in self.strangers and (
+            chosen.get(path) not in (None, UNSURE) or _key(path) in found)}
+        held = self.store._run(lambda db: photo_prints.kept(db, map(_key, given_away)), wait) if given_away else {}
+        for name, row in held.items():
+            path = self.names[name]
+            one = chosen.get(path)
+            text = self.texts[one].text if isinstance(one, str) and one in self.texts else self.content(path)
+            if text is not None and not photo_prints.same_picture(text, row.text):
+                self.looked[path] = text
+                self.strangers[path] = row.text
+        for path, one in chosen.items():        # (what is under its former name can be told from what the other one gets there)
+            if isinstance(one, str) and one in held and one in self.texts:
+                self.looked.setdefault(path, self.texts[one].text)
+        return {name for name in held if self.names[name] in self.strangers}
+
+    def files_left_behind(self, chosen, wait):
+        """Photos that show what a settings file of their name says, are known to have had another name, and there is a record of the photo that
+        had this one: the file is that one's. (The names were exchanged without the files, and then the folder was moved.)"""
+        former = {path: _key(Path(one).with_name(path.name)) for path, one in chosen.items()
+                  if self.brought.get(path) and path not in self.strangers and isinstance(one, str) and Path(one).name != path.name}
+        held = self.store._run(lambda db: photo_prints.kept(db, former.values()), wait) if former else {}
+        self.strangers.update((path, held[name].text) for path, name in former.items()
+                              if name in held and not same_file(held[name].signature, self.listed[path]))
+
     # ---- all of it ----
     def run(self, wait):
         """-> ({path: MovedRecord}, how many could not be told apart)."""
         store = self.store
         if not self.copies:
             self.check_names(wait)
+        else:
+            held = store._run(lambda db: photo_prints.kept(db, self.names), wait)
+            self.looked.update((self.names[name], row.text) for name, row in held.items() if same_file(row.signature, self.listed[self.names[name]]))
+            self.known.update(self.looked)
         wanted = {**self.photos, **{path: self.listed[path] for path in self.strangers}}
         self.gather(wanted, *store._run(lambda db: store._candidates(db, {size for size, _ in wanted.values()}, self.copies), wait))
         chosen = {path: self.decide(path, now) for path, now in wanted.items()}
         taken = {name for kin in self.groups.values() for group in kin.values() for name in group.taken or ()}
+        taken |= self.names_given_away(chosen, wait)
+        self.files_left_behind(chosen, wait)
 
         def read(db):
             made = {}
             for path, one in chosen.items():
                 record = (None if one is None or one is UNSURE else
                           store._left_record(db, one, path) if isinstance(one, photo_prints.Left) else
-                          store._moved_record(db, one, path, self.rows[one][1]))
+                          store._moved_record(db, one, path, self.rows[one][1], signature=self.rows[one][0]))
                 if path in self.strangers:  # (its edits are another photo's: they go, whether it has any of its own or not)
                     record = replace(record or MovedRecord('', None, CatalogMark()), takes=self.strangers[path])
                 made[path] = record and replace(record, there=one in taken, own=self.looked.get(path) or '')

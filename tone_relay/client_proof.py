@@ -10,7 +10,7 @@ stays here, in `client-selections.sqlite3` in the data folder; never in the cata
 
 No Qt here."""
 from base64 import b64encode
-from contextlib import closing
+from contextlib import closing, suppress
 from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from html import escape
@@ -23,6 +23,7 @@ import re
 from secrets import choice
 import shutil
 import sqlite3
+from threading import Lock
 from time import time
 import unicodedata
 from uuid import uuid4
@@ -44,6 +45,7 @@ PIECE = 8                               # photos that are developed before their
 PICTURES = 'photos'                     # the folder beside the page, which has the name of the selection: it is often sent alone
 _STAGE = re.compile(r'\.huewright-proof-[0-9a-f]{32}\.part')
 LANGUAGES = 'zh-Hant', 'zh-Hans', 'en'
+DAMAGED = sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB
 
 
 class Cancelled(Exception):
@@ -101,18 +103,51 @@ class Selection:
 
 
 class Selections:
-    """The small database. One question, one connection: any thread may ask."""
+    """The small database. One question, one connection: any thread may ask. A damaged one is put aside, and what can still be read of it goes
+    into a new one: it alone knows which number is which photo."""
 
     def __init__(self, file):
         self.file = Path(file)
+        self._repairs = Lock()
 
     def _connect(self):
         self.file.parent.mkdir(parents=True, exist_ok=True)
         db = sqlite3.connect(self.file, timeout=5)
+        db.text_factory = lambda text: text.decode('utf-8', 'replace')          # (a damaged letter is no reason to know nothing)
         db.executescript('CREATE TABLE IF NOT EXISTS selection (code TEXT PRIMARY KEY, title TEXT, made REAL, count INTEGER);'
                          'CREATE TABLE IF NOT EXISTS item (code TEXT, number INTEGER, file TEXT, version INTEGER, size INTEGER, modified INTEGER,'
                          ' print TEXT, PRIMARY KEY (code, number)) WITHOUT ROWID;')
         return db
+
+    def _ask(self, work):
+        for attempt in range(2):
+            try:
+                with closing(self._connect()) as db, db:
+                    return work(db)
+            except (sqlite3.DatabaseError, UnicodeDecodeError) as error:
+                if attempt or not (isinstance(error, UnicodeDecodeError) or (getattr(error, 'sqlite_errorcode', 0) or 0) & 0xff in DAMAGED):
+                    raise
+                with self._repairs:
+                    self._repair()
+                _LOG.error('The selections of the clients were damaged; what can be read of them is kept: %s', error)
+
+    def _repair(self):
+        aside = self.file.with_name(f'{self.file.stem}.damaged-{uuid4().hex[:8]}{self.file.suffix}')
+        os.replace(self.file, aside)
+        for ending in ('-journal', '-wal', '-shm'):
+            if os.path.exists(f'{self.file}{ending}'):
+                os.replace(f'{self.file}{ending}', f'{aside}{ending}')
+        with closing(self._connect()) as db, db:
+            for table, columns in (('selection', 4), ('item', 7)):
+                for order in ('', ' ORDER BY code DESC, number DESC' if table == 'item' else ' ORDER BY rowid DESC'):     # (from both sides of what is damaged)
+                    try:
+                        with closing(sqlite3.connect(aside, timeout=5)) as old:
+                            old.text_factory = lambda text: text.decode('utf-8', 'replace')
+                            for row in old.execute(f'SELECT * FROM {table}{order}'):
+                                with suppress(sqlite3.IntegrityError, sqlite3.InterfaceError):
+                                    db.execute(f'INSERT OR IGNORE INTO {table} VALUES ({", ".join("?" * columns)})', row)
+                    except (sqlite3.DatabaseError, UnicodeDecodeError):
+                        continue
 
     def new_code(self):
         used = {selection.code for selection in self.all()}
@@ -121,27 +156,24 @@ class Selections:
         return code
 
     def add(self, code, title, items):
-        with closing(self._connect()) as db, db:
+        def add(db):
             db.execute('INSERT INTO selection VALUES (?, ?, ?, ?)', (code, title, time(), len(items)))
             db.executemany('INSERT INTO item VALUES (?, ?, ?, ?, ?, ?, ?)',
                            [(code, item.number, _text(item.file), item.version, item.size, item.modified, item.print) for item in items])
+        self._ask(add)
 
     def drop(self, code):
-        with closing(self._connect()) as db, db:
-            for table in ('selection', 'item'):
-                db.execute(f'DELETE FROM {table} WHERE code = ?', (code,))
+        self._ask(lambda db: [db.execute(f'DELETE FROM {table} WHERE code = ?', (code,)) for table in ('selection', 'item')])
 
     def all(self):
         """The selections, the last one first."""
         if not self.file.exists():
             return []
-        with closing(self._connect()) as db:
-            return [Selection(*row) for row in db.execute('SELECT code, title, made, count FROM selection ORDER BY made DESC, rowid DESC')]
+        return self._ask(lambda db: [Selection(*row) for row in db.execute('SELECT code, title, made, count FROM selection ORDER BY made DESC, rowid DESC')])
 
     def items(self, code):
-        with closing(self._connect()) as db:
-            return [Item(number, Path(file), *rest) for number, file, *rest in
-                    db.execute('SELECT number, file, version, size, modified, print FROM item WHERE code = ? ORDER BY number', (code,))]
+        return self._ask(lambda db: [Item(number, Path(file), *rest) for number, file, *rest in db.execute(
+            'SELECT number, file, version, size, modified, print FROM item WHERE code = ? ORDER BY number', (code,))])
 
 
 def _text(path):

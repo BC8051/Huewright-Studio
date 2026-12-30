@@ -145,8 +145,39 @@ def put(db, name, signature, text, node):
                    SELECT ?, ?, ?, {_NEWEST.format('?')}, ?, ?""", (name, *signature, *[name] * _NEWEST.count('{0}'), text, node))
 
 
+def went_on(db, names, table=''):
+    """Those of these names that a photo has left (`moved_photos`) and that stand for nobody else since. A photo that came later under such a
+    name and has no edits, but copies, snapshots or a place in an album, was not found any more after it was renamed itself: what
+    is there was taken for that of the one that has gone. `table`: whether the rows of this one went along (an earlier version takes the edits
+    to the new name, and knows of nothing else)."""
+    became = dict(db.execute('SELECT path, became FROM moved_photos')) if names else {}
+    gone = names & became.keys()
+    held, found = kept(db, gone), set()
+    for name in gone:
+        way, at = [], became[name]
+        while at not in way and at != name:
+            way.append(at)
+            at = became.get(at, at)
+        there = [at for at in way if not table or db.execute(f'SELECT 1 FROM {table} WHERE path = ?', (at,)).fetchone()]
+        text, known = held[name].text if name in held else None, {row.text for row in kept(db, there).values()}
+        if (there and (text is None or not known or text in known)
+                or any(db.execute(f"SELECT 1 FROM {aside} WHERE print = ? AND became != ? AND path IN ({', '.join('?' * len(way))})", (text, name, *way)).fetchone()
+                       for aside in ('left_records', *(rows.table for rows in FOLLOWING)))):
+            found.add(name)
+    return found
+
+
 def drop(db, name):
     db.execute('DELETE FROM photo_prints WHERE path = ?', (name,))
+
+
+def drop_others(db, signatures):
+    """{name: signature} of photos that get a row which does not make a fingerprint void by itself (`_NEWEST`): one that is there and is of
+    another photo that had this name, or of an earlier record, is not theirs."""
+    held = kept(db, signatures)
+    for name, signature in signatures.items():
+        if name not in held or tuple(held[name].signature) != tuple(signature):
+            drop(db, name)
 
 
 def renode(db, nodes):
@@ -155,14 +186,16 @@ def renode(db, nodes):
     db.executemany('UPDATE photo_prints SET node = ? WHERE path = ?', ((node, name) for name, node in nodes.items()))
 
 
-def put_aside(db, name, held, became=''):
+def put_aside(db, name, held, became='', all_of_it=True):
     """The records of `name`, and its copies, are about to give way to those of another photo: they stay under their
-    fingerprint (`held`). What says nothing is not kept."""
-    state = db.execute('SELECT state FROM edits WHERE path = ?', (name,)).fetchone()
-    mark = db.execute('SELECT rating, tag FROM photo_marks WHERE path = ?', (name,)).fetchone()
-    flag = db.execute('SELECT flag FROM photo_flags WHERE path = ?', (name,)).fetchone()
+    fingerprint (`held`). What says nothing is not kept. `all_of_it` False: its edits and marks alone."""
+    # (Each of its own file only: the photo may have been rated and never edited, and the edits there be of one that had the name before.)
+    size, modified = held.signature
+    state, mark, flag = (db.execute(f'SELECT {what} FROM {table} WHERE path = ? AND size = ? AND (modified - ?) % 900000000000 = 0',
+                                    (name, size, modified)).fetchone()
+                         for what, table in (('state', 'edits'), ('rating, tag', 'photo_marks'), ('flag', 'photo_flags')))
     copies = db.execute('SELECT number, max(revision, marked), state, rating, tag, flag FROM photo_copies '
-                        'WHERE path = ? AND deleted = 0', (name,)).fetchall()
+                        'WHERE path = ? AND deleted = 0', (name,)).fetchall() if all_of_it else ()
     if not became:              # (it had been brought over to its photo already: `moved_photos`)
         before = db.execute('SELECT became FROM moved_photos WHERE path = ?', (name,)).fetchone()
         became = before[0] if before else ''
@@ -172,6 +205,11 @@ def put_aside(db, name, held, became=''):
     db.execute('DELETE FROM left_records WHERE print = ? AND path = ?', (held.text, name))
     db.executemany('INSERT INTO left_records VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                    [(held.text, name, number, *held.signature, *row, became) for number, *row in (*kept, *copies)])
+    if not all_of_it:
+        return
+    for table in FOLLOWING:     # (what a deleted copy had is deleted with it: nothing says so any more afterwards)
+        db.execute(f'''UPDATE {table.table} SET deleted = 1 WHERE path = ? AND {table.here} AND number IN
+                       (SELECT number FROM photo_copies WHERE path = ? AND deleted > 0)''', (name, name))
     db.execute('DELETE FROM photo_copies WHERE path = ?', (name,))
     for table in FOLLOWING:
         table.put_aside(db, name, held.text, became)

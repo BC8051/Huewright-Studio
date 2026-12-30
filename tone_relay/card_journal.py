@@ -126,6 +126,11 @@ class Journal:
         # file nobody knows of, which would be imported again under a second name.
         self.db.execute('PRAGMA journal_mode=WAL')
         self.db.execute('PRAGMA synchronous=FULL')
+        self.db.text_factory = lambda text: text.decode('utf-8', 'replace')
+        # (Behind a sound first page the damage was met by the import, which then could not be made, at no other time either.)
+        found, = self.db.execute('PRAGMA quick_check(1)').fetchone()
+        if found != 'ok':
+            raise sqlite3.DatabaseError(found)
         self.db.executescript(_TABLES)
 
     def _put_aside(self):

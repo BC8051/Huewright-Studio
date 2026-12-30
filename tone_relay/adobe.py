@@ -217,7 +217,7 @@ def _sidecar_path(source):
 
 
 # What reading an XMP that is damaged, or of a form nobody foresaw, can raise.
-UNREADABLE = (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError, ET.ParseError, zlib.error)
+UNREADABLE = (AttributeError, KeyError, OSError, OverflowError, RecursionError, TypeError, ValueError, ET.ParseError, zlib.error)
 
 
 def sidecar_path(source):

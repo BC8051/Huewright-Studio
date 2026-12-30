@@ -85,7 +85,7 @@ def _about(photo):
         if not .05 <= horizon <= 1 or len(data['kept']) != 64 or not (where / f'{photo}.jpg').is_file():
             return None
         return {'name': str(data['name'])[:200], 'horizon': horizon, 'kept': data['kept']}
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError):
         return None
 
 
