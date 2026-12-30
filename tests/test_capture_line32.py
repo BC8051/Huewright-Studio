@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image  # noqa: E402
 from PySide6.QtCore import QItemSelectionModel, QSettings  # noqa: E402
-from PySide6.QtGui import QFont, QFontInfo  # noqa: E402
+from PySide6.QtGui import QFont, QFontInfo, QFontMetrics  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
 from test_capture_info32 import ASCII, SHORT, SHOT, jpeg_of, tiff  # noqa: E402
@@ -125,10 +125,8 @@ class Line(Case):
 
     def host(self, spacing=100, style=''):
         """Letters as another host has them: that wide (per cent), and with that style on top."""
-        font = QFont(self.plain)
-        font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, spacing)
-        self.place.setFont(font)
-        self.place.setStyleSheet(STYLE + WORKSPACE_STYLE + style)
+        wide = max(1, QFontMetrics(QFont(self.plain)).averageCharWidth()) * (spacing - 100) / 100
+        self.place.setStyleSheet(STYLE + WORKSPACE_STYLE + style + f'QLabel {{ letter-spacing: {wide:.1f}px; }}')
         self.app.processEvents()
 
     def test_nothing_is_cut_but_the_names(self):
