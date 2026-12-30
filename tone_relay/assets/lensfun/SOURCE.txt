@@ -1,0 +1,12 @@
+Lens data of the Lensfun project
+
+Source:   https://github.com/lensfun/lensfun, data/db, commit 87f8212fb2378b23f40b02cb9c826894970ebb3a (2026-12-27)
+Authors:  the contributors of the Lensfun database (the names are in that repository's history)
+Licence:  Creative Commons Attribution-ShareAlike 3.0 Unported, https://creativecommons.org/licenses/by-sa/3.0/
+          (LICENSE-CC-BY-SA-3.0.txt). lenses.json.gz is an adaptation and is under the same licence.
+Changes:  made by scripts/build_lensfun_assets.py of Huewright Studio: distortion and vignetting only, of the vignetting the
+          farthest distance, written as JSON; the numbers are not altered.
+Contents: 1579 calibrations of 1480 lenses, 1062 cameras
+SHA-256:  0f7313f516cce17e7f379082616400e7471eb3b28c8b1674feb61fd444b6bd96 (lenses.json, unpacked)
+
+Lensfun's library is not part of Huewright Studio.

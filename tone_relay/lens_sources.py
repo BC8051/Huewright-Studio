@@ -2,9 +2,10 @@
 
 In this order: what the photographer said this lens is to use from now on (`remember`); the camera's own numbers in the file, where
 they were checked (`lens_makers`, `lens_checked`); a `.lcp` file the photographer brought along that is for this lens; numbers in the
-file that nobody has checked. The last are not used unasked. Nor is anything that the camera had switched off.
+file that nobody has checked; Lensfun's (`lens_database`). The last two are named and not used unasked, but for a lens that is on
+the list of checked ones. Nor is anything used that the camera had switched off.
 
-A photo can name its source itself (`RawOptions.lens_profile`): 'file', 'lcp:<name>'. Whoever chooses one wants it, checked or not. With
+A photo can name its source itself (`RawOptions.lens_profile`): 'file', 'lcp:<name>', 'lensfun:<maker>|<lens>'. Whoever chooses one wants it, checked or not. With
 '' the order above decides, but only for a photo nobody has edited (`RawOptions.lens_settled` False): an edited one keeps its picture
 whatever is brought along or remembered later. When the window has developed a photo it notes what the order gave, with a '~' before
 the name, and the numbers (`RawOptions.lens_numbers`, for the photo's focal length and aperture). Nobody chose that, so it does not
@@ -22,12 +23,13 @@ from threading import RLock
 
 import numpy as np
 
-from . import capture_info, lens_checked, lens_curves, lens_lcp, lens_makers, lens_profile
+from . import capture_info, lens_checked, lens_curves, lens_database, lens_lcp, lens_makers, lens_profile
 
 _LOG = logging.getLogger(__name__)
 CHOICES = 'choices.json'
 _folder, _lock = None, RLock()
 _profiles, _choices, _seen = {}, None, OrderedDict()
+PARTS = 'distortion', 'vignetting'
 KEPT = 64                       # photos whose answer is kept: the window asks for the numbers and for what to say
 
 
@@ -142,15 +144,19 @@ def remembered(path):
 # ---- the numbers for a photo ---------------------------------------------------------------------------------------------
 
 def _crop_of(path, taken):
-    """The crop factor of the picture: from how many pixels the camera has to the millimetre, else from the focal length it states
-    for 35 mm film; None where neither is said."""
+    """The crop factor of the picture: that of the camera; a smaller part of its sensor is seen from how many pixels it has to the
+    millimetre. For a camera nobody listed that, or the focal length it states for 35 mm film. None where nothing says it."""
+    listed = lens_database.camera_of(taken.make, taken.model)[1]
     width, height, density, unit, full = capture_info.sensor(path)
+    seen = None
     if width and height and density and unit in (2, 3, 4):
         millimetres = max(width, height) / density * {2: 25.4, 3: 10., 4: 1.}[unit]
-        crop = lens_curves.FULL_FRAME / (millimetres * float(np.hypot(3, 2)) / 3)
-        if .3 < crop < 12:
-            return float(crop)
-    return full / taken.focal if full and taken.focal else None
+        seen = lens_curves.FULL_FRAME / (millimetres * float(np.hypot(3, 2)) / 3)
+    elif full and taken.focal:
+        seen = full / taken.focal
+    if seen is None or not .3 < seen < 12:
+        return listed
+    return listed if listed and seen < listed * 1.2 else float(seen)
 
 
 def setting_of(path):
@@ -159,27 +165,30 @@ def setting_of(path):
     return lens_curves.Setting(round(crop, 3), taken.focal or 0., taken.aperture or 0.), taken
 
 
-def _text(name, path):
-    """(`lens_curves` text, title) of a named profile for this photo; ('', '') where it is not there."""
-    kind, _, _ = name.lstrip('~').partition(':')
-    setting, taken = setting_of(path)
-    if kind == 'lcp':
-        profile = brought().get(name.lstrip('~'))
-        if profile is not None:
-            return lens_curves.tables(*profile.curves(setting, taken.camera)), profile.title
-    return '', ''
+def _profile(name):
+    """The `lens_lcp.Profile` or `lens_database.Lens` with this name (without '~'), or None."""
+    return lens_database.lens_of(name) if name.startswith('lensfun:') else known().get(name)
+
+
+def _has(own):
+    return own is not None and (own.distortion or own.vignetting)
 
 
 def _automatic(path, own):
-    """The name of what the order in the module's text gives where the file's own numbers are not checked, or ''."""
+    """(name, whether the photographer wants it for this lens) of what the order in the module's text gives; '' for the file's own
+    numbers, and where there are none."""
     taken = capture_info.cached(path)
     with _lock:
-        chosen = _read_choices().get(_key(taken), '')
-    if chosen:
-        return chosen
-    if own is not None and {name for name in ('distortion', 'vignetting') if getattr(own, name)} - set(own.unchecked):
-        return ''
-    return next((name for name, profile in brought().items() if profile.matches(taken.lens)), '')
+        wanted = _read_choices().get(_key(taken), '')
+    if wanted:
+        return wanted, True
+    if _has(own) and {part for part in PARTS if getattr(own, part)} - set(own.unchecked):
+        return '', False
+    brought_one = next((name for name, profile in known().items() if profile.matches(taken.lens)), '')
+    if brought_one or _has(own):
+        return brought_one, False
+    found = lens_database.find(taken.lens or '', taken.make or '', taken.model or '')
+    return found.key if found is not None else '', False
 
 
 def look(path, asked):
@@ -202,34 +211,50 @@ def look(path, asked):
 
 
 def _look(path, asked):
-    files = brought()
+    brought()
     dng = os.fspath(path).lower().endswith('.dng')          # (its own numbers are other ones, and are not read)
     own = None if dng else lens_makers.info(path, asked.known)
-    name, chosen = asked.profile, bool(asked.profile) and not asked.profile.startswith('~')
-    if not name and not asked.settled:
-        name = _automatic(path, own)
-        name = f'~{name}' if name else ''
+    chosen = bool(asked.profile) and not asked.profile.startswith('~')
+    name, wanted, hint = asked.profile.lstrip('~'), chosen, False
+    if not name:
+        name, wanted = _automatic(path, own)
+        # (an edited photo keeps its picture: what there is for its lens is only named)
+        hint = asked.settled and bool(name)
+        if hint and _has(own):
+            name = ''
     if name in ('', 'file'):
         # (the photographer who names the file's own numbers has them all, as with 'always')
         mode = 'always' if chosen and asked.mode == 'embedded' else asked.mode
-        return None if dng else lens_profile.read(path, mode, asked.known), None if own is None else replace(own, chosen=chosen)
+        tables = None if dng else lens_profile.read(path, mode, asked.known)
+        return tables, None if own is None else replace(own, chosen=chosen, applied=tables is not None)
+    profile, taken = _profile(name), capture_info.cached(path)
     if asked.numbers and asked.profile:
-        text, title = asked.numbers, ''
+        text = asked.numbers
     else:
-        text, title = _text(name, path)
-    if not title:
-        profile = files.get(name.lstrip('~'))
-        title = profile.title if profile is not None else ''
-    whole = lens_curves.unpack(text, _fringes(own, path) and asked.mode in ('embedded', 'always') and lens_profile.fringes_enabled())
-    off = () if chosen or own is None else own.off
-    info = lens_makers.LensInfo(own.maker if own is not None else '', capture_info.cached(path).lens or '', bool(whole and whole.distortion),
-                                bool(whole and whole.vignetting), tuple(part for part in off if whole and getattr(whole, part)),
-                                profile=name, title=title, numbers=text, chosen=chosen)
-    left = info.off if asked.mode == 'embedded' else ()
-    if asked.mode == 'off' or not lens_profile.enabled():
-        return None, info
-    return lens_curves.only(whole, asked.mode != 'vignetting' and 'distortion' not in left, 'vignetting' not in left), info
+        setting, _ = setting_of(path)
+        text = '' if profile is None else lens_curves.tables(*profile.curves(setting, taken.camera))
+    whole = lens_curves.unpack(text, _fringes(own) and asked.mode in ('embedded', 'always') and lens_profile.fringes_enabled())
+    there = tuple(part for part in PARTS if whole and getattr(whole, part))
+    off = () if wanted or own is None else tuple(part for part in own.off if part in there)
+    checked = PARTS if wanted or asked.numbers or not name.startswith('lensfun:') else lens_checked.parts('lensfun', taken.model, taken.lens, asked.known)
+    unchecked = tuple(part for part in there if part not in checked)
+    left = off + unchecked if asked.mode == 'embedded' else ()
+    tables = None
+    if not hint and asked.mode != 'off' and lens_profile.enabled():
+        tables = lens_curves.only(whole, asked.mode != 'vignetting' and 'distortion' not in left, 'vignetting' not in left)
+    return tables, lens_makers.LensInfo(own.maker if own is not None else '', taken.lens or '', 'distortion' in there, 'vignetting' in there, off, unchecked,
+                                        profile=name if chosen else f'~{name}', title='' if profile is None else profile.title, numbers=text,
+                                        chosen=wanted, applied=tables is not None)
 
 
-def _fringes(own, path):
+def _fringes(own):
     return own is not None and own.maker in (*lens_makers.FRINGES, 'Fujifilm')
+
+
+def for_choice(path):
+    """What the photographer chooses a lens of Lensfun from: ([(key, title, whether it fits the camera's mount), ...], the key of the
+    one the file names or '', the name in the file)."""
+    taken = capture_info.cached(path)
+    mount = lens_database.camera_of(taken.make, taken.model)[0]
+    found = lens_database.find(taken.lens or '', taken.make or '', taken.model or '')
+    return [(lens.key, lens.title, lens_database.fits(lens, mount)) for lens in lens_database.everything()], found.key if found else '', taken.lens or ''

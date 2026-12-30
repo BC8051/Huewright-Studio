@@ -92,7 +92,8 @@ tests write their own. The reading was not tried on a real one, because there is
 XML, a DOCTYPE or an entity, fisheye models. Left out: k4, k5 and the centre (not symmetrical), the lateral chromatic aberration.
 
 The order for a photo nobody has edited: what is remembered for the lens; numbers in the file that were checked; a profile that was
-imported and is for this lens; numbers in the file that were not checked (named, not applied). What the camera had switched off stays
+imported and is for this lens; numbers in the file that were not checked (named, not applied); the lens in Lensfun's database (named, not
+applied). What the camera had switched off stays
 off. A source that was chosen for a photo is applied in any case.
 
 **An edited photo keeps its picture**, whatever is imported, remembered or thrown away later:
@@ -103,3 +104,40 @@ off. A source that was chosen for a photo is applied in any case.
   read as settled, but for one that got its edits by a paste and was never developed, which says `lens_open`.
 - Pasting takes a chosen source along, never the numbers: they are of another focal length.
 - 3.1.0 says of such a record that a newer version made it (`features: {lens_profile: 1}`) and does not correct the lens.
+
+## Lensfun's database
+
+- **Source**: https://github.com/lensfun/lensfun, `data/db` only, commit 87f8212fb2378b23f40b02cb9c826894970ebb3a (2026-12-27). Its library is
+  not used.
+- **Licence**: CC BY-SA 3.0. The text, the source, the version and the hash lie beside the data in `tone_relay/assets/lensfun/`; the window
+  names Lensfun and the licence with every photo that uses it, and where a lens is chosen.
+- **What was changed**: `scripts/build_lensfun_assets.py <a clone> [--check]` writes the XML files as one JSON file, packed (1 MB, 262 KB
+  packed). Kept: names, mounts, crop factors, distortion, vignetting. Left out: lateral colour (Huewright measures it in the photo),
+  perspective, and of the vignetting all but the farthest distance. No number is altered. The result is under the same licence.
+- 1579 calibrations of 1480 lenses, 1062 cameras. Reading takes 70 ms, once, on the thread that develops.
+
+**None of it is checked, and none is applied unasked.** They are measurements of other copies of a lens. A lens would have to be laid beside
+the camera's JPEG and be put on the list (`lens_checked`, source 'lensfun'); the list has none. The window says that there is something for
+the lens; 全部套用, the source's name in the list, or 「這支鏡頭以後都用這個」 applies it.
+
+Beside the JPEGs of cameras that corrected them (`benchmarks/lens32/against_jpeg.py --source lensfun`; only the scale is fitted):
+
+| photo | distortion, median of 1200 px | light, share of the curve the JPEG shows |
+| --- | --- | --- |
+| Z50II | 0.04 px | |
+| S1II | 0.12 px | 0.0 |
+| X-T5 | 0.30 px | 0.35 |
+| OM-3 | **4.49 px** (nine in ten below 15.5) | |
+
+So the formulas are read rightly (three lenses agree), and a lens in the database can still be wrong for a camera's picture (the fourth).
+The light is not what the cameras' JPEGs show. Two things follow where it is switched on:
+
+- Outer part of the frame at the limit, without and with it: S1II 37.6 to 38.3 %, X-T5 11.2 to 13.8 %, R6 Mark III 5.81 % both, 70D 0 % both.
+- The brightness follows the camera's JPEG as a whole, and that JPEG still has its dark corners, so the centre gets darker while the corners
+  get lighter: S1II centre 173 to 165 and edge 116 to 148 of 255, X-T5 80 to 70 and 118 to 136, 70D 118 to 115 and 136 to 144. It is not
+  compensated twice; it is a small loss of brightness in the middle, for the photographer to see and to correct.
+
+A lens is found by the name in the photo: exactly (but for the way f-numbers, spaces and the maker are written), else when the maker has
+only one with these focal lengths, this speed and the same beginning. Focal length and speed alone ("50mm F1.4") name a lens only when one
+fits the mount. Not found here: XF23mmF2.8 R WR and the Tamron 17-70 mm for X. A lens that is not found is chosen from a list.
+The size of the sensor comes from the camera list; a crop mode is seen from the pixels per millimetre.

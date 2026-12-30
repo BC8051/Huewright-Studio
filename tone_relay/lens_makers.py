@@ -62,7 +62,7 @@ class LensInfo:
     numbers are there and are not all zero; `off`: which of the two the photographer had switched off in the camera;
     `unchecked` (3.2): which of them nobody has compared with the camera's JPEG for this lens (`lens_checked`).
     Numbers from elsewhere (`lens_sources`): `profile`, `numbers`: for RawOptions; `title`: what the profile is called; `chosen`:
-    whether the photographer named the source for this photo."""
+    whether the photographer named the source, for this photo or for the lens; `applied`: whether the develop uses any of it."""
     maker: str
     lens: str = ''
     distortion: bool = False
@@ -73,6 +73,7 @@ class LensInfo:
     title: str = ''
     numbers: str = ''
     chosen: bool = False
+    applied: bool = True
 
 
 @dataclass(frozen=True)

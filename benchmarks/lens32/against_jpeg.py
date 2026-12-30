@@ -1,6 +1,6 @@
 """Does a lens correction give the geometry of the camera's own JPEG? (3.2, `tone_relay/lens_checked.py`)
 
-    python benchmarks/lens32/against_jpeg.py [--json out.json] <RAW file or folder ...>
+    python benchmarks/lens32/against_jpeg.py [--json out.json] [--source lensfun|<file.lcp>] <RAW file or folder ...>
 
 For each file with numbers of its own lens: the RAW developed at half size without a correction and with every number the file has,
 each laid on the JPEG inside the file, tile by tile (phase correlation of the fine detail). Printed, in pixels of a frame 1200 wide,
@@ -14,12 +14,17 @@ as the RAW: 'before' is near 0) or with a lens that hardly bends anything (under
 The light of the edges ('vignetting') is measured too where there are numbers: how much of it the JPEG shows, `k` (1: all of it, 0:
 nothing), as the share of the numbers that makes one tone relation hold for the whole picture; with the scatter of the tiles
 without, with that share and with all of it.
+
+`--source`: the numbers of Lensfun, or of a profile, for the same lens in place of the file's own. How large the camera draws the picture is
+not known for these: the scale is fitted first and stated ('drawn'), and the distance is what is left then.
 """
 import argparse
+from dataclasses import replace
 from io import BytesIO
 import json
 from pathlib import Path
 import sys
+from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -28,7 +33,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import rawpy  # noqa: E402
 
-from tone_relay import lens_checked, lens_makers, lens_profile, raw_container  # noqa: E402
+from tone_relay import lens_checked, lens_curves, lens_database, lens_lcp, lens_makers, lens_profile, lens_sources, raw_container  # noqa: E402
 from tone_relay.imaging import open_raw  # noqa: E402
 
 WIDE, TILE, STEP, FAR = 1200, 96, 48, .55
@@ -130,8 +135,40 @@ def light(frame, camera, percent):
     return dict(k=round(float(shares[best]), 2), none=round(scatter[20], 4), best=round(scatter[best], 4), all=round(scatter[40], 4))
 
 
-def compare(path):
+def elsewhere(path, where):
+    """(source, title, `LensTables`) of Lensfun's numbers or a profile's for this photo."""
+    setting, taken = lens_sources.setting_of(path)
+    if where == 'lensfun':
+        found = lens_database.find(taken.lens or '', taken.make or '', taken.model or '')
+    else:
+        found = lens_lcp.read_file(where)
+    text = '' if found is None else lens_curves.tables(*found.curves(setting, taken.camera))
+    return where.split('/')[-1], found and found.title, lens_curves.unpack(text)
+
+
+def compare(path, where=None):
     told = lens_makers.info(path)
+    if where:
+        source, title, tables = elsewhere(path, where)
+        got = frames(path) if tables else None
+        if got is None:
+            return dict(said='no numbers' if not tables else 'no JPEG to compare (or the photo is turned)', source=source, title=title)
+        frame, camera, full = got
+        tables = lens_profile.placed(tables, full, frame.shape[1], frame.shape[0])
+        row = dict(source=source, title=title, off=list(told.off) if told else [], before=distance(frame, camera), checked=True)
+        if tables.distortion:
+            smaller, bent = lens_profile.scale(tables, frame.shape[1], frame.shape[0]), frame
+            for _ in range(3):                          # (the scale that lays it on the JPEG)
+                drawn = replace(tables, vignetting=None, drawn=smaller)
+                with patch.object(lens_profile, 'scale', lambda *_: smaller):
+                    bent = lens_profile.apply(frame.copy(), drawn)
+                row['after'] = distance(bent, camera)
+                smaller *= 1 + (row['after'] or dict(scale=0))['scale']
+            row['drawn'], frame = round(smaller, 4), bent
+        if tables.vignetting:
+            knots = np.r_[0., tables.knots]
+            row['light'] = light(frame, camera, lambda radius: np.interp(radius, knots, np.r_[100., tables.vignetting]))
+        return row
     if told is None:
         return dict(said='no numbers')
     got = frames(path)
@@ -160,13 +197,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('paths', nargs='+', type=Path)
     parser.add_argument('--json', type=Path)
+    parser.add_argument('--source')
     options = parser.parse_args()
     files = sorted(file for path in options.paths for file in (path.rglob('*') if path.is_dir() else [path])
                    if raw_container.identity(file)[1] or file.suffix.lower() in ('.raf', '.cr3'))
     rows, lines = {}, []
     for file in files:
         try:
-            rows[file.name] = row = compare(file)
+            rows[file.name] = row = compare(file, options.source)
         except (OSError, ValueError, rawpy.LibRawError) as error:
             rows[file.name] = row = dict(said=repr(error))
         print(file.name, json.dumps(row, ensure_ascii=False), flush=True)

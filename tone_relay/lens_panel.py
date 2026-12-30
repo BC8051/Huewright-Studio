@@ -10,6 +10,7 @@ from . import file_dialogs, lens_sources
 from .geometry import redistort
 from .i18n import set_text, set_tooltip, tr
 from .lens_manual import Held
+from .lensfun_dialog import LensfunDialog
 from .lens_notes import sentence, source
 from .raw_engine import LEGACY, SHADE_FIELDS
 from .widgets import Knob, label
@@ -48,7 +49,7 @@ class LensCorrection:
         self.lens_source.setMinimumContentsLength(12)
         self.lens_source.activated.connect(self._lens_source_chosen)
         set_tooltip(self.lens_source, '校正用的數值從哪裡來。「自動」依序用：你要這支鏡頭以後都用的來源、檔案裡和相機 JPEG 比對過的資料、'
-                                      '你匯入而且是這支鏡頭的設定檔（.lcp）。自己選的來源一定會套用。')
+                                      '你匯入而且是這支鏡頭的設定檔（.lcp）。Lensfun 的資料沒有和相機 JPEG 比對過，要自己選。自己選的來源一定會套用。')
         self.lens_source_row = QHBoxLayout()
         self.lens_source_row.addWidget(label('資料來源'))
         self.lens_source_row.addWidget(self.lens_source, 1)
@@ -96,7 +97,7 @@ class LensCorrection:
         mode = self.lens_combo.currentData()
         if self.syncing or shot is None or shot.photo is None:
             return
-        raw = replace(shot.raw, lens_correction=mode, lens_known=LEGACY.lens_known)
+        raw = replace(shot.raw, lens_correction=mode, lens_known=LEGACY.lens_known, lens_settled=False)    # (looked for again)
         if raw != shot.raw and self._change_photo('鏡頭校正', raw=raw, lens_kept=False):
             self._sync()
             self._queue_preview()
@@ -131,14 +132,17 @@ class LensCorrection:
         if applies and (chosen == 'file' or info is not None and not info.profile):
             entries.append(('檔案內嵌', 'file'))
         entries += [(profile.title, name) for name, profile in lens_sources.known().items()]
+        found = info.profile.lstrip('~') if info is not None else ''
+        if found.startswith('lensfun:') and found != chosen:
+            entries.append((f'Lensfun · {info.title}', found))
         if chosen and chosen not in [name for _, name in entries]:
-            entries.append(('存在這張照片裡的數值', chosen))
-        entries.append(('匯入設定檔（.lcp）…', '+lcp'))
+            entries.append((f"Lensfun · {chosen.split('|')[-1]}" if chosen.startswith('lensfun:') else '存在這張照片裡的數值', chosen))
+        entries += [('從 Lensfun 選鏡頭…', '+lensfun'), ('匯入設定檔（.lcp）…', '+lcp')]
         combo = self.lens_source
         combo.blockSignals(True)
         combo.clear()
         for text, name in entries:
-            combo.addItem(tr(text) if name in ('', 'file', '+lcp') or text == '存在這張照片裡的數值' else text, name)
+            combo.addItem(tr(text) if name in ('', 'file', '+lcp', '+lensfun') or text == '存在這張照片裡的數值' else text, name)
         combo.setCurrentIndex(max(0, combo.findData(chosen)))
         combo.blockSignals(False)
         combo.setEnabled(applies)
@@ -152,6 +156,9 @@ class LensCorrection:
         if name == '+lcp':
             self._sync()                                # (the entry is a command: the list shows the source again)
             self._bring_lens_profile(shot)
+        elif name == '+lensfun':
+            self._sync()
+            self._pick_lens(shot)
         else:
             self._use_lens_source(shot, name)
 
@@ -164,6 +171,16 @@ class LensCorrection:
             if self.current is shot and self._change_photo('鏡頭資料來源', raw=raw, lens_kept=False):
                 self._sync()
                 self._queue_preview()
+
+    def _pick_lens(self, shot):
+        def show(result, error):
+            if error or self.current is not shot or shot.photo is None:
+                return
+            dialog = LensfunDialog(self, *result)
+            if dialog.exec() and dialog.chosen():
+                self._use_lens_source(shot, dialog.chosen())
+        path = shot.path
+        self._job(lambda _: lens_sources.for_choice(path), show)
 
     def _bring_lens_profile(self, shot):
         name, _ = file_dialogs.getOpenFileName(self, tr('匯入鏡頭設定檔'), str(shot.path.parent), 'Lens profile (*.lcp *.LCP)')
@@ -192,7 +209,7 @@ class LensCorrection:
         """The photo was developed: what was found for its lens belongs to it from now on, so that it keeps its picture."""
         from .desktop import _comparison_options as comparison_options
         info = shot.photo.lens
-        if info is not None and info.profile not in ('', 'file') and info.numbers and shot.raw.lens_numbers != info.numbers:
+        if info is not None and info.applied and info.profile not in ('', 'file') and info.numbers and shot.raw.lens_numbers != info.numbers:
             raw, negative = shot.decoded_options
             compared = shot.compare_options == comparison_options((raw, negative))
             shot.raw = replace(raw, lens_profile=info.profile, lens_numbers=info.numbers)

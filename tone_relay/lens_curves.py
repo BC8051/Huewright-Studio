@@ -51,7 +51,8 @@ def tables(factor, light):
         drawn = _usable(radii, np.asarray(factor(radii), np.float64))
         if drawn is not None and np.abs(drawn / drawn[0] - 1).max() > 1e-4:
             percent = 100 * (np.interp(KNOTS, radii * drawn, drawn) / drawn[0] - 1)
-            bent = ','.join(str(round(value * 1000)) for value in percent)
+            if np.abs(percent).max() <= lens_profile.LIMIT_DISTORTION:                 # (a fisheye drawn straight is none of ours)
+                bent = ','.join(str(round(value * 1000)) for value in percent)
     if light is not None:
         percent = 100 * np.asarray(light(KNOTS), np.float64)
         if np.all(np.isfinite(percent)) and np.all(percent > 1) and np.all(percent < 130) and np.abs(percent - 100).max() > .1:

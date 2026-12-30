@@ -301,7 +301,7 @@ class Window(records.Window):
         self.open(a__ARW=None, b__ARW=None)
         self.show('a')
         w, shot = self.w, self.w.current
-        self.assertEqual([w.lens_source.itemData(n) for n in range(w.lens_source.count())], ['', '+lcp'])
+        self.assertEqual([w.lens_source.itemData(n) for n in range(w.lens_source.count())], ['', '+lensfun', '+lcp'])
         self.assertFalse(w.lens_from.isVisibleTo(w.lens_from.parentWidget()) or not w.lens_remember.isHidden())
         plain = self.files('a')[0]
         self.bring()

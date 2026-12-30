@@ -21,8 +21,10 @@ LENS_NOTHING = '這個設定檔沒有這張照片可以用的數值，沒有校�
 
 def source(info):
     """Where the numbers come from, for the line below, or '' for the file's own."""
-    if info is None or not info.profile or info.profile == 'file' or not info.numbers:
+    if info is None or info.profile in ('', 'file') or not info.numbers:
         return ''
+    if info.profile.lstrip('~').startswith('lensfun:'):
+        return 'Lensfun 資料庫（CC BY-SA 3.0）：{name}。'.format(name=info.title or info.profile.split('|')[-1])
     return '數值來自你的設定檔「{name}」。'.format(name=info.title) if info.title else '數值存在這張照片的編輯裡。'
 
 
@@ -37,9 +39,11 @@ def sentence(info, mode, kept):
     if kept:
         return ('這張照片在 3.2 之前編輯過，維持原來的畫面，沒有校正鏡頭。' if info.maker in ('Canon', 'Olympus') else
                 '這張照片在 3.1 之前編輯過，維持原來的畫面，沒有校正鏡頭。')
-    wanted = {'embedded': 'vd', 'always': 'vd', 'vignetting': 'v'}.get(mode, '')
     if mode == 'embedded' and not info.chosen and all(part in info.unchecked for part, name in (('distortion', 'd'), ('vignetting', 'v')) if name in has):
         return LENS_UNCHECKED.format(lens=info.lens or '鏡頭')
+    if not info.applied and mode != 'off' and info.profile not in ('', 'file') and not info.off:
+        mode = 'off'                    # (an edited photo: there is something for its lens, and it keeps its picture)
+    wanted = {'embedded': 'vd', 'always': 'vd', 'vignetting': 'v'}.get(mode, '')
     off = ''.join(part for part, name in (('v', 'vignetting'), ('d', 'distortion'))
                   if mode == 'embedded' and not info.chosen and part in has and name in info.off)
     done = ''.join(part for part in has if part in wanted and part not in off)
