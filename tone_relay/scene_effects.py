@@ -14,7 +14,8 @@ Where it is laid (docs/studio/SCENE-EFFECTS-3.2.md): after the retouch, the nois
 blur, before the lamps, the colours, the glow and the film. So sparks glow and take the look of the photo, and what the
 networks find comes from the photo without them. All of it in linear light."""
 from dataclasses import dataclass, replace
-from math import ceil, cos, radians, sin
+from math import ceil, cos, sin
+from random import SystemRandom
 from threading import Lock
 
 import cv2
@@ -64,6 +65,19 @@ class EffectError(ValueError):
 
 def start(kind):
     return EffectEdit(kind, *STARTS[kind]) if kind in KINDS else EffectEdit()
+
+
+def another_seed():
+    return SystemRandom().randint(1, SEEDS)
+
+
+def on_another(optics, target):
+    """`optics` pasted onto a photo whose own were `target`: with an arrangement of its own. The same petals at the same places on
+    every photo of a series would look like a frame laid over them."""
+    if not optics.scene_effects.active:
+        return optics
+    seed = target.scene_effects.seed if target.scene_effects.active else another_seed()
+    return replace(optics, scene_effects=replace(optics.scene_effects, seed=seed))
 
 
 def decode(data):

@@ -13,7 +13,7 @@ from dataclasses import fields, replace
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QPushButton,
                                QVBoxLayout)
 
-from . import denoise_order, glow2, match_region, one_person, sky
+from . import denoise_order, glow2, match_region, one_person, scene_effects, sky
 from .color import Color
 from .edit_state import EditSettings
 from .frame_change import placed
@@ -122,6 +122,8 @@ def chosen(source, target, groups):
             result['optics'] = glowing
     if 'sky' in groups:
         result['optics'] = sky.on_another(result.get('optics', target.optics), target.optics)
+    if 'scene_effects' in groups:
+        result['optics'] = scene_effects.on_another(result.get('optics', target.optics), target.optics)
     if 'optics' in result:
         result['optics'] = denoise_order.pasted(source.optics, target.optics, result['optics'], 'detail' in groups)
     return result

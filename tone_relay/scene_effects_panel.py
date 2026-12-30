@@ -1,6 +1,5 @@
 """場景特效 in the 光學 panel: petals, snow, sparks or rain. Every change is an edit of `Optics.scene_effects` (scene_effects.py)."""
 from dataclasses import replace
-from random import SystemRandom
 
 from PySide6.QtCore import QSignalBlocker
 from PySide6.QtGui import QColor, QIcon, QPixmap
@@ -9,7 +8,7 @@ from PySide6.QtWidgets import QCheckBox, QColorDialog, QPushButton
 from . import depth, scene_effects
 from .i18n import set_text, set_tooltip, tr
 from .panel_widgets import Fold, Segmented
-from .scene_effects import COLOURS, KINDS, SEEDS, STARTS, EffectEdit
+from .scene_effects import COLOURS, KINDS, STARTS, EffectEdit
 from .widgets import Knob, label
 
 TITLE = '場景特效'
@@ -90,7 +89,8 @@ class EffectsPanel(Fold):
         if not kind:
             self._commit('移除場景特效', EffectEdit())
         else:                       # (each kind begins as it looks best; the arrangement and the face stay)
-            self._commit(f'{TITLE} · {NAMES[index]}', replace(scene_effects.start(kind), seed=edit.seed, face=edit.face))
+            seed = edit.seed if edit.kind else scene_effects.another_seed()
+            self._commit(f'{TITLE} · {NAMES[index]}', replace(scene_effects.start(kind), seed=seed, face=edit.face))
 
     def _moved(self, name, knob):
         edit = self._edit()
@@ -102,7 +102,7 @@ class EffectsPanel(Fold):
         self._edited('避開臉', face=on)
 
     def _other(self):
-        self._edited('換一種排列', seed=SystemRandom().randint(1, SEEDS))
+        self._edited('換一種排列', seed=scene_effects.another_seed())
 
     def _colour(self):
         edit = self._edit()

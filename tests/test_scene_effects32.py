@@ -264,7 +264,13 @@ class Records(unittest.TestCase):
         self.assertIn('scene_effects', IDS)
         self.assertNotIn('scene_effects', DEFAULT)
         self.assertEqual(modified(self.STATE), {'scene_effects'})
-        self.assertEqual(chosen(self.STATE, EditSettings(), {'scene_effects'}), {'optics': self.STATE.optics})
+        own = self.STATE.optics.scene_effects
+        first, second = (chosen(self.STATE, EditSettings(), {'scene_effects'})['optics'].scene_effects for _ in range(2))
+        self.assertEqual(replace(first, seed=own.seed), own)
+        self.assertNotEqual(first.seed, second.seed)            # (every photo has an arrangement of its own)
+        there = EditSettings(optics=Optics(scene_effects=edit('snow', seed=77)))
+        self.assertEqual(chosen(self.STATE, there, {'scene_effects'})['optics'].scene_effects, replace(own, seed=77))
+        self.assertNotIn('optics', chosen(self.STATE, EditSettings(), {'tone'}))
         self.assertEqual(look_thumbnail.plan(self.STATE), (None, 'scene effects'))
 
 
@@ -421,11 +427,13 @@ class Window(unittest.TestCase):
     def test_choosing_moving_undoing_and_removing(self):
         window, panel = self.window, self.window.effects_panel
         window._open_tool('scene_effects')
+        self.assertTrue(panel.kinds.isVisibleTo(window))
         plain = window.preview_pixels.copy()
         self.assertFalse(panel.knobs['amount'].isVisibleTo(panel.body))
         panel.kinds.group.button(2).click()
         self.settled()
-        self.assertEqual(window.current.optics.scene_effects, fx.start('snow'))
+        seed = window.current.optics.scene_effects.seed
+        self.assertEqual(window.current.optics.scene_effects, edit('snow', seed=seed))
         snow = window.preview_pixels.copy()
         self.assertFalse(np.array_equal(snow, plain))
         self.assertTrue(panel.knobs['amount'].isVisibleTo(panel.body))
@@ -434,7 +442,7 @@ class Window(unittest.TestCase):
         self.assertEqual(window.current.optics.scene_effects.angle, -45.)
         panel.other.click()
         self.settled()
-        self.assertNotEqual(window.current.optics.scene_effects.seed, 1)
+        self.assertNotEqual(window.current.optics.scene_effects.seed, seed)
         self.assertEqual(window.current.optics.scene_effects.angle, -45.)
         for _ in range(2):
             window._undo()
@@ -443,7 +451,7 @@ class Window(unittest.TestCase):
         self.assertEqual(panel.knobs['angle'].value, 12)
         panel.kinds.group.button(3).click()                     # another kind begins as it looks best
         self.settled()
-        self.assertEqual(window.current.optics.scene_effects, fx.start('sparks'))
+        self.assertEqual(window.current.optics.scene_effects, edit('sparks', seed=seed))
         panel._reset()
         self.settled()
         self.assertEqual(window.current.optics.scene_effects, fx.EffectEdit())

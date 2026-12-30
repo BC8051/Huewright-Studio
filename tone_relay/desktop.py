@@ -3341,6 +3341,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self.sky_panel.set_expanded(True)
             self.pages.currentWidget().ensureWidgetVisible(self.sky_panel.header, 0, 10)
         elif key == 'scene_effects':
+            self._change_page(4)
             self.effects_panel.set_expanded(True)
             self.pages.currentWidget().ensureWidgetVisible(self.effects_panel.header, 0, 10)
         elif key == 'lamps' and self.canvas.light_gizmo is not None:
