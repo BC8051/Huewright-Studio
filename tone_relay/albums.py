@@ -88,8 +88,13 @@ class AlbumStore:
 
     def put_in_album(self, album, photos, wait=1.):
         """`photos`: [(path, signature)], in their order. -> the paths that were not in it yet."""
+        from . import photo_prints          # (that module is built on this one)
+
         def put(db):
             now, new = time_ns(), []
+            names = {self._version(path)[0] for path, _ in photos}
+            for name in names - photo_prints.kept(db, names).keys():
+                photo_prints.drop(db, name)             # (of a photo that had this name, or of an earlier record: void as it is)
             for at, (path, signature) in enumerate(photos):
                 version = self._version(path)
                 row = db.execute(f'SELECT 1 FROM album_photos WHERE path = ? AND number = ? AND album = ? AND {ROWS.here}',

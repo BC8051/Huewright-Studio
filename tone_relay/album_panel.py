@@ -43,10 +43,10 @@ _LOG = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class AlbumStep:
-    """A step of the history that changes no photo but an album. `parts`: (what, album, before, after), in their order."""
+    """A step of the history that changes no photo but an album. `parts`: (what, album, before, after)."""
     title: str
     name: str
-    parts: tuple
+    parts: tuple                    # (in any order: none of them depends on another)
     changes: tuple = ()
 
 
@@ -735,7 +735,7 @@ class Albums:
         shown = []
         try:
             for step in steps:
-                for what, album, before, after in step.parts if forward else step.parts[::-1]:
+                for what, album, before, after in step.parts:
                     if what == 'photos':
                         there = after if forward else not after
                         self.catalog.set_in_album(album, before, there)

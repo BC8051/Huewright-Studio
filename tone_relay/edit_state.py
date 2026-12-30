@@ -1400,32 +1400,31 @@ class EditStore(albums.AlbumStore):
 
     # ---- what goes with a photo wherever it goes (followers.py) ----
     @staticmethod
-    def _leave_rows(db, name, record):
-        """The rows of `record` are about to be brought to `name`: they are no longer where they were."""
-        if record.old and record.old != name:
-            text = record.kept or record.own
-            held = photo_prints.kept(db, [record.old]).get(record.old) if record.there else None
-            here = not record.kept and (not record.there or held is not None and bool(text)
-                                        and photo_prints.same_picture(held.text, text))
-            for what, table in _FOLLOWING:
-                table.leave(db, record.old, name, getattr(record, what), text, here)
-
-    @staticmethod
     def _bring_rows(db, name, signature, record):
+        """The rows of `record` are at `name` now, and no longer where they were. (Under a name another photo has by now they are
+        this one's as long as the fingerprint there is; once that photo is stored there they were put aside.)"""
+        text = record.kept or record.own
+        held = photo_prints.kept(db, [record.old]).get(record.old) if record.there else None
+        here = not record.kept and (not record.there or held is not None and bool(text) and photo_prints.same_picture(held.text, text))
         for what, table in _FOLLOWING:
-            table.bring(db, name, signature, getattr(record, what))
+            rows = getattr(record, what)
+            if record.old and record.old != name:
+                table.leave(db, record.old, name, rows, text, here)
+            table.bring(db, name, signature, rows)
 
     def bring_rows(self, photos):
         """{path: (signature, MovedRecord)}: the snapshots of a photo that was renamed or moved, and its places in albums, are
         under its new path."""
         def bring(db):
-            for path, (_, record) in photos.items():
-                self._leave_rows(db, _key(path), record)
             for path, (signature, record) in photos.items():
                 held = photo_prints.kept(db, [_key(path)]).get(_key(path))
                 self._bring_rows(db, _key(path), signature, record)
                 if held is not None:
                     photo_prints.put(db, _key(path), held.signature, held.text, held.node)
+                elif record.own:
+                    photo_prints.put(db, _key(path), signature, record.own, getattr(signature, 'node', ''))
+                else:                       # (one that is there is of a photo that had this name before)
+                    photo_prints.drop(db, _key(path))
         self._run(bring)
         self.with_snapshots.update(path for path, (_, record) in photos.items() if record.snapshots)
         self.with_albums.update(path for path, (_, record) in photos.items() if record.albums)
@@ -1635,8 +1634,6 @@ class EditStore(albums.AlbumStore):
                 for name in files.keys() & self.bound.keys() & prints.keys():
                     for _, table in _FOLLOWING:
                         table.come_back(db, name, prints[name][0])
-                for name, record in due.items():
-                    self._leave_rows(db, name, record)
                 for name, record in due.items():
                     self._bring_rows(db, name, files[name], record)
                 for _, table in _FOLLOWING:

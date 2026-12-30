@@ -23,7 +23,7 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
 
 from test_steps32 import STAMP, Window as StepsWindow  # noqa: E402
-from tone_relay import album_panel, photo_filter, photo_grid, photo_prints  # noqa: E402
+from tone_relay import album_panel, beside, photo_filter, photo_grid, photo_prints  # noqa: E402
 from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, encode_state, file_signature  # noqa: E402
 from tone_relay.photo_copies import number_of, path_of  # noqa: E402
 from test_snapshots32 import exposure, photo  # noqa: E402
@@ -153,6 +153,36 @@ class Store(unittest.TestCase):
         self.assertEqual([path.read_bytes() for path in self.of(album)], order)
         self.assertEqual([path.read_bytes() for path in self.of(other)], order[::-1][:3])
         self.assertEqual(self.find(*now), ({}, 0))
+
+    def test_one_photo_of_an_exchange_alone_and_the_other_later(self):
+        a, b = (photo(self.root / f'{name}.tif', seed, STAMP) for seed, name in enumerate('ab'))
+        album, other = self.store.add_album('x'), self.store.add_album('y')
+        self.put(album, a, b)
+        self.put(other, a)
+        self.store.make_prints({path: file_signature(path) for path in (a, b)})
+        first, second = a.read_bytes(), b.read_bytes()
+        a.rename(self.root / 'c')
+        b.rename(a)
+        (self.root / 'c').rename(b)
+        found, _ = self.find(a)
+        self.follow(found)
+        self.assertEqual([path.read_bytes() for path in self.of(album)], [second])      # (of the other it is not known yet)
+        found, _ = self.find(b)
+        self.follow(found)
+        self.assertEqual([path.read_bytes() for path in self.of(album)], [first, second])
+        self.assertEqual([path.read_bytes() for path in self.of(other)], [first])
+        self.assertEqual(self.find(a, b), ({}, 0))
+
+    def test_the_fingerprint_of_a_photo_that_had_the_name_is_not_taken_for_this_one(self):
+        a, frame = (photo(self.root / f'{name}.tif', seed, STAMP) for seed, name in enumerate(('a', 'n')))
+        album = self.store.add_album('x')
+        self.put(album, a, frame)
+        self.store.make_prints({path: file_signature(path) for path in (a, frame)})
+        self.store.set_in_album(album.id, [a], False)
+        photo(a, 9, STAMP)                                          # (it has no record any more, and another photo has its name)
+        self.put(album, a)
+        self.assertEqual(self.find(a, frame), ({}, 0))
+        self.assertEqual(self.of(album), [frame, a])
 
     def test_a_name_that_a_stranger_has_now(self):
         """The photo of the album was renamed, and one that never was in it has its name. Only the stranger is seen at first."""
@@ -391,6 +421,19 @@ class Window(StepsWindow):
         self.wait(lambda: w.album is None and w.folder == self.other, 'back to the folder')
         self.settled(w)
 
+    def test_a_filter_by_camera_ends_with_the_album(self):
+        w = self.window()
+        self.filled(w)
+        w._new_album('Neu', w._selected_photos())
+        self.settled(w)
+        self.open(w, 'Best')
+        w._facts_go()
+        self.wait(lambda: not w._facts_missing(), 'read')
+        w._facts_want(photo_filter.Wanted(camera='nobody'))
+        self.assertEqual(self.shown(w), [])
+        self.open(w, 'Neu')
+        self.assertEqual((self.shown(w), w.facts_wanted.count), (['y.tif'], 0))
+
     def test_a_copy_has_its_own_place_and_a_new_one_joins(self):
         w = self.window()
         self.select(w, self.a)
@@ -462,12 +505,15 @@ class Window(StepsWindow):
         self.assertEqual((w.quick_look.texts[0], w.status.text()), (album_panel.MISSING, album_panel.MISSING))
         self.assertIn(str(self.y), w.quick_look.texts[1])
         self.assertIs(w.stage_stack.currentWidget(), w.quick_look)
-        w._set_photo_mark(rating=5)                                 # (rated all the same)
-        self.select(w, self.y)
-        w._copy_photo_settings()
-        self.select(w, self.x)
-        w._paste_photo_settings()
-        self.settled(w)
+        written, write = [], beside.write
+        with patch.object(beside, 'write', lambda record, *rest: (written.append(record.photo), write(record, *rest))[1]):
+            w._set_photo_mark(rating=5)                             # (rated all the same)
+            self.select(w, self.y)
+            w._copy_photo_settings()
+            self.select(w, self.x)
+            w._paste_photo_settings()
+            self.settled(w)
+        self.assertEqual(written, [])                               # (nobody goes to a disk that is not there)
         self.assertFalse(self.other.exists())
         # Exported with the others, and said of those that are not there
         out = self.folder / 'out'
@@ -510,12 +556,16 @@ class Window(StepsWindow):
         self.wait(lambda: w.album_list, 'albums')
         w.facts.clear()
         asked, real = [], photo_filter.read
+        pictures, make = [], self.desktop.thumbnail_photo
         with patch.object(type(w.fact_store), 'recall', lambda store, signatures: {}), \
+                patch.object(type(w.thumb_cache), 'get', lambda *_: None), \
+                patch.object(self.desktop, 'thumbnail_photo', lambda path, side: (pictures.append(path), make(path, side))[1]), \
                 patch.object(photo_filter, 'read', lambda path: (asked.append(path), real(path))[1]):
             self.open(w, 'Best')
             w._facts_go()
             self.settled(w)
         self.assertEqual((sorted(asked), w.facts_lent, w._facts_missing()), ([self.a, self.c], {self.y}, []))     # (or that it says
+        self.assertEqual(sorted(pictures), [self.a, self.c])        # (nor is a picture of it asked for)
         away.rename(self.other)
         self.open(w, 'Best')
         self.assertEqual((w.facts_lent, w.missing), (set(), set()))     # nothing would be kept for good)
