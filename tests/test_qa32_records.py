@@ -1,6 +1,7 @@
 """3.2, the deep test of what is stored: faults found by the random runs of benchmarks/integration32 (damaged.py, wander.py), each made small."""
 from base64 import b64encode
 from contextlib import closing
+from dataclasses import replace
 import os
 from pathlib import Path
 import shutil
@@ -20,8 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
+import test_beside31 as beside  # noqa: E402
 import test_moved_prints32 as moved  # noqa: E402
-from tone_relay import card_import, sidecar  # noqa: E402
+from tone_relay import card_import, scene_effects, sidecar  # noqa: E402
 from tone_relay.card_journal import Journal  # noqa: E402
 from tone_relay.client_proof import Item, Selections  # noqa: E402
 from tone_relay.color import Color, build_cube  # noqa: E402
@@ -418,6 +420,32 @@ class Exchanged(moved.Window):
             w = self.open(self.window())
             self.assertEqual(self.wrong(w), {})
             self.close(w)
+
+
+class Replaced(beside.Window):
+    """A `.xmp` file that was changed elsewhere takes the place of the edits here, unasked where nothing was changed here since. An earlier
+    version that changes the photo leaves out what it does not know (sky, light, ...): what was here is among the earlier versions."""
+    locals().update(dict.fromkeys(name for name in dir(beside.Window) if name.startswith('test')))
+
+    def test_what_was_here_is_among_the_earlier_versions(self):
+        path = self.photo('a.jpg')
+        w = self.window()
+        self.edit(w, 'a.jpg', .5)
+        self.assertTrue(w._change_photo('petals', optics=replace(w.current.optics, scene_effects=replace(scene_effects.start('petals'), amount=.6))))
+        self.quiet(w)
+        before = w.photo_index[path].optics.scene_effects
+        self.close(w)
+        file = self.folder / 'a.jpg.xmp'
+        there = self.window('there')
+        self.select(there, 'a.jpg')
+        self.assertTrue(there._change_photo('earlier', optics=replace(there.current.optics, scene_effects=scene_effects.EffectEdit())))
+        self.edit(there, 'a.jpg', 1.5)
+        self.close(there)
+        w = self.window()
+        self.wait(lambda: w.xmp_history.versions(file), 'kept')
+        self.assertEqual((beside.exposure(w.photo_index[path]), w.photo_index[path].optics.scene_effects, self.asked), (1.5, scene_effects.EffectEdit(), []))
+        kept = [sidecar.read(w.xmp_history.packet(file, version.saved), path).state for version in w.xmp_history.versions(file)]
+        self.assertIn((.5, before), [(round(state.grade.exposure, 6), state.optics.scene_effects) for state in kept])
 
 
 class SmallDatabases(Folder):

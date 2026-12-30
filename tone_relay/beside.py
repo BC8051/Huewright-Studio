@@ -368,6 +368,8 @@ class SettingsBeside:
                 if not asked:                   # (a file that is asked about is not written over before the answer)
                     self.sidecars.remember(path, item.signature, written=False)
                 if take_state:
+                    if has_edits and shot.edited:       # (what was here may have settings that an earlier version, which wrote the file, does not know)
+                        given_way.append((item.file, path, (state, shot.catalog_mark)))
                     if shown:
                         self._invalidate_match(shot)
                     shot.settings_ready = True
@@ -410,13 +412,15 @@ class SettingsBeside:
 
     def _keep_marks(self, given_way):
         """A rating, label or flag that was given here and elsewhere, and of which only one could stay: the other one is among
-        the earlier versions (檔案 › 較早的 XMP 版本). `given_way`: (file, photo, the mark of here, None: the file as it is)."""
+        the earlier versions (檔案 › 較早的 XMP 版本). `given_way`: (file, photo, the mark of here, None: the file as it is). So are the edits of
+        here that make room for those of a file that was changed elsewhere: (settings, mark)."""
         history = self.xmp_history
 
         def work(_):
             for file, path, mark in given_way:
                 try:
-                    history.add(file, file.read_bytes() if mark is None else packet_for(path, None, mark))
+                    history.add(file, file.read_bytes() if mark is None else packet_for(path, *mark, adobe=False) if isinstance(mark, tuple)
+                                else packet_for(path, None, mark))
                 except (OSError, ValueError, sqlite3.Error) as error:
                     _LOG.warning('The former rating was not kept: %r', error)
 
