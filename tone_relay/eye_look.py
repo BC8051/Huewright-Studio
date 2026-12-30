@@ -29,6 +29,11 @@ from .skin_steps import _FINDING, IRIS, _found
 
 BROWS = ((46, 53, 52, 65, 55), (276, 283, 282, 295, 285))       # the lower edge, from the outer end to the inner
 CLEAR = .17             # stops from the lid down to the lashes, in the middle of all places: with less nobody knows where the lashes are
+# The settings in `Retouch`, all numbers 0..1. Strengths, and what a strength has beside it (a colour is one number, `packed`; the
+# eye on the left of an upright face, or on the right, can be left out).
+AMOUNTS = ('eye_shadow', 'eye_liner', 'eye_lashes', 'iris_tint')
+CHOICES = ('eye_shadow_colour', 'eye_shadow_size', 'eye_liner_length', 'iris_colour', 'eye_left_off', 'eye_right_off')
+NAMES = AMOUNTS + CHOICES
 LEAST = 9.              # px of an eye's length on the shared frame: a smaller one is left alone
 CLOSED = .11            # area of the opening by its length squared: below it is shut, as for 眼白血絲
 X = np.linspace(-.75, 1.05, 73)         # where the curves are known: the inner corner is at -.5, the outer at .5
@@ -474,11 +479,19 @@ def packed(rgb):
     return (red << 16 | green << 8 | blue) / 0xffffff
 
 
-def paint(result, image, settings, analysis):
-    """`result` (uint16, changed in place) with the make-up. `settings(face)`: the Retouch of the person whose face it is."""
+def used(cfg):
+    """Whether a Retouch has any of it, for everybody or for one person."""
+    return any(getattr(cfg, name) for name in AMOUNTS) or any(name in AMOUNTS and value for _, own in cfg.people for name, value in own)
+
+
+def paint(result, image, cfg, analysis):
+    """`result` (uint16, changed in place), the photo `image` after its other retouching, with the make-up of `cfg`."""
+    from .one_person import Amounts
+    amounts = Amounts(cfg, analysis, (1, 1), image)
+    everybody, own = cfg, {amounts.people.persons[number].face: his for number, his in amounts.own.items()}
     for window in windows(image, analysis):
-        cfg, eye = settings(window.eye.face), window.eye
-        if (cfg.eye_left_off, cfg.eye_right_off)[eye.side] >= .5 or not max(cfg.eye_shadow, cfg.eye_liner, cfg.eye_lashes, cfg.iris_tint):
+        cfg, eye = own.get(window.eye.face, everybody), window.eye
+        if (cfg.eye_left_off, cfg.eye_right_off)[eye.side] >= .5 or not any(getattr(cfg, name) for name in AMOUNTS):
             continue
         x0, y0, x1, y1 = window.box
         before = as_float(result[y0:y1, x0:x1])
@@ -501,3 +514,17 @@ def paint(result, image, settings, analysis):
         part = result[y0:y1, x0:x1]
         part[moved] = to_u16(linear_to_srgb(np.clip(rgb[moved], 0, 1)))
     return result
+
+
+def note(analysis, cfg):
+    """Why the make-up of the eyes does nothing on the photo: a sentence for the panel, or ''."""
+    held = analysis.found.get('eye_look')
+    if held is None or not any(getattr(cfg, name) for name in AMOUNTS):
+        return ''
+    eyes, why = held[1].eyes, held[1].why
+    if not eyes:
+        return {'small': '眼睛在照片裡太小，眼影、眼線、睫毛和虹膜都不會作用。', 'covered': '眼睛被墨鏡或面具遮住，不會作用。'}.get(
+            why, '沒有找到看得清楚的眼睛，不會作用。')
+    if cfg.iris_tint and all(eye.iris is None for eye in eyes):
+        return '看不到虹膜（閉眼、側臉或太小），虹膜顏色不會作用。'
+    return ''

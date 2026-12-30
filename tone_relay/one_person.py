@@ -25,6 +25,7 @@ from dataclasses import dataclass, replace
 import cv2
 import numpy as np
 
+from . import eye_look
 from .imaging import resize_photo
 from .portrait_landmarks import face_axes
 
@@ -35,10 +36,10 @@ MOST = 32               # persons with settings of their own that a record keeps
 # pose, which is known of the main person only (hands, collarbones).
 LOCAL = ('smooth', 'skin_even', 'skin_relief', 'local_dodge', 'local_burn', 'cool_skin', 'redness', 'acne', 'shine', 'eye_light',
          'eye_detail', 'eye_white', 'eye_veins', 'under_eye_tone', 'under_eye_relief', 'redeye', 'teeth_white', 'lips', 'blush',
-         'eye_makeup', 'hair_light', 'face_form')
+         'eye_makeup', 'hair_light', 'face_form', *eye_look.NAMES)
 # What needs a face, and what needs skin: the panel says so for a person without.
 OF_THE_FACE = ('acne', 'eye_light', 'eye_detail', 'eye_white', 'eye_veins', 'under_eye_tone', 'under_eye_relief', 'redeye',
-               'teeth_white', 'lips', 'blush', 'eye_makeup', 'face_form')
+               'teeth_white', 'lips', 'blush', 'eye_makeup', 'face_form', *eye_look.NAMES)
 OF_THE_SKIN = ('smooth', 'skin_even', 'skin_relief', 'local_dodge', 'local_burn', 'cool_skin', 'redness', 'shine')
 LEAST_BODY = .003       # of the frame: a smaller body without a face is a passer-by far behind
 # Places are kept in steps of a hundred thousandth of the frame, so that they are the same text after they were stored.

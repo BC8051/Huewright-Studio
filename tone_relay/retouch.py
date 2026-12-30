@@ -20,7 +20,7 @@ from .reshape import Reshape, portrait_warp
 from .removal import RepairError, Selection, apply_selection
 from .stray_hair import clear_stray_hair, plan_stray_hair
 from .surfaces import even_backdrop, smooth_cloth
-from . import eye_veins, face_form, one_person, skin_steps
+from . import eye_look, eye_veins, face_form, one_person, skin_steps
 
 ASSETS = Path(__file__).with_name('assets')
 UNPROCESSED_HAIR = object()
@@ -67,6 +67,17 @@ class Retouch:
     # 3.3: eye_veins.py, the same with both methods. Not written into a record at 0 (`edit_state._pack_portrait`).
     eye_veins: float = 0.
     face_form: float = 0.       # 3.2: 臉部立體, face_form.py; likewise the same with both methods, and not written at 0
+    # 3.2: 眼影, 眼線, 睫毛, 虹膜顏色 (eye_look.py); the same again. `eye_makeup` above is another, older slider.
+    eye_shadow: float = 0.
+    eye_shadow_colour: float = 0x9c5a62 / 0xffffff
+    eye_shadow_size: float = .5
+    eye_liner: float = 0.
+    eye_liner_length: float = .4
+    eye_lashes: float = 0.
+    iris_tint: float = 0.
+    iris_colour: float = 0x5f86b0 / 0xffffff
+    eye_left_off: float = 0.
+    eye_right_off: float = 0.
     method: int = METHOD        # not a slider: which of the algorithms above
     # 3.2: ((place, ((name, value), ...)), ...): what persons have of their own (one_person.py). Not written while it is empty.
     people: tuple = ()
@@ -793,10 +804,13 @@ def _apply_stroke(image, stroke, *, neural=True, progress=None, method=1):
             return
     region[:] = to_u16(rgb + (adjusted - rgb) * alpha[..., None])
 
+EYE_LOOK = {name: getattr(Retouch(), name) for name in eye_look.NAMES}         # none of it
+
+
 def needs_method(cfg, strokes):
-    """Whether the picture depends on `Retouch.method`: any effect but the reshaping, Portrait V2, 眼白血絲 and 臉部立體, or a
-    spot healed by hand (it is filled like an automatic one)."""
-    return (replace(cfg, shape=Reshape(), v2=PortraitV2(), eye_veins=0., face_form=0.).in_use
+    """Whether the picture depends on `Retouch.method`: any effect but the reshaping, Portrait V2, 眼白血絲, 臉部立體 and the
+    make-up of eye_look.py, or a spot healed by hand (it is filled like an automatic one)."""
+    return (replace(cfg, shape=Reshape(), v2=PortraitV2(), eye_veins=0., face_form=0., **EYE_LOOK).in_use
             or bool(cfg.shape.people) or any(stroke.kind == 'heal' for stroke in strokes))
 
 
@@ -804,7 +818,8 @@ def on_the_window(cfg):
     """Whether a file of a photo that was never opened has to be analysed on the frame the window would show, so that it gets what
     the photo gets once it is opened. The first retouching method did it on the full-size frame and keeps every pixel; reshaping
     alone names no method. What is newer than both methods has none either."""
-    return bool(cfg.method >= 2 and needs_method(cfg, ()) or cfg.eye_veins > 0 or cfg.face_form > 0 or one_person.places(cfg))
+    return bool(cfg.method >= 2 and needs_method(cfg, ()) or cfg.eye_veins > 0 or cfg.face_form > 0 or eye_look.used(cfg)
+                or one_person.places(cfg))
 
 
 def has_retouch(cfg, strokes):
@@ -865,17 +880,21 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
         hair_plan = plan_hair(image, analysis, cfg, strokes)
     brush = [stroke for stroke in strokes if stroke.kind not in ('liquify', 'hair_keep')]
     veins = _veins(image, cfg, analysis)
-    if replace(own, eye_veins=0.).in_use:
+    look = eye_look.used(cfg)
+    if replace(own, eye_veins=0., **EYE_LOOK).in_use:
         small = resize_photo(image, 1250)
         maps, auto = _adjustment_maps(small, analysis, cfg, image)
         result = _auto_adjust(image, maps, veins, face_form.laid(image, cfg, analysis))
     else:
         auto = []
-        result = image.copy() if brush or hair_plan is not None or veins else image
+        result = image.copy() if brush or hair_plan is not None or veins or look else image
         for parts, amount in veins:
             for (x0, y0, x1, y1), change in parts:
                 part = as_float(result[y0:y1, x0:x1])
                 result[y0:y1, x0:x1] = to_u16(part + amount * change)
+    if look:
+        eye_look.paint(result, image, cfg, analysis)
+
     def hair_progress(done, total):
         progress('重建背景', done, total)
 

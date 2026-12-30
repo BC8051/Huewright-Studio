@@ -111,6 +111,7 @@ from .creative_rays_panel import RaysPanel
 from .one_person_panel import SinglePerson
 from .colour_template import Template
 from .colour_template_panel import ColourTemplates
+from .eye_look_panel import EyeLooks
 from .portrait_v2_panel import PortraitV2Panel
 from .panel_widgets import EdgeToggle, Fold, QuickLook, Segmented, SubHead, hue_track, track
 from .portrait_v2 import studio as portrait_v2
@@ -745,7 +746,7 @@ class ExportDialog(QDialog):
         self.accept()
 
 class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, RaysAtFileQuality,
-                 PartsAtFileQuality, SinglePerson, ColourTemplates, QMainWindow):
+                 PartsAtFileQuality, SinglePerson, ColourTemplates, EyeLooks, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -2854,6 +2855,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.veins_note = label('', 'Meta', True)
         self.veins_note.hide()
         face.insertWidget(face.indexOf(self.retouch_knobs['eye_veins']) + 1, self.veins_note)
+        face.addWidget(self._eye_look_panel(effects))
 
         body.addWidget(section('胸部與胸圍'))
         controls_by_name = {name: (name, title) for name, title in BODY_CONTROLS}
@@ -7052,7 +7054,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             effects = {key: control.value / 100 for key, control in self.retouch_knobs.items()}
             shape = Reshape(**{key: control.value / 100 for key, control in self.shape_knobs.items()},
                             protect_clothes=self.clothes_protection.isChecked())
-            portrait = self._moved(knob, Retouch(**effects, shape=shape, v2=self.current.portrait.v2,
+            portrait = self._moved(knob, Retouch(**effects, **self._eye_choices(), shape=shape, v2=self.current.portrait.v2,
                                                  method=self.current.portrait.method))
             if not self._change_photo(knob.name, knob=knob, portrait=portrait):
                 return
@@ -7102,6 +7104,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         text = face_form.note(shot.analysis) if shot is not None and shot.portrait.face_form and shot.analysis is not None else ''
         set_text(self.form_note, text)
         self.form_note.setVisible(bool(text))
+        self._sync_eye_look()
 
     def _renew_retouch(self):
         """The corrected retouching steps for a photo that was retouched before they existed. Only on request: the
