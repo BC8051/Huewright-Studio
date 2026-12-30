@@ -93,7 +93,7 @@ from .removal import spot_selection
 from .removal_panel import RemovalPanel
 from .reshape import (BODY_CONTROLS, FACE_CONTROLS, Reshape, chest_available, clothes_held, facing_away, length_legs,
                       pose_guides, protected_clothing)
-from . import eye_veins, skin_steps
+from . import eye_veins, face_form, skin_steps
 from .retouch import METHOD as RETOUCH_METHOD
 from .retouch import (Analysis, Retouch, Stroke, analyze, analyze_pose, has_retouch, needs_method,
                       skin_selection)
@@ -2813,8 +2813,12 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         skin.addWidget(section('皮膚與瑕疵'))
         effects(skin, (('smooth', '紋理磨皮'), ('skin_even', '均勻明暗'), ('skin_relief', '皮膚立體'),
                        ('local_dodge', 'AI 局部加亮'), ('local_burn', 'AI 局部壓暗'),
-                       ('cool_skin', '冷白皮'), ('redness', '退紅斑'), ('acne', '修痘'),
+                       ('face_form', '臉部立體'), ('cool_skin', '冷白皮'), ('redness', '退紅斑'), ('acne', '修痘'),
                        ('shine', '壓油光'), ('hand_soft', '手部柔膚')))
+        set_tooltip(self.retouch_knobs['face_form'], '只用明暗加強額頭、鼻樑、顴骨與下顎的立體感，臉型不變。和「AI 局部加亮／壓暗」相反：那兩項是把皮膚變平均。')
+        self.form_note = label('', 'Meta', True)
+        self.form_note.hide()
+        skin.insertWidget(skin.indexOf(self.retouch_knobs['face_form']) + 1, self.form_note)
         skin.addWidget(section('背景與衣服'))
         effects(skin, (('backdrop', '棚拍清斑'), ('backdrop_even', '背景平整'), ('cloth_even', '衣服平整')))
         set_tooltip(self.retouch_knobs['backdrop_even'], '撫平單色背景布或紙的皺褶與明暗不均。人物不動；背景不是單色平面時不會作用。')
@@ -7072,13 +7076,16 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.method_renew.setVisible(former)
 
     def _sync_veins_note(self):
-        """Under 眼白血絲 while it is in use: why it does nothing here, or that the preview is too small to show it."""
+        """Under 眼白血絲 and 臉部立體 while they are in use: why they do nothing here, or that the preview is too small."""
         shot = self.current
         text = ''
         if shot is not None and shot.photo is not None and shot.portrait.eye_veins and shot.analysis is not None:
             text = eye_veins.note(shot.analysis, shot.photo.image.shape[1], shot.photo.size[0])
         set_text(self.veins_note, text)
         self.veins_note.setVisible(bool(text))
+        text = face_form.note(shot.analysis) if shot is not None and shot.portrait.face_form and shot.analysis is not None else ''
+        set_text(self.form_note, text)
+        self.form_note.setVisible(bool(text))
 
     def _renew_retouch(self):
         """The corrected retouching steps for a photo that was retouched before they existed. Only on request: the

@@ -31,7 +31,7 @@ from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, rende
 from . import light_scene, relight2
 from .lr_profile import creative_profile, make_look, photo_xmp
 from .output_finish import EncodingOptions, Sharpening, Watermark, finish_output
-from .retouch import Retouch, analyze as analyze_people, analyze_pose, needs_method, render_retouch
+from .retouch import Retouch, analyze as analyze_people, analyze_pose, on_the_window, render_retouch
 
 ADOBE_DOWNLOAD = 'https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/adobe-dng-converter.html'
 RAW_COMPRESSION = (1, 7, 8, 32946, 52546)
@@ -519,9 +519,8 @@ def export_photo(source, destination, stem, formats, cube, optics=Optics(), reto
             lit = relight2.active(effective)
             scene = None
             # 3.1: a photo that was never opened is analysed on the frame the window would show, so that the file has the
-            # marks the photo gets once it is opened. (The first retouching method did it on the full-size frame and
-            # keeps every pixel; reshaping alone names no method, `needs_method`. 眼白血絲 has none either and is newer than both.)
-            unseen = analysis is None and (retouch.method >= 2 and needs_method(retouch, ()) or retouch.eye_veins > 0)
+            # marks the photo gets once it is opened.
+            unseen = analysis is None and on_the_window(retouch)
             regional = state is not None and state.match is not None and bool(state.match_regions)
             if formats.editable_dng and settings.negative.mode == 'off':
                 image = base

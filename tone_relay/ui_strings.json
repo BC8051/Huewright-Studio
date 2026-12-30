@@ -2198,7 +2198,11 @@
     "沒有找到臉和皮膚：人像修飾的滑桿都不會作用。": "No face and no skin found: the portrait sliders do nothing here.",
     "「所有人」的五官比例只調主要人物（{who}）。": "For “Everyone”, face shape changes the main person only ({who}).",
     "主要人物（{who}）有自己的五官比例，要調請先選這個人。": "The main person ({who}) has a face shape of their own: choose them to change it.",
-    "無法找出照片上的人": "Could not find the people in the photo"
+    "無法找出照片上的人": "Could not find the people in the photo",
+    "臉部立體": "Face Form",
+    "只用明暗加強額頭、鼻樑、顴骨與下顎的立體感，臉型不變。和「AI 局部加亮／壓暗」相反：那兩項是把皮膚變平均。": "Brings out the forehead, nose, cheekbones and jaw with light and shade only; the shape of the face stays. The opposite of AI Local Dodge and AI Local Burn, which even out the skin.",
+    "臉在照片裡太小，臉部立體不會作用。": "The face is too small in the photo: Face Form does nothing.",
+    "沒有找到可以加強的臉（背面、面具、整臉彩繪，或露出的皮膚太少），臉部立體不會作用。": "No face to work on (seen from behind, masked, fully painted, or too little skin): Face Form does nothing."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4399,6 +4403,10 @@
     "沒有找到臉和皮膚：人像修飾的滑桿都不會作用。": "没有找到脸和皮肤：人像修饰的滑杆都不会作用。",
     "「所有人」的五官比例只調主要人物（{who}）。": "“所有人”的五官比例只调主要人物（{who}）。",
     "主要人物（{who}）有自己的五官比例，要調請先選這個人。": "主要人物（{who}）有自己的五官比例，要调请先选这个人。",
-    "無法找出照片上的人": "无法找出照片上的人"
+    "無法找出照片上的人": "无法找出照片上的人",
+    "臉部立體": "脸部立体",
+    "只用明暗加強額頭、鼻樑、顴骨與下顎的立體感，臉型不變。和「AI 局部加亮／壓暗」相反：那兩項是把皮膚變平均。": "只用明暗加强额头、鼻梁、颧骨与下颌的立体感，脸型不变。和“AI 局部提亮／压暗”相反：那两项是把皮肤变平均。",
+    "臉在照片裡太小，臉部立體不會作用。": "脸在照片里太小，脸部立体不会作用。",
+    "沒有找到可以加強的臉（背面、面具、整臉彩繪，或露出的皮膚太少），臉部立體不會作用。": "没有找到可以加强的脸（背面、面具、整脸彩绘，或露出的皮肤太少），脸部立体不会作用。"
   }
 }

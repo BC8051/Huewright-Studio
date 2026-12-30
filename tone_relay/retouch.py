@@ -20,7 +20,7 @@ from .reshape import Reshape, portrait_warp
 from .removal import RepairError, Selection, apply_selection
 from .stray_hair import clear_stray_hair, plan_stray_hair
 from .surfaces import even_backdrop, smooth_cloth
-from . import eye_veins, one_person, skin_steps
+from . import eye_veins, face_form, one_person, skin_steps
 
 ASSETS = Path(__file__).with_name('assets')
 UNPROCESSED_HAIR = object()
@@ -66,6 +66,7 @@ class Retouch:
     cloth_even: float = 0.      # surfaces.smooth_cloth
     # 3.3: eye_veins.py, the same with both methods. Not written into a record at 0 (`edit_state._pack_portrait`).
     eye_veins: float = 0.
+    face_form: float = 0.       # 3.2: 臉部立體, face_form.py; likewise the same with both methods, and not written at 0
     method: int = METHOD        # not a slider: which of the algorithms above
     # 3.2: ((place, ((name, value), ...)), ...): what persons have of their own (one_person.py). Not written while it is empty.
     people: tuple = ()
@@ -690,9 +691,9 @@ def _adjustment_maps(small, analysis, cfg, photo=None):
                    for own, plane in zip(effects or planes, planes)]
     return [Image.fromarray(a.astype(np.float32)) for a in strength_maps] + effects, auto
 
-def _auto_adjust(image, maps, veins=()):
+def _auto_adjust(image, maps, veins=(), form=None):
     """`veins`: [(parts of `eye_veins.vessels`, amount)], taken out first: what 淡眼白紅 leaves of their red would be too much
-    for it."""
+    for it. `form`: the `face_form.Laid` of 臉部立體, whose light is added to that of AI 局部加亮／壓暗."""
     h, w = image.shape[:2]
     out = np.empty_like(image)
     for y in range(0, h, 128):
@@ -720,6 +721,9 @@ def _auto_adjust(image, maps, veins=()):
         rgb += (pupil_target - rgb) * pupil[..., None]
         if len(maps) > 8:
             rgb += np.stack([scale_map(m, (h, w), y, stop) for m in maps[8:]], axis=-1)
+        lit = form.rows(image, y, stop) if form is not None else None
+        if lit is not None:
+            local_exposure = local_exposure + lit
         active = np.abs(local_exposure) > 1e-6
         if np.any(active):
             pixels = srgb_to_linear(np.clip(rgb[active], 0., 1.))
@@ -790,10 +794,17 @@ def _apply_stroke(image, stroke, *, neural=True, progress=None, method=1):
     region[:] = to_u16(rgb + (adjusted - rgb) * alpha[..., None])
 
 def needs_method(cfg, strokes):
-    """Whether the picture depends on `Retouch.method`: any effect but the reshaping, Portrait V2 and 眼白血絲, or a
+    """Whether the picture depends on `Retouch.method`: any effect but the reshaping, Portrait V2, 眼白血絲 and 臉部立體, or a
     spot healed by hand (it is filled like an automatic one)."""
-    return (replace(cfg, shape=Reshape(), v2=PortraitV2(), eye_veins=0.).in_use
+    return (replace(cfg, shape=Reshape(), v2=PortraitV2(), eye_veins=0., face_form=0.).in_use
             or bool(cfg.shape.people) or any(stroke.kind == 'heal' for stroke in strokes))
+
+
+def on_the_window(cfg):
+    """Whether a file of a photo that was never opened has to be analysed on the frame the window would show, so that it gets what
+    the photo gets once it is opened. The first retouching method did it on the full-size frame and keeps every pixel; reshaping
+    alone names no method. What is newer than both methods has none either."""
+    return bool(cfg.method >= 2 and needs_method(cfg, ()) or cfg.eye_veins > 0 or cfg.face_form > 0 or one_person.places(cfg))
 
 
 def has_retouch(cfg, strokes):
@@ -857,7 +868,7 @@ def render_retouch(image, cfg=Retouch(), strokes=(), analysis=None, *, reshape=T
     if replace(own, eye_veins=0.).in_use:
         small = resize_photo(image, 1250)
         maps, auto = _adjustment_maps(small, analysis, cfg, image)
-        result = _auto_adjust(image, maps, veins)
+        result = _auto_adjust(image, maps, veins, face_form.laid(image, cfg, analysis))
     else:
         auto = []
         result = image.copy() if brush or hair_plan is not None or veins else image
