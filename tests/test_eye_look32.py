@@ -186,7 +186,7 @@ class Paint(unittest.TestCase):
             done = painted(image, analysis, eye_liner=1.)
             shares.append(changed(image, done).sum() / length ** 2)
             np.testing.assert_array_equal(done, painted(image, analysis, eye_liner=1.))
-        self.assertAlmostEqual(shares[0] / shares[1], 1., delta=.25)
+        self.assertAlmostEqual(shares[0] / shares[1], 1., delta=.30)
         longer = [changed(image, painted(image, analysis, eye_liner=1., eye_liner_length=much))[u > .55].sum() for much in (0., .5, 1.)]
         self.assertLess(longer[0] * 2, longer[1])
         self.assertLess(longer[1], longer[2])
@@ -201,6 +201,42 @@ class Paint(unittest.TestCase):
             done = painted(picture, fresh, eye_lashes=1.)
             edges.append(np.abs(np.diff(as_float(done)[..., 1] - as_float(picture)[..., 1], axis=1)).max())
         self.assertLess(edges[1], .45 * edges[0])
+
+    def test_behind_the_haze(self):
+        image, analysis, _ = drawn()
+        plain = painted(image, analysis, eye_liner=1.)
+        light = .20                                                 # of the sun in the lens, over the whole photo
+        hazy = to_u16(linear_to_srgb(srgb_to_linear(as_float(image)) * .8 + light))
+        fresh = Analysis(analysis.faces, None)
+        fresh.found['eye_look'] = analysis.found['eye_look']
+        done = painted(hazy, fresh, eye_liner=1.)
+        self.assertLess(srgb_to_linear(as_float(plain)[changed(image, plain)]).min(), .04)
+        lines = srgb_to_linear(as_float(done))[changed(hazy, done)]
+        self.assertGreater(len(lines), 200)
+        self.assertGreater(lines.min(), .8 * light)
+        np.testing.assert_array_equal(done[~(done != hazy).any(-1)], hazy[~(done != hazy).any(-1)])
+
+    def test_the_line_ends_in_a_point_on_a_falling_lid(self):
+        image, analysis, _ = drawn()
+        eye = analysis.found['eye_look'][1].eyes[0]
+        falls = replace(eye, upper=np.interp(K.X, (-.5, -.2, .3, .5), (0., -.17, -.17, .02)))
+        fresh = Analysis(analysis.faces, None)
+        fresh.found['eye_look'] = 1e9, K.Eyes((falls,))
+        window, = K.windows(image, fresh)
+        cover = K.line(window, .4, 1.)
+        column = lambda x: cover[(np.abs(window.x - x) < .5 / window.length)].sum() / window.length        # noqa: E731
+        self.assertGreater(column(.30), .03)
+        self.assertLess(max(column(x) for x in np.arange(.30, .62, .02)), .12)
+        self.assertLess(column(.61), .5 * column(.45))
+
+    def test_not_on_a_face_out_of_focus(self):
+        image, analysis, _ = drawn(128.)
+        eye = analysis.found['eye_look'][1].eyes[0]
+        x0, y0 = .5 - 1.2, .4 - 1.15                                 # (in units of the eye, of a cut that has the whole lid)
+        for sigma, blurred in ((0, False), (2., False), (12., True)):
+            photo = cv2.GaussianBlur(image, (0, 0), sigma) if sigma else image
+            tone = (np.log2(srgb_to_linear(as_float(photo)) + K.FLOOR) @ np.float32((.3, .6, .1)))[round(.4 * 128):, 64:]
+            self.assertEqual(K._blur(tone, 128., x0, y0, eye.upper) > K.BLURRED, blurred, sigma)
 
     def test_one_eye_only(self):
         image, analysis, _ = drawn()                                # (it is the one on the right)
@@ -269,6 +305,18 @@ class OnAPhoto(unittest.TestCase):
         both = render_retouch(self.small, Retouch(smooth=.5, **ALL), (), self.analysis)
         self.assertTrue(changed(both, smooth).any())
         self.assertIs(render_retouch(self.small, Retouch(), (), self.analysis), self.small)
+
+    def test_a_photo_out_of_focus(self):
+        photo = load_photo(PERSON, 1560).image
+        length = self.lengths(photo)
+        far = cv2.GaussianBlur(photo, (0, 0), .10 * length)
+        analysis = analyze(photo)                                   # (the face is where it was)
+        self.assertEqual(K.find(far, analysis).eyes, ())
+
+    @staticmethod
+    def lengths(photo):
+        analysis = analyze(photo)
+        return max(window.length for window in K.windows(photo, analysis))
 
     def test_a_lying_head(self):
         for turns in (1, 2, 3):

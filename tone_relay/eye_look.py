@@ -38,6 +38,7 @@ LEAST = 9.              # px of an eye's length on the shared frame: a smaller o
 CLOSED = .11            # area of the opening by its length squared: below it is shut, as for 眼白血絲
 X = np.linspace(-.75, 1.05, 73)         # where the curves are known: the inner corner is at -.5, the outer at .5
 FLOOR = .004            # of linear light, under the logarithms
+BLURRED = .050         # of the eye's length: the sigma of the lashes' edge from which a face is out of focus, and gets nothing drawn on it
 SHADE, INK = .85, .93   # how much of the skin's colour powder replaces at 100, and ink
 
 
@@ -130,6 +131,17 @@ def _darker(tone, size, x0, y0, centre, radius, upper, lower):
     return len(values[0]) >= 12 and (len(values[1]) < 6 or np.median(values[0]) < np.median(values[1]) - .12)
 
 
+def _blur(tone, size, x0, y0, upper):
+    """The sigma of the edge from the lid to the lashes, in the middle of all places, in units of the eye."""
+    level = cv2.GaussianBlur(np.exp2(tone), (0, 0), .012 * size)
+    steps = np.linspace(-.16, .16, 65)
+    x = np.linspace(-.35, .40, 31)[:, None]
+    y = np.interp(x[:, 0], X, upper)[:, None] + steps[None]
+    level = cv2.remap(level, np.float32((x + 0 * y - x0) * size - .5), np.float32((y - y0) * size - .5), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    fall = -np.diff(level, axis=1).min(axis=1) / (steps[1] - steps[0])
+    return float(np.median((level.max(axis=1) - level.min(axis=1)) / np.maximum(2.507 * fall, 1e-6)))
+
+
 def _eye(frame, logs, index, side, mesh):
     points = mesh[list(EYE_OPENINGS[side])]
     outer, inner = points[0], points[8]
@@ -161,7 +173,7 @@ def _eye(frame, logs, index, side, mesh):
                           borderMode=cv2.BORDER_REPLICATE)
     tone = view @ np.float32((.3, .6, .1))
     upper, clear = _lash_line(tone, size, x0, y0, upper, closed)
-    if clear < CLEAR:
+    if clear < CLEAR or _blur(tone, size, x0, y0, upper) > BLURRED:
         return None
     lower = np.maximum(lower, upper + .01) if not closed else upper + .03
     brow = np.minimum(brow, upper - .16)
@@ -263,6 +275,7 @@ class Window:
     inkable: np.ndarray     # 0..1: that, or something dark: lashes, a line that is there already
     free: np.ndarray        # 0..1: not hair, background or something worn
     soft: float             # how blurred the photo is at the lashes: sigma in pixels
+    veil: float             # light that lies over everything, as with the sun in the lens: nothing in the eye is darker
 
 
 def _at(curve, x):
@@ -336,10 +349,13 @@ def _window(image, eye, segments):
         for plane in (segments.hair, segments.background, segments.protected):
             beside = np.maximum(beside, smoothstep(.35, .65, cv2.remap(plane.astype(np.float32), np.float32(u), np.float32(v), cv2.INTER_LINEAR)))
     zone = (np.abs(x) < .5) & (y < _at(eye.upper, x) - .04) & (y > _at(eye.brow, x) + .04)
+    opening = (np.abs(x) < .5) & (over > -.35) & (over < .12)
+    veil = .9 * max(0., float(np.quantile((np.exp2(soft) - FLOOR).min(axis=-1)[opening], .01)) - .02) if opening.any() else 0.
+    skin = np.maximum(skin - np.float32(veil), 1e-4)
     level = float(np.median((skin @ np.float32((.2126, .7152, .0722)))[zone])) if zone.any() else .2
     return Window(eye, (x0, y0, x1, y1), length, x, y, over, skin, level,
                   (1 - grown(np.maximum(odd, dark), .010)) * (1 - beside), (1 - grown(thick, .008)) * (1 - beside), 1 - beside,
-                  _softness(logs @ np.float32((.3, .6, .1)), eye, (along, down, middle - (x0, y0)), length))
+                  _softness(logs @ np.float32((.3, .6, .1)), eye, (along, down, middle - (x0, y0)), length), veil)
 
 
 def _along_lid(plane, eye, x, length, along, down):
@@ -406,6 +422,11 @@ def line(window, length, strength):
     start = np.interp(.30, grid, top)
     top = np.where(grid > .30, start + (tip[1] - start) * (late ** 1.25) + .012 * wing * np.sin(np.pi * late), top)
     bottom = np.where(grid > .5, end + .010 + (tip[1] - end - .010) * np.clip((grid - .5) / (tip[0] - .5), 0, 1) ** .9, bottom)
+    # Where the lid falls steeply towards the corner the line leaves it before: along the lid it would end as a thick wedge.
+    on = np.clip((grid - .34) / (tip[0] - .34), 0, 1)
+    straight = np.interp(.34, grid, bottom) * (1 - on) + tip[1] * on
+    bottom = np.where(grid > .34, np.minimum(bottom, straight + .05 * (1 - on)), bottom)
+    top = np.where(grid > .30, np.maximum(top, bottom - (.060 * (.6 + .4 * strength) + .012) * (1 - late ** 2)), top)
     top, bottom = (np.interp(window.x, grid, edge).astype(np.float32) for edge in (np.minimum(top, bottom), bottom))
     soft = max(1., .008 * window.length)
     cover = lambda away: np.clip(away * window.length / soft + .5, 0, 1)                        # noqa: E731
@@ -534,7 +555,9 @@ def paint(result, image, cfg, analysis):
             continue
         x0, y0, x1, y1 = window.box
         before = as_float(result[y0:y1, x0:x1])
-        rgb = srgb_to_linear(before)
+        plain = srgb_to_linear(before)
+        # What is painted lies behind the haze, not before it.
+        clear = rgb = np.maximum(plain - np.float32(window.veil), 0) if window.veil else plain
         if cfg.iris_tint and not eye.closed:
             rgb = _iris(window, rgb, unpacked(cfg.iris_colour), cfg.iris_tint)
         if cfg.eye_shadow:
@@ -549,7 +572,8 @@ def paint(result, image, cfg, analysis):
                     cover = cv2.GaussianBlur(cover, (0, 0), float(np.sqrt(window.soft ** 2 - .4)))
                 share = (INK * much * cover * window.inkable)[..., None]
                 rgb = rgb + (np.minimum(rgb, .008 + .035 * window.skin) - rgb) * share
-        moved = (rgb != srgb_to_linear(before)).any(axis=-1)
+        moved = (rgb != clear).any(axis=-1)
+        rgb = plain + (rgb - clear) if window.veil else rgb
         part = result[y0:y1, x0:x1]
         part[moved] = to_u16(linear_to_srgb(np.clip(rgb[moved], 0, 1)))
     return result
