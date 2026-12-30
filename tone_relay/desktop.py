@@ -56,6 +56,7 @@ from . import cameras, copy_settings, shortcuts
 from . import glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
 from .eye_view import Eyes
+from .compare_view import Compare
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
@@ -794,6 +795,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.thumb_cache = ThumbnailCache(data_path / 'thumbnails')
         self.facts_folder = data_path / 'facts'             # 3.2: how the photos were taken (photo_filter.py)
         self.eyes = Eyes(self, data_path / 'eyes')          # 3.1: the grid and the single view on the eyes
+        self.compare = Compare(self)                        # 3.2: two photos side by side
         portrait_v2.configure_models(data_path)
         self.film_dir = data_path / 'film-presets'
         self.user_films = {}
@@ -1045,7 +1047,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             group.idClicked.connect(chosen)
             return frame, group
 
-        self.view_switch, self.view_group = segmented(('格狀', '單張', '比較'), 'ViewSegment', self._view_chosen)
+        self.view_switch, self.view_group = segmented(('格狀', '單張', '比較', '兩張並排'), 'ViewSegment', self._view_chosen)
         top.addSpacing(10)
         top.addWidget(self.view_switch)
         top.addStretch(1)
@@ -1229,6 +1231,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.quick_look = QuickLook()
         self.stage_stack.addWidget(self.quick_look)
         self.stage_stack.addWidget(self.eyes.build_view())
+        self.stage_stack.addWidget(self.compare.build_view())
         workspace.addWidget(self.stage_stack, 1)
         # Lightroom-style edge arrows: hide or bring back the folder list, the adjustment panel and the film strip.
         self.edge_left = EdgeToggle('left', self.stage_stack)
@@ -1274,6 +1277,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         set_tooltip(native, '每個原始像素對應一個螢幕像素')
         photo_tools.addWidget(native)
         tools.addWidget(self.eyes.build_view_bar(), 1)      # (in its place while the single view shows the eye)
+        tools.addWidget(self.compare.build_bar(), 1)
         workspace.addWidget(toolbar)
 
         self.preview_activity = QFrame()
@@ -3183,7 +3187,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self.tool_rail.buttons[self.rail_tool].setChecked(True)
 
     def _view_chosen(self, index):
-        """Header switch: 0 grid, 1 one photo (edited), 2 compare."""
+        """Header switch: 0 grid, 1 one photo (edited), 2 compare (before and after), 3 two photos side by side."""
+        if index == 3:
+            self.compare.enter()
+            return
         if index == 0:
             self._set_gallery(True)
             return
@@ -3193,12 +3200,13 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._sync_view_switch()
 
     def _sync_view_switch(self):
-        chosen = 0 if self.gallery_open else 2 if self.canvas.mode == 'split' else 1
+        chosen = 3 if self.compare.on else 0 if self.gallery_open else 2 if self.canvas.mode == 'split' else 1
         with QSignalBlocker(self.view_group):
             self.view_group.button(chosen).setChecked(True)
         for index in (1, 2):
             self.view_group.button(index).setEnabled(self.current is not None)
         self.view_group.button(0).setEnabled(bool(self.photos) or self.gallery_open)
+        self.view_group.button(3).setEnabled(len(self.photos) > 1 or self.compare.on)
 
     def _set_focus_view(self, enabled):
         self._let_go()
@@ -3251,6 +3259,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.eyes.grid_bar.setVisible(self.gallery_open)
         self.gallery_toggle.setEnabled(bool(self.photos) or self.gallery_open)
         self.grid_action.setEnabled(self.gallery_toggle.isEnabled())
+        self.compare.sync_workspace()
 
     def _quick_start(self):
         dialog = QDialog(self)
@@ -3290,6 +3299,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             'open': self.open_photos,
             'grid': lambda: self._set_gallery(True) if self.photos else self._message('先加入照片以開啟格狀檢視。'),
             'eyes': lambda: self.eyes.open_grid() if self.photos else self._message('先加入照片以開啟格狀檢視。'),
+            'side_by_side': self.compare.enter,
             'models': self._model_center,
             'updates': self.updates.show_center,
             'negative': self._develop_options,
@@ -3344,6 +3354,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._filter_films()                        # (the names in the preset list)
         self.canvas.update()
         self.eyes.retranslate()
+        self.compare.retranslate()
         self._facts_retranslate()
 
     def _activity(self):
@@ -3665,7 +3676,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
 
     def _set_photo_mark(self, **changes):
         changed = [PhotoChange.apply(shot, catalog_mark=replace(shot.catalog_mark, **changes))
-                   for shot in self._selected_photos()]
+                   for shot in self.compare.marking() or self._selected_photos()]
         changed = tuple(change for change in changed if change is not None)
         if changed:
             # One step of the history, as in Lightroom: Ctrl+Z after a wrong X took back an adjustment instead.
@@ -3692,6 +3703,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         elif unkept:                        # (there is no catalog: beside the photo they are kept all the same)
             self._write_beside({}, unkept, in_catalog=False)
         self.eyes.marks_changed()
+        self.compare.update()
         if ((self.rating_filter.currentData() or 0) or self.tag_filter.text().strip()
                 or self.flag_filter.currentData() is not None):
             if self.edit_filter.currentData() is None:
@@ -3874,6 +3886,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._sync()
         self._queue_thumbnails()
         self.eyes.list_changed()
+        self.compare.list_changed()
         self._facts_follow()
 
     def _neighbour_row(self, photos):
@@ -3936,6 +3949,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.eyes.leave()
 
     def _set_gallery(self, enabled):
+        self.compare.end()
         if self.gallery_open == enabled:
             return
         self._let_go()
@@ -3978,6 +3992,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self.eyes.cell_actions(menu, index, position)
         menu.addMenu(self.rating_menu)
         menu.addAction(self.tag_action)
+        menu.addAction(self.key_actions['side_by_side'])
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
                        self.even_action, self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
                        self.export_selected_action):
@@ -5128,6 +5143,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self._sync_workspace()
         self.removal.sync()
         self.eyes.sync()
+        self.compare.sync()
 
     def _change_page(self, index):
         self._let_go()
@@ -6299,7 +6315,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             if self.lens_panel.tool is not None:
                 self.lens_panel.choose(None)
                 return
-            if self.eyes.escape():
+            if self.compare.escape() or self.eyes.escape():
                 return
             if self.isFullScreen():             # (as F does; Lightroom's full screen is left with Esc too)
                 self._toggle_full_screen()
@@ -8456,6 +8472,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.look_timer.stop()
         self._stop_look()
         self.eyes.stop()
+        self.compare.stop()
         self.save_timer.stop()
         if self.closing and self.save_failures >= CLOSE_SAVES and (self.pending_saves or self.pending_marks):
             if self._close_without_saving():

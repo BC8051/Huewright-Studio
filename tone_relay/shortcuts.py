@@ -43,6 +43,8 @@ COMMANDS = (
     ('eyes', '檢視', '只看眼睛（格狀）／到眼睛（單張）', ('Y',), lambda w: w.eyes.toggle()),
     ('next_face', '檢視', '下一張臉', ('N',), lambda w: w.eyes.next_face()),
     ('eye_developed', '檢視', '到眼睛，顯影後 100%', ('Shift+Y',), lambda w: w.eyes.show_developed()),
+    # 3.2: Lightroom's key (Alt+C; Option+C on a Mac) for its Compare view.
+    ('side_by_side', '檢視', '兩張並排比較', ('Alt+C',), lambda w: w.compare.toggle()),
     ('zoom_in', '檢視', '放大', ('Ctrl+=', 'Ctrl++'), lambda w: w._zoom_step(1)),
     ('zoom_out', '檢視', '縮小', ('Ctrl+-',), lambda w: w._zoom_step(-1)),
     ('full_screen', '檢視', '全螢幕', ('F',), lambda w: w._toggle_full_screen()),
@@ -91,7 +93,7 @@ def install(window, photos_menu=None, edit_menu=None, help_menu=None, view_menu=
         action = QAction(title, window)
         action.setShortcuts([QKeySequence(key) for key in keys])
         action.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
-        action.triggered.connect(lambda _=False, run=run: _run(window, run))
+        action.triggered.connect(lambda _=False, run=run, name=name: _run(window, run, name))
         window.addAction(action)
         actions[name] = action
     window.key_actions = actions
@@ -110,13 +112,13 @@ def install(window, photos_menu=None, edit_menu=None, help_menu=None, view_menu=
         help_menu.addAction(actions['shortcuts'])
     if view_menu is not None:
         view_menu.addSeparator()
-        for name in ('eyes', 'next_face', 'eye_developed'):
+        for name in ('eyes', 'next_face', 'eye_developed', 'side_by_side'):
             view_menu.addAction(actions[name])
     return actions
 
 
-def _run(window, run):
-    if QApplication.activeModalWidget() is None:
+def _run(window, run, name=''):
+    if QApplication.activeModalWidget() is None and not window.compare.takes(name):     # (two photos side by side have some keys)
         run(window)
 
 
