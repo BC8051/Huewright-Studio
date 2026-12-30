@@ -38,6 +38,7 @@ LEAST = 9.              # px of an eye's length on the shared frame: a smaller o
 CLOSED = .11            # area of the opening by its length squared: below it is shut, as for 眼白血絲
 X = np.linspace(-.75, 1.05, 73)         # where the curves are known: the inner corner is at -.5, the outer at .5
 FLOOR = .004            # of linear light, under the logarithms
+BESIDE = .9             # stops: how much darker than the white the lighter half of an iris is
 BLURRED = .050         # of the eye's length: the sigma of the lashes' edge from which a face is out of focus, and gets nothing drawn on it
 SHADE, INK = .85, .93   # how much of the skin's colour powder replaces at 100, and ink
 
@@ -121,14 +122,22 @@ def _curve(points, fall):
 
 
 def _darker(tone, size, x0, y0, centre, radius, upper, lower):
-    """Whether there is an iris in this circle: darker than what is seen of the eye beside it."""
+    """Whether there is an iris in this circle: darker than what is seen of the eye beside it, and on both sides of its middle: a
+    circle that lies half on the white is no place for a colour."""
     turn = np.linspace(0, 2 * np.pi, 48, endpoint=False)
-    values = []
+    values, halves = [], []
     for reaches in ((.55, .70, .82), (1.18, 1.32, 1.5)):
         x, y = (np.concatenate([centre[k] + r * radius * f(turn) for r in reaches]) for k, f in ((0, np.cos), (1, np.sin)))
         open_ = (y > np.interp(x, X, upper) + .05) & (y < np.interp(x, X, lower) - .02) & (np.abs(x) < .46)
-        values.append(cv2.remap(tone, np.float32((x - x0) * size - .5)[None], np.float32((y - y0) * size - .5)[None], cv2.INTER_LINEAR)[0][open_])
-    return len(values[0]) >= 12 and (len(values[1]) < 6 or np.median(values[0]) < np.median(values[1]) - .12)
+        level = cv2.remap(tone, np.float32((x - x0) * size - .5)[None], np.float32((y - y0) * size - .5)[None], cv2.INTER_LINEAR)[0]
+        values.append(level[open_])
+        sides = [open_ & (side > .35) for side in (np.tile(np.cos(turn), 3), np.tile(-np.cos(turn), 3))]
+        halves.append([float(np.median(level[side])) for side in sides if side.sum() >= 4])
+    if len(values[0]) < 12:
+        return False
+    if len(values[1]) >= 6 and np.median(values[0]) > np.median(values[1]) - .12:
+        return False
+    return not (halves[0] and halves[1]) or max(halves[0]) < max(halves[1]) - BESIDE
 
 
 def _blur(tone, size, x0, y0, upper):

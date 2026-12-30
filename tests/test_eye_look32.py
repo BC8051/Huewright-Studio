@@ -306,6 +306,13 @@ class OnAPhoto(unittest.TestCase):
         self.assertTrue(changed(both, smooth).any())
         self.assertIs(render_retouch(self.small, Retouch(), (), self.analysis), self.small)
 
+    def test_no_colour_on_the_white(self):
+        with mock.patch.object(K, 'iris_of', side_effect=lambda logs, centre, radius, outline: (centre + np.array((-.45 * radius, 0)), radius)):
+            beside = K.find(self.small, self.analysis)              # (found half a radius too far to the left)
+        self.assertEqual(len(beside.eyes), len(self.eyes))
+        self.assertTrue(all(eye.iris is not None for eye in self.eyes))
+        self.assertTrue(all(eye.iris is None for eye in beside.eyes))
+
     def test_a_photo_out_of_focus(self):
         photo = load_photo(PERSON, 1560).image
         length = self.lengths(photo)
