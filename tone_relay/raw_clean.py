@@ -27,6 +27,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from . import cameras
+
 DEFAULT_AMOUNT = .25            # the develop's default, where Lightroom's is 25 of 100
 STRIPE = 128                    # rows a worker handles at a time (even: the half-size frame is cut on pairs of rows)
 MARGIN_SHARE = 64               # the range kept below black, as a share of the sensor's range
@@ -148,6 +150,8 @@ def repair_outliers(raw, strength=DEFAULT_AMOUNT):
     try:
         values = raw.raw_image_visible
         colours = np.asarray(raw.raw_colors_visible)
+        if cameras.one_colour(raw):         # (LibRaw gives such sites the number 6: they all are of one colour)
+            colours = np.zeros_like(colours)
         base = max(int(v) for v in raw.black_level_per_channel[:3])
         span = int(raw.white_level) - base
     except Exception:       # noqa: BLE001 - no mosaic (linear DNG, Foveon): nothing to repair

@@ -139,7 +139,7 @@ class EditPanel(Base):
         edges = {(k.mapTo(w, k.slider.geometry().topLeft()).x(), k.mapTo(w, k.slider.geometry().topRight()).x())
                  for k in knobs}
         self.assertEqual(len(edges), 1, sorted(edges))           # one left edge and one right edge for all of them
-        self.assertEqual({k.box.width() for k in knobs}, {Knob.VALUE_WIDTH})
+        self.assertEqual({k.box.width() for k in knobs}, {Knob.value_width()})
         # The warmth slider keeps its 0.001 steps; only the shown value is to 0.01.
         warm = w.grade_knobs['warmth']
         warm.slider.setValue(12345)

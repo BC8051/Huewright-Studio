@@ -7,10 +7,15 @@ data folder (never next to the photos) and is trimmed to `limit` files, oldest f
 Studio 2.5 (2026-12-24): beside that picture of the file, a photo can have one picture of itself as edited
 (`get_look`, `put_look`). It is kept with a digest of the settings it shows, written after the JPEG's end
 (decoders stop at the end marker), and is only returned for those settings: one file per photo, replaced at
-every edit, never a picture of other settings."""
+every edit, never a picture of other settings.
+
+3.2: two frames of a burst can have one size and one time (uncompressed files, the clock of a memory card). When their names
+are exchanged, path, size and time are the other one's. The window tells which photos it lists (`listed`); the pictures of
+those that share size and time with another of their folder are kept under a part of the file's content in place of its path.
+For every other photo the name is what it was, and nothing is read."""
 from __future__ import annotations
 
-from hashlib import sha1
+from hashlib import sha1, sha256
 import os
 from pathlib import Path
 import threading
@@ -21,7 +26,21 @@ import numpy as np
 from PIL import Image
 
 VERSION = 1
+PART = 1 << 15
 LOOK_TAG = b'\nHWLOOK:'
+
+
+def content_of(path):
+    """A name for the content of a file by two small parts of it: the beginning, where cameras write what they count and the
+    fraction of the second, and the middle, where the picture is. '' for a file that cannot be read. Not on the interface thread."""
+    try:
+        with open(path, 'rb') as file:
+            begin = file.read(PART)
+            middle = file.seek(0, os.SEEK_END) // 2
+            file.seek(middle)
+            return sha256(begin + b'|' + file.read(PART)).hexdigest()[:32]
+    except OSError:
+        return ''
 
 
 class ThumbnailCache:
@@ -30,10 +49,24 @@ class ThumbnailCache:
         self.limit = limit
         self._lock = threading.Lock()
         self._writes = 0
+        self._first, self._shared = {}, set()       # (folder, size, time) -> the photo that had it first; those of several
+
+    def listed(self, signatures):
+        """`signatures`: path -> (size, time) of photos the window lists."""
+        for path, signature in signatures.items():
+            where = os.path.dirname(path), *signature
+            if self._first.setdefault(where, path) != path:
+                self._shared.add(where)
 
     def _file(self, path, signature, side, kind=''):
         size, mtime = signature
-        key = f'{VERSION}|{Path(path).resolve()}|{size}|{mtime}|{side}{kind}'.encode('utf-8', 'surrogatepass')
+        if self._shared and (os.path.dirname(path), size, mtime) in self._shared:
+            what = content_of(path)
+            if not what:
+                return None
+        else:
+            what = Path(path).resolve()
+        key = f'{VERSION}|{what}|{size}|{mtime}|{side}{kind}'.encode('utf-8', 'surrogatepass')
         digest = sha1(key).hexdigest()
         return self.folder / digest[:2] / f'{digest}.jpg'
 
@@ -42,6 +75,8 @@ class ThumbnailCache:
         if signature is None:
             return None
         file = self._file(path, signature, side)
+        if file is None:
+            return None
         try:
             with Image.open(file) as image:
                 return np.asarray(image.convert('RGB')).astype(np.uint16) * 257
@@ -53,8 +88,11 @@ class ThumbnailCache:
         those settings is kept."""
         if signature is None or not digest:
             return None
+        file = self._file(path, signature, side, '|look')
+        if file is None:
+            return None
         try:
-            data = self._file(path, signature, side, '|look').read_bytes()
+            data = file.read_bytes()
             body, tag, kept = data.rpartition(LOOK_TAG)
             if not tag or kept != digest.encode('ascii'):
                 return None
@@ -71,6 +109,8 @@ class ThumbnailCache:
         if signature is None or image is None:
             return
         file = self._file(path, signature, side, '|look' if look else '')
+        if file is None:
+            return
         try:
             file.parent.mkdir(parents=True, exist_ok=True)
             pixels = (np.asarray(image) >> 8).astype(np.uint8) if image.dtype == np.uint16 else np.asarray(image)

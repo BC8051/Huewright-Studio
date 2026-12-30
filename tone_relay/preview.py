@@ -5,7 +5,7 @@ import logging
 from weakref import ref
 
 from .buffers import owned_rgb16
-from . import content_guard, light_scene, match_region, relight2
+from . import content_guard, denoise_order, light_scene, match_region, relight2
 from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_key, denoise_rgb
@@ -32,6 +32,7 @@ class BaseFrame:
     warp: object = None
     live_v2: bool = False       # `image` is the frame before Portrait V2 and `portrait` has V2 neutral: a V2 drag
                                 # applies V2 to it at this size instead of redoing everything at 520 px (2.5)
+    found_on: object = None     # the frame before the noise reduction, when `image` is another one (denoise_order.py)
 
     def matches(self, source, portrait, strokes, analysis, denoise):
         return (self.source is source and self.analysis is analysis and self.denoise == denoise
@@ -46,8 +47,9 @@ class PreviewProgress:
 
 
 class PreviewRenderer:
-    def __init__(self, live=False, *, scopes=True, defer_v2=False, gpu=True, keep_going=False):
+    def __init__(self, live=False, *, scopes=True, defer_v2=False, gpu=True, keep_going=False, rays_final=False):
         self.live = live
+        self.rays_final = rays_final        # 3.2: Creative Rays at the file's quality at once (rays_final.py)
         # 3.0: for a picture on screen. A stored LaMa repair whose model is not installed (or cannot run) is left
         # out and named in `mattes['_skipped']`; before, such a photo had no preview at all. Off (the default) the
         # error is raised: the check of a new repair before it is stored relies on that.
@@ -72,6 +74,7 @@ class PreviewRenderer:
         self.hair_geometry = None
         self.hair_plan = None
         self.ai_cache = {}
+        self.late_ai = None         # (denoised frame, its AI selections) for a photo that finds them there (denoise_order.py)
         self.lens_cache = []
         self.denoise_settings = None
         self.denoised = None
@@ -82,6 +85,7 @@ class PreviewRenderer:
         self.v2_waiting = None      # (analysis, edit) when the last settled render left repair windows for later
         self.v2_stamp = 0           # portrait_v2.studio.REPAIRS when `adjusted` was made
         self.live_base = None       # (BaseFrame, side, resized image) used by the drag preview
+        self.live_found_on = None   # (that image, the same of `BaseFrame.found_on`), made when it is asked for
         self.live_maps = None       # (frame, resize_photo(frame, 1100)) for region frames of that base
 
     def _lens_cache(self, alignment):
@@ -95,6 +99,18 @@ class PreviewRenderer:
         self.lens_cache = [(ref(self.source), alignment, cache)] + [
             row for row in self.lens_cache if row[0]() is not None][:2]
         return cache
+
+    def _noisy_frame(self, base, pre):
+        """The frame before the noise reduction: the content guard finds its regions there and Creative Rays its light, as in
+        the file."""
+        if base is None or base.found_on is None:
+            return self.adjusted
+        shown = self.live_base[2]
+        if self.live_found_on is None or self.live_found_on[0] is not shown:
+            frame = base.found_on
+            self.live_found_on = shown, frame if shown is base.image else resize_photo(frame, max(shown.shape[:2]))
+        frame = self.live_found_on[1]
+        return frame if pre is None else pre.apply(frame)
 
     def _v2_outdated(self, portrait):
         """Portrait V2's background repair finished after the frame in hand was made."""
@@ -234,18 +250,20 @@ class PreviewRenderer:
                     adjusted, effective.denoise, detail=effective.denoise_detail, gpu=accelerator.enabled,
                     progress=(lambda done, total: report('AI 降噪', done, total)) if progress else None)
                 self.denoise_settings = settings
+                self.late_ai = None
             adjusted = self.denoised
         elif not effective.denoise:
             self.denoise_settings = None
-            self.denoised = None
+            self.denoised = self.late_ai = None
         if not self.live:
             # Published as one attribute write; the GUI thread only ever sees a complete record.
             self.base = BaseFrame(source, portrait, tuple(strokes), analysis, denoise_key(effective), adjusted,
-                                  self.warp)
+                                  self.warp, found_on=self.adjusted if adjusted is not self.adjusted else None)
             self.base_v2 = (BaseFrame(source, replace(portrait, v2=type(portrait.v2)()), tuple(strokes), analysis, 0.,
                                       self.before_v2, self.warp, live_v2=True)
                             if self.before_v2 is not None and not effective.denoise else None)
         effective = replace(effective, denoise=0.) if effective.denoise else effective
+        rays_quality = 'live' if self.live else 'preview'
         if self.live:
             mattes = dict(cached_ai or {})
             depth = mattes.get('_relight_depth')
@@ -266,7 +284,12 @@ class PreviewRenderer:
                 # No settled analysis yet: never run the depth / subject models inside a drag.
                 effective = replace(effective, rays=replace(effective.rays, enabled=False))
         else:
-            mattes = resolve_render_mattes(self.adjusted, effective, self.ai_cache,
+            found_on, known = self.adjusted, self.ai_cache
+            if adjusted is not found_on and denoise_order.late(effective):          # (as the file of such a photo is made)
+                if self.late_ai is None or self.late_ai[0] is not adjusted:
+                    self.late_ai = adjusted, {}
+                found_on, known = self.late_ai
+            mattes = resolve_render_mattes(found_on, effective, known,
                                            include_overlays=True, progress=report, gpu=accelerator.enabled)
             # 3.0: an effect whose model is not installed (or cannot run) is left out of this frame and the window
             # says so (`mattes['_skipped']`). Before, the whole preview failed and the photo could not be looked at
@@ -303,9 +326,14 @@ class PreviewRenderer:
                     mattes.setdefault('_relight_backend', provider)
             rays_inputs = None
             if effective.rays.active:
-                from .creative_rays import analysis_inputs
-                rays_inputs = analysis_inputs(self.adjusted, self.ai_cache, gpu=accelerator.enabled, progress=report)
+                from . import creative_rays
+                rays_inputs = creative_rays.analysis_inputs(self.adjusted, self.ai_cache, gpu=accelerator.enabled,
+                                                            progress=report)
                 mattes['_rays_aux'] = rays_inputs
+                if self.rays_final or creative_rays.prepared(self.adjusted, effective.rays, *rays_inputs):
+                    rays_quality = 'final'
+                else:
+                    mattes['_rays_waiting'] = self.adjusted, effective.rays, rays_inputs
         parts = None
         if self.part_cubes:
             found = mattes.get('_match_parts')
@@ -356,11 +384,11 @@ class PreviewRenderer:
         if self.base_cube is not None and (guard := self.color_settings[5]) is not None and (parts is None or parts.layers):
             # Keyed by the frame object itself (held here), not id(): a freed frame's id can be reused by the next
             # photo, which then inherited the previous photo's protected regions (2.4.0).
-            key = guard.spatial_key()
-            if self.guard_plan is None or self.guard_plan[0] is not adjusted or self.guard_plan[1] != key:
+            key, found_on = guard.spatial_key(), self._noisy_frame(base if based else None, pre)
+            if self.guard_plan is None or self.guard_plan[0] is not found_on or self.guard_plan[1] != key:
                 if guard.spatial:
                     report('分析內容保護區域…')
-                self.guard_plan = adjusted, key, content_guard.plan(adjusted, guard, self.base_cube)
+                self.guard_plan = found_on, key, content_guard.plan(found_on, guard, self.base_cube)
             guard_plan = self.guard_plan[2]
         report('渲染照片…')
         maps_source = None
@@ -377,8 +405,9 @@ class PreviewRenderer:
                               depth=depth, light_scene=scene, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
                               lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),
-                              rays_inputs=rays_inputs, rays_quality='live' if self.live else 'preview',
+                              rays_inputs=rays_inputs, rays_quality=rays_quality,
                               rays_live=self.live, rays_progress=report,
+                              rays_source=self._noisy_frame(base if based else None, pre) if effective.rays.active else None,
                               progress=(lambda done, total: report('色彩渲染區塊', done, total)) if progress else None)
         pixels = owned_rgb16(pixels)
         return pixels, self.warp, ScopeData.sample(pixels) if self.scopes else None, self.hair_plan, mattes

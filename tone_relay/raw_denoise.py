@@ -20,6 +20,7 @@ preview; a full-size frame (an export) is refused rather than written without th
 Measurements: docs/studio/AI-RAW-DENOISE-2.5.md.
 """
 from concurrent.futures import CancelledError
+from dataclasses import dataclass
 from hashlib import sha256
 import logging
 import os
@@ -244,7 +245,7 @@ def settle(result, image, *, luma, coarse):
 
 
 def cache_key(path, **settings):
-    """Names the result for one file as it is on disk now and the settings the network's input depends on."""
+    """The name of a result up to 3.1.0: the file as it is on disk now and the settings the network's input depends on."""
     try:
         path = Path(path).resolve()
         stamp = path.stat()
@@ -252,6 +253,86 @@ def cache_key(path, **settings):
         return None
     text = repr((str(path), stamp.st_size, stamp.st_mtime_ns, RAWNIND.version, RECIPE, sorted(settings.items())))
     return sha256(text.encode('utf-8', 'surrogatepass')).hexdigest()[:40]
+
+
+@dataclass(frozen=True)
+class Names:
+    """What a kept result is found under. `name` goes by what the sensor recorded, and by nothing of the file. `former` is the
+    name up to 3.1.0, by path, size and time: two frames of a burst can have the same size and time (uncompressed files, the
+    clock of a memory card), and when their names are exchanged it is the other photo's. `_former` says when it counts."""
+    name: str
+    former: str | None
+    path: Path
+
+
+def content(raw, path):
+    """What tells a photo from every other, also from the next one of a burst: samples of its sensor, over the whole frame.
+    Nothing is read for that, the file is unpacked. (Where they cannot be looked at: two parts of the file.)"""
+    try:
+        values = raw.raw_image_visible
+        step = max(1, int(np.sqrt(values.size / 60000)))
+        return sha256(repr(values.shape).encode() + np.ascontiguousarray(values[::step, ::step]).tobytes()).hexdigest()
+    except Exception:       # noqa: BLE001 - a layered sensor, a decoder without a mosaic
+        from .thumbnail_cache import content_of
+        return content_of(path)
+
+
+def names(path, raw, **settings):
+    """The `Names` of the result for a photo that is open (`raw`, unpacked and not changed yet) and the settings the network's
+    input depends on; None when the file is gone."""
+    made_of = content(raw, path)
+    if not made_of:
+        return None
+    text = repr(('content', made_of, RAWNIND.version, RECIPE, sorted(settings.items())))
+    return Names(sha256(text.encode('utf-8', 'surrogatepass')).hexdigest()[:40], cache_key(path, **settings), Path(path))
+
+
+_listed = [None, {}]            # (the folder looked at last and its time; the size and time of each file in it)
+
+
+def _alone(path):
+    """Whether no other file of its folder has the size and time of this one. The folder is listed once."""
+    try:
+        path = path.resolve()
+        folder = str(path.parent), path.parent.stat().st_mtime_ns
+        if _listed[0] != folder:
+            with os.scandir(path.parent) as entries:
+                found = {entry.name: (entry.stat().st_size, entry.stat().st_mtime_ns) for entry in entries if entry.is_file()}
+            _listed[:] = folder, found
+        found = _listed[1]
+        return path.name in found and list(found.values()).count(found[path.name]) == 1
+    except OSError:
+        return False
+
+
+def _shows(result, image):
+    """Whether `result` was made of `image`: areas wider than ANCHOR keep the light and colour of the frame they were made from
+    (`_anchor`), so that the two agree there. Of another photo they do not: something has moved, the camera or the light."""
+    height, width = image.shape[:2]
+    size = max(1, round(width / COARSE)), max(1, round(height / COARSE))
+    mine, its = (cv2.resize(frame, size, interpolation=cv2.INTER_AREA).astype(np.float32) for frame in (image, result))
+    apart = np.abs(cv2.GaussianBlur(mine - its, (0, 0), ANCHOR / COARSE))
+    around = cv2.GaussianBlur(mine, (0, 0), ANCHOR / COARSE)
+    return bool((apart <= 60 + .05 * around).all())
+
+
+def _former(key, image):
+    """The result an earlier version has kept, where it can only be this photo's; it gets its new name."""
+    result = _recall(key.former, image.shape)
+    if result is None or not _alone(key.path) or not _shows(result, image):
+        return None
+    try:
+        os.replace(_CACHE / f'{key.former}.npy', _CACHE / f'{key.name}.npy')
+    except OSError:
+        pass                                            # (asked for under the old name again)
+    return result
+
+
+def _known(key, image):
+    if not isinstance(key, Names):
+        return _recall(key, image.shape)
+    ready = _recall(key.name, image.shape)
+    return _former(key, image) if ready is None else ready
 
 
 def _recall(key, shape):
@@ -322,7 +403,7 @@ def clean(image, *, luma, half_size=False, key=None, progress=None):
     the luminance the tone curve works on, for the steps after the network.
 
     `progress(message, done, total)`; it may raise to stop the work (nothing is kept then)."""
-    ready = _recall(key, image.shape)
+    ready = _known(key, image)
     if ready is not None:
         return ready
     path = model_path()
@@ -344,7 +425,7 @@ def clean(image, *, luma, half_size=False, key=None, progress=None):
         clear_fallback('raw-denoise')
     _LOG.info('AI RAW denoise: %dx%d, %s, %.2f s', image.shape[1], image.shape[0],
               ', '.join(f'{LABELS.get(name, name)} x{count}' for name, count in used.items()), perf_counter() - began)
-    _keep(key, result)
+    _keep(key.name if isinstance(key, Names) else key, result)
     return result
 
 
