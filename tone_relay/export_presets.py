@@ -20,6 +20,7 @@ from .batch import _claim_stem
 from .exports import Formats, Target, photo_stem, planned_tails
 from .file_names import NameRule, Part, Subject, Taken
 from .output_finish import SHARPENING_MEDIA, EncodingOptions, Sharpening
+from .social_layout import Frame
 
 KINDS = 'jpeg', 'tiff', 'png', 'webp', 'psd', 'raw_dng'
 LONGEST_EDGE, MOST, NAME = 20000, 60, 60
@@ -51,6 +52,7 @@ class Preset:
     folder: str = ''
     rule: NameRule | None = None
     more: dict = field(default_factory=dict, hash=False)
+    frame: Frame | None = None      # a border or a wider sheet round the photo (`social_layout`)
 
     @property
     def known(self):
@@ -68,7 +70,7 @@ class Preset:
             return Formats(raw_dng=True)
         return Formats(**{self.kind: True}, long_edge=self.long_edge, watermark=mark,
                        sharpening=Sharpening(self.sharpen, self.amount / 100.), encoding=encoding_for(self.quality, self.metadata),
-                       plain_names=True)
+                       plain_names=True, frame=self.frame if self.frame is not None and self.frame.active else None)
 
     def to_data(self):
         data = {'key': self.key, 'name': self.name, 'kind': self.kind, 'long_edge': self.long_edge, 'quality': self.quality,
@@ -77,6 +79,8 @@ class Preset:
             data['watermark'] = self.watermark
         if self.rule is not None:
             data['rule'] = self.rule.to_data()
+        if self.frame is not None:
+            data['frame'] = self.frame.to_data()
         return {**data, **self.more}
 
     @classmethod
@@ -94,11 +98,12 @@ class Preset:
             value = left.pop(name, usual)
             return min(high, max(low, value)) if isinstance(value, int) and not isinstance(value, bool) else usual
         rule, mark = NameRule.from_data(left.pop('rule', None)), left.pop('watermark', None)
+        frame = Frame.from_data(left.pop('frame', None))
         edge, sharpen = number('long_edge', 0, LONGEST_EDGE, 0), words('sharpen', 'none')
         return cls(words('key') or uuid4().hex, words('name').strip()[:NAME] or '?', words('kind'), edge if edge >= 16 else 0,
                    number('quality', 10, 100, 95), left.pop('metadata', True) is not False,
                    sharpen if sharpen in SHARPENING_MEDIA else 'none', number('amount', 0, 100, 60),
-                   mark if isinstance(mark, dict) else None, words('folder'), rule, left)
+                   mark if isinstance(mark, dict) else None, words('folder'), rule, left, frame)
 
 
 def _named(words):
