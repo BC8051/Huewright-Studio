@@ -60,7 +60,7 @@ Not judged: a small or uncertain face, a head turned (45 degrees as made) or ben
 
 A real person, 120 frames of a video with a face 64 pixels high: marked were two frames, both with shut eyes, and no other; two more with the lids nearly shut were not. A shut eye behind strong glasses was never found.
 
-**This is thin**: five people, one of them real in motion, no photo of somebody who laughs with shut-looking eyes, nobody of East Asian descent, no make-up, no wig over an eye. That is why the mark is off by default. It needs a trial on the owner's own photos.
+**This is thin**: five people, one of them real in motion, no photo of somebody who really laughs with narrowed eyes (it is drawn), no eyes that are narrow by nature, no make-up or false lashes, no wig over an eye. That is why the mark is off by default. It needs a trial on the owner's own photos.
 
 It runs in the background, one photo after the other, only while the editor has nothing to do; .16 s for 24 MP once the eyes are known. Kept beside the places of the eyes, in a table of its own; `eyes.VERSION` is what it was, places set by hand stay.
 
@@ -75,7 +75,7 @@ Two frames of a burst of one size and one time that exchanged their names got ea
 
 ## The window with 2500 photos
 
-Grouped in 4.2 s with the thumbnails at hand; folded, opened .1 s; no answer for 98 ms at the most (`benchmarks/groups32/window.py`).
+Grouped in 4.2 s with the thumbnails at hand, folded and opened in .1 s each; meanwhile no answer for 98 ms at the most (`benchmarks/groups32/window.py`).
 
 ## Tests
 

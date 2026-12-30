@@ -15,6 +15,12 @@ from tone_relay.thumbnail_cache import ThumbnailCache
 FIRST, SECOND, OTHER = (Found('faces', (x, .5), .2, (Face((x - .1, .3, x + .1, .7), (Eye(x, .5, .05),)),), None, (300, 200)) for x in (.2, .7, .5))
 
 
+class Shot:
+    """As much of a photo of the list as `MovedPhotos._forget_pictures` asks for."""
+    def __init__(self, signature):
+        self.signature, self.entry = signature, SimpleNamespace(setIcon=lambda _: None)
+
+
 class ExchangedEyes32Tests(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
@@ -84,7 +90,7 @@ class ExchangedEyes32Tests(unittest.TestCase):
         store = self.store()
         store.choose(self.a, file_signature(self.a), (.33, .4), FIRST)
         self.exchange()
-        shots = {path: SimpleNamespace(signature=file_signature(path), entry=SimpleNamespace(setIcon=lambda _: None)) for path in (self.a, self.b)}
+        shots = {path: Shot(file_signature(path)) for path in (self.a, self.b)}
         window = SimpleNamespace(thumb_cache=self.cache, photo_index=shots, thumbnail_requested=set(), quick_looks={}, prints_pool=None,
                                  eyes=SimpleNamespace(records={}, _kept=lambda name, *arguments: getattr(store, name)(*arguments)),
                                  _job=lambda work, _done, **_: work(None))
