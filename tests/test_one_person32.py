@@ -216,6 +216,22 @@ class Pixels(unittest.TestCase):
         shaped = P.kept(plain, LEFT, replace(plain, shape=Reshape(jaw=.5)))
         self.assertNotEqual(light_scene._content(plain, ())[0], light_scene._content(shaped, ())[0])
 
+    def test_nobody_grows_up_to_the_ear_of_another(self):
+        # Two persons apart, between them a crowd without an edge: the first one grew through it up to the second one's hair.
+        shape = 200, 400
+        y, x = np.mgrid[:200, :400].astype(np.float32)
+        skulls = [np.hypot((x - at) / 30, (y - 100) / 40) for at in (80, 300)]
+        marks = np.zeros(shape, np.int32)
+        marks[skulls[0] < 1.2] = 2
+        marks[(x > 110) & (x < 262)] = 2
+        marks[skulls[1] < .5] = 3
+        costs = [np.hypot(x - at, y - 100) / 40 for at in (80, 300)]
+        picture = np.full((*shape, 3), 30000, np.uint16)
+        for arm, owner in ((None, 2), (x < 262, 1)):                # (a body seen there keeps its arm)
+            labels = P._grown(picture, marks, np.ones(shape, bool), costs, skulls, [arm, None])
+            self.assertEqual(int(labels[100, 258]), owner)
+            self.assertEqual((int(labels[100, 80]), int(labels[100, 180]), int(labels[100, 300])), (1, 1, 2))
+
     def test_who_is_meant(self):
         people = self.analysis.found['people']
         self.assertEqual(people.match((LEFT, RIGHT)), {LEFT: 0, RIGHT: 1})

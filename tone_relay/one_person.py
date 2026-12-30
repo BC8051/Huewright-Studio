@@ -356,11 +356,12 @@ def find(image, faces, segments):
                 alone.remove(index)
                 break
     alone = [index for index in alone if _alone(bodies[index], bodies, behind, [heads[n][2] for n in heads_kept])]
-    markers, owners, cost = _markers(small, faces, heads, heads_kept, bodies, body_of, alone, segments, behind)
+    markers, owners, cost, skulls = _markers(small, faces, heads, heads_kept, bodies, body_of, alone, segments, behind)
     somebody = (behind < .5) | (markers > 1)
     for body in bodies:
         somebody |= body.mask >= .5
-    labels = _grown(small, markers, somebody, cost)
+    seen = [None if index is None else bodies[index].mask >= .5 for _, index in owners]
+    labels = _grown(small, markers, somebody, cost, skulls, seen)
     skin = at_shape(segments.skin, shape) > .5
     persons = []
     for value, (number, index) in enumerate(owners, 1):
@@ -389,7 +390,8 @@ def _alone(body, bodies, behind, faces):
 
 
 def _markers(small, faces, heads, kept, bodies, body_of, alone, segments, behind):
-    """(int32 marks, [(head, body)]): the pixels whose owner is sure, 1 for nobody, then a number for each person."""
+    """The pixels whose owner is sure: (int32 marks: 1 for nobody, then a number for each person; [(head, body)] of the persons;
+    how far each pixel is from each of them; how far from each head)."""
     from .portrait_segments import at_shape
     shape = h, w = small.shape[:2]
     marks = np.zeros(shape, np.int32)
@@ -465,12 +467,13 @@ def _markers(small, faces, heads, kept, bodies, body_of, alone, segments, behind
             x0, y0, x1, y1 = bodies[index].bbox
             size, (x, y) = max(4., .35 * (x1 - x0) * w), bodies[index].pin
             costs.append(np.hypot((column - x * w) / size, .5 * (row - y * h) / size))
-    return marks, owners, costs
+    return marks, owners, costs, [skull.get(number) for number, _ in owners]
 
 
-def _grown(small, markers, somebody, costs):
+def _grown(small, markers, somebody, costs, skulls, seen):
     """uint8: whose each pixel is. From the marks outwards, stopping at the edges in the picture. What is `somebody` and was
-    not reached (a hand further off) goes to the nearest; the hem of a person goes a little beyond him."""
+    not reached (a hand further off) goes to the nearest; the hem of a person goes a little beyond him. `skulls`: how far each
+    pixel is from each head (1: its rim) or None; `seen`: where the pose model saw each body, or None."""
     if not costs:
         return np.zeros(markers.shape, np.uint8)
     picture = cv2.bilateralFilter((small >> 8).astype(np.uint8) if small.dtype == np.uint16 else small, 5, 24, 3)
@@ -483,6 +486,19 @@ def _grown(small, markers, somebody, costs):
         every = np.stack(costs)
         first = every.argmin(axis=0)
         owned = np.where(left & (every.min(axis=0) < 4.), first + 1, owned).astype(np.uint8)
+    # Between persons far apart one of them can grow through the crowd behind up to the ear of the other: what lies at a head
+    # is of that head, unless the body of the other was seen there (an arm before the face).
+    for number, skull in enumerate(skulls, 1):
+        if skull is None:
+            continue
+        for other, (far, body) in enumerate(zip(skulls, seen), 1):
+            if other != number:
+                stray = (owned == other) & (skull < 1.6)
+                if far is not None:
+                    stray &= far > 2 * skull
+                if body is not None:
+                    stray &= ~body
+                owned[stray] = number
     return extended(owned, .012)
 
 
