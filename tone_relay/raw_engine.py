@@ -208,9 +208,9 @@ def sensor_info(raw, path, *, linear_dng=False):
     if pattern is not None:
         # LibRaw's COLOR coordinates are relative to its visible rectangle.
         pattern = np.array(pattern, dtype=np.intp, copy=True)
-    if pattern is None and not stacked and getattr(raw, 'num_colors', 0) == 1:
+    if not stacked and getattr(raw, 'num_colors', 0) == 1:      # (rawpy names a pattern of [[6]] then, a colour there is not)
         pattern = np.zeros((1, 1), np.intp)
-        letters = letters or 'G'
+        letters = 'G'
     family = classify_cfa(pattern, letters, stacked=stacked, linear_dng=linear_dng)
     if Path(path).suffix.casefold() == '.x3f' and stacked:
         family = 'Foveon'

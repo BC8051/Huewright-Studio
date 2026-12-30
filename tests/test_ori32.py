@@ -116,7 +116,8 @@ class Beside(Folder):
         out = self.top / 'out'
         out.mkdir()
         with patch.object(exports, 'find_dnglab', lambda: 'dnglab'), patch.object(exports, 'find_adobe', lambda: None), \
-                patch.object(exports, '_run_converter', convert), patch.object(exports, '_verify_sensor', lambda *_: None):
+                patch.object(exports, '_run_converter', convert), patch.object(exports, '_verify_sensor', lambda *_: None), \
+                patch.object(exports, '_of_the_sensor', lambda _: True):
             exports._camera_raw_copy(orf, out / 'a.dng', False)
             exports._camera_raw_copy(ori, out / 'b.dng', False)
         self.assertEqual(seen, [('P1.ORF', b'not read here'), ('P1.orf', b'the single frame')])
