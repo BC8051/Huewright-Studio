@@ -353,10 +353,10 @@ class ColourTemplates:
 
     # --- on many
     @staticmethod
-    def _batch_regions(reference, photo):
-        """The parts a photo of a batch has got the match on."""
+    def _batch_regions(reference, photo, match):
+        """The parts a photo of a batch has got `match` on."""
         run = reference.pixels
-        return run.regions_of(photo) if isinstance(run, colour_template.ForBatch) else match_region.for_photo(reference.anchor.match_regions, photo.match_regions)
+        return run.regions_of(match) if isinstance(run, colour_template.ForBatch) else match_region.for_photo(reference.anchor.match_regions, photo.match_regions)
 
     def _template_batch(self, shot, anchor):
         """The BatchReference of 批次追色 and 批次匯出."""

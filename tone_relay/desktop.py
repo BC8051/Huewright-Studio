@@ -8426,7 +8426,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                                   chroma=round(reference.chroma * 100), skin=round(reference.protect * 100),
                                   match_p1=result.match_p1,
                                   match_guard=reference.anchor.match_guard,
-                                  match_regions=self._batch_regions(reference, result.photo))
+                                  match_regions=self._batch_regions(reference, result.photo, result.fit))
                 if portrait is not None and result.outputs:
                     values['portrait'] = copy_settings.portrait_for(portrait, shot)
                 change = PhotoChange.apply(shot, **values)

@@ -16,15 +16,19 @@ import numpy as np  # noqa: E402
 import tifffile  # noqa: E402
 
 from test_compare32 import array  # noqa: E402
+from test_match_region33 import MODELS, PERSON, recoloured  # noqa: E402
 from test_sky32 import new_sky  # noqa: E402
-from tone_relay import compare_view, model_store, scene_effects, sky, sky_store, social_export  # noqa: E402
-from tone_relay.batch import BatchPhoto, as_edited  # noqa: E402
+from tone_relay import (colour_template, compare_view, match_region, model_store, one_person, scene_effects, sky, sky_store,  # noqa: E402
+                        social_export)
+from tone_relay.batch import BatchPhoto, BatchReference, as_edited, process_batch  # noqa: E402
 from tone_relay.color import Color  # noqa: E402
 from tone_relay.color_gpu import accelerator  # noqa: E402
 from tone_relay.edit_state import EditSettings  # noqa: E402
 from tone_relay.exports import Formats, Target, export_targets  # noqa: E402
 from tone_relay.geometry import Geometry  # noqa: E402
-from tone_relay.imaging import Optics, resize_photo  # noqa: E402
+from tone_relay.imaging import Optics, load_photo, resize_photo  # noqa: E402
+from tone_relay.photo_copies import path_of  # noqa: E402
+from tone_relay.retouch import Retouch, analyze  # noqa: E402
 
 
 def for_export(path, state):
@@ -88,6 +92,31 @@ class Turned(Scene):
             self.assertTrue(whole)
             self.assertEqual(seen.shape, file.shape)            # (a straightened photo was 420 px long there, whatever was asked for)
             self.assertLess(np.abs(seen / 257. - file).mean(), .6, ('collage', shape))
+
+
+@MODELS
+class Template(unittest.TestCase):
+    """A colour template (room 3) laid on a photo and its virtual copies (room 2) in one batch: they have one source file. What was found
+    for each was kept under the file, so all had the parts, and the one person, of the version that came last."""
+    def test_a_photo_and_its_copy_keep_their_own_person(self):
+        with TemporaryDirectory() as folder:
+            one = resize_photo(load_photo(PERSON).image, 420)
+            path = Path(folder) / 'two.png'
+            pair = np.hstack((one, recoloured(one)[:, ::-1]))
+            tifffile.imwrite(path.with_suffix('.tif'), pair, photometric='rgb')
+            path = path.with_suffix('.tif')
+            template = colour_template.Template('x', colour_template.measure(match_region.on_photo(recoloured(one), Retouch(), (), None), recoloured(one)))
+            people = one_person.of(analyze(pair), pair).persons
+            self.assertEqual(len(people), 2)
+            wanted = [match_region.at(('hair', 'clothes'), person.place) for person in people]
+            photos = [replace(for_export(path, EditSettings()), match_regions=regions) for regions in wanted]
+            anchor = replace(photos[0], match_regions=('hair', 'clothes'))
+            for workers in (1, 2):
+                run = colour_template.ForBatch(template, ('hair', 'clothes'), (.8, .9, .3))
+                results = process_batch(photos, BatchReference(run, 'scene', anchor, .8, .9, .3), workers=workers)
+                self.assertEqual([run.regions_of(result.fit) for result in results], wanted)
+                self.assertEqual(sorted(str(name) for name in run.done), sorted(map(str, (path, path_of(path, 1)))))
+                self.assertEqual({id(entry[0]) for entry in run.done.values()}, {id(result.fit) for result in results})
 
 
 if __name__ == '__main__':
