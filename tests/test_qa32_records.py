@@ -4,6 +4,7 @@ from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -13,9 +14,14 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+
 from tone_relay import sidecar  # noqa: E402
-from tone_relay.color import Color  # noqa: E402
+from tone_relay.color import Color, build_cube  # noqa: E402
 from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, encode_state, file_signature  # noqa: E402
+from tone_relay.exports import Formats, export_photo  # noqa: E402
+from tone_relay.output_finish import EncodingOptions  # noqa: E402
 
 
 def edited(exposure):
@@ -92,6 +98,47 @@ class Nested(Folder):
         (self.folder / 'a.jpg.xmp').write_bytes(packet.replace(record, deep))
         contents = sidecar.find(photo).contents
         self.assertEqual((contents.unread, contents.state, contents.rating), (True, None, 4))
+
+
+class FullDisk(Folder):
+    """A disk takes the beginning of a file and has no room for the rest."""
+    def test_an_export_that_was_cut_off_is_not_done(self):
+        path = self.folder / 'a.png'
+        Image.fromarray(np.random.default_rng(1).integers(0, 255, (120, 160, 3), np.uint8)).save(path)
+        out = self.folder / 'out'
+        out.mkdir()
+        cube = build_cube(None, .65, .85, .4, Color())
+        for kind in ('jpeg', 'webp', 'tiff', 'png', 'psd', 'linear_dng', 'cube'):
+            formats = Formats(**{kind: True}, encoding=EncodingOptions(jpeg_quality=96, tiff_compression='none'))
+            whole, = export_photo(path, out, 'whole', formats, cube, state=EditSettings())
+            short = subprocess.run([sys.executable, '-c', CUT_OFF, str(path), str(out), kind, str(whole.stat().st_size - 3)], capture_output=True, text=True,
+                                   env={**os.environ, 'PYTHONPATH': str(Path(__file__).resolve().parents[1])})
+            self.assertEqual((short.returncode, short.stdout.strip()), (0, 'said'), (kind, short.stderr[-600:]))
+            self.assertEqual([file.name for file in out.iterdir()], [whole.name], kind)
+            whole.unlink()
+
+
+# (A limit on the size of a file is met in the same way as the end of a disk: a call writes what there is room for, the next one fails.)
+CUT_OFF = '''
+import resource, signal, sys
+from pathlib import Path
+from tone_relay.color import Color, build_cube
+from tone_relay.edit_state import EditSettings
+from tone_relay.exports import Formats, export_photo
+from tone_relay.output_finish import EncodingOptions
+source, out, kind, size = sys.argv[1:]
+cube = build_cube(None, .65, .85, .4, Color())
+signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+resource.setrlimit(resource.RLIMIT_FSIZE, (int(size),) * 2)
+try:
+    export_photo(Path(source), Path(out), 'cut', Formats(**{kind: True}, encoding=EncodingOptions(jpeg_quality=96, tiff_compression='none')), cube,
+                 state=EditSettings())
+    print('done')
+except Exception:
+    print('said')
+'''
+if os.name == 'nt':
+    del FullDisk                                    # (Windows has no such limit)
 
 
 if __name__ == '__main__':
