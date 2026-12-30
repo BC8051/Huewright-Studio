@@ -108,6 +108,7 @@ from . import match_region, match_report, quit_reason
 from .album_panel import Albums
 from .history_panel import HistoryPanel
 from .moved_photos import MovedPhotos
+from .open_rules_dialog import OpenRules
 from .photo_copies import file_of, number_of
 from .virtual_copies import VirtualCopies, title_of
 from .beside import SCAN, SettingsBeside
@@ -278,6 +279,12 @@ class Edit:
     # date but plain is what the background render looks for (MainWindow._background_look).
     thumb_look: bool = False
     gone: bool = False                  # 3.2: a virtual copy that is not there (deleted, or not made yet): virtual_copies.py
+    given_look: bool = False            # 3.2: not edited, and not plain: it looks as the rules made it (open_rules_dialog.py)
+
+    @property
+    def drawn(self):
+        """Its thumbnail is made with its settings, not from the file alone."""
+        return self.edited or self.given_look
 
     @property
     def file(self):
@@ -758,7 +765,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPhotos, VirtualCopies, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter,
+class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRules, MovedPhotos, VirtualCopies, SettingsBeside, WorkAtClose, EvenFaces, PhotoFilter,
                  RaysAtFileQuality, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
@@ -878,6 +885,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPho
         self._start_prints()                # 3.2: and what they look like, for those size and time do not tell apart
         self._start_copies()                # 3.2: several versions of a photo
         self._start_albums()                # 3.2: photos of any folders under a name
+        self._start_rules()                 # 3.2: what photos get that are opened for the first time
         self.lens_copy_source = None        # the photo the copied settings are of
         self.imported_paths = {}
         self.folder = None
@@ -3335,6 +3343,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPho
             'updates': self.updates.show_center,
             'negative': self._develop_options,
             'steps': self._show_side_steps,
+            'open_rules': self._rules_dialog,
             'albums': self._show_albums,
             'export': self._export,
         }
@@ -3701,6 +3710,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPho
                 PhotoChange.apply(shot, **stored[path].changes())
                 shot.settings_ready = True
                 self._mark_edited(shot)
+            else:
+                self._give_known(shot)      # (3.2: opened before, never edited)
             self.photo_index[path] = shot
             self._register_copies(shot)
 
@@ -4216,7 +4227,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPho
     def _mark_edited(self, shot):
         """The photo's settings have changed (or have just been read): keep its "edited" badge in step and have
         its thumbnail made again."""
-        edited = shot.settings_ready and bool(copy_settings.modified(EditSettings.from_edit(shot)))
+        edited = bool(copy_settings.modified(EditSettings.from_edit(shot)))
+        shot.given_look = edited and self._as_given(shot)
+        edited = edited and shot.settings_ready and not shot.given_look
         shot.edit_stamp += 1
         if edited != shot.edited:
             shot.edited = edited
@@ -4240,7 +4253,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPho
         shot.entry.setIcon(thumbnail_icon(small))
         shot.thumb_stamp = shot.edit_stamp
         shot.thumb_look = True
-        if shot.edited and shot.signature is not None:
+        if shot.drawn and shot.signature is not None:
             cache, path, signature, settings = self.thumb_cache, shot.path, shot.signature, EditSettings.from_edit(shot)
             self._job(lambda _: cache.put_look(path, signature, 168, small, look_digest(settings, path)),
                       lambda _result, _error: None, busy=False, pool=self.thumbnail_pool)
@@ -4287,7 +4300,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPho
         self.thumbnail_running += 1
         cache = self.thumb_cache
         # An edited photo: the picture kept of exactly these settings, if there is one (else the plain one).
-        work = [(shot, shot.path, shot.signature, EditSettings.from_edit(shot) if shot.edited else None) for shot in shots]
+        work = [(shot, shot.path, shot.signature, EditSettings.from_edit(shot) if shot.drawn else None) for shot in shots]
         stamps = {shot: shot.edit_stamp for shot in shots}
         kept = set()                        # photos whose picture is the one kept of their settings
 
@@ -4359,7 +4372,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPho
         viewport = view.viewport().rect() if view.isVisible() else None
         first = None
         for row, shot in enumerate(self.photos):
-            if (not shot.edited or shot.thumb_look or shot.thumb_stamp != shot.edit_stamp or shot is shown
+            if (not shot.drawn or shot.thumb_look or shot.thumb_stamp != shot.edit_stamp or shot is shown
                     or shot.signature is None or shot in self.look_failed
                     or self.look_skipped.get(shot) == shot.edit_stamp):
                 continue
@@ -4943,13 +4956,14 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPho
                 shot.compare_options = _comparison_options(options)
                 shot.decoded_options = options
                 self._cache_preview(shot)
-                if not shot.edited:             # (an edited photo keeps the thumbnail that shows its edits)
+                if not shot.drawn:              # (an edited photo keeps the thumbnail that shows its edits)
                     shot.entry.setIcon(thumbnail_icon(photo.image, 168))
                     shot.thumb_stamp = shot.edit_stamp
                     shot.thumb_look = False
                 if self.current is shot and not self.gallery_open:
                     self._show_photo(shot)
                     self._message('來源照片已載入')
+                    self._tell_rules(shot)
             self._sync()
             self._maybe_demo()
             if self.current is not shot:
@@ -5044,6 +5058,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, MovedPho
                 if newer:
                     self._tell_newer(shot)
             shot.settings_ready = True
+            self._opened_by_rules(shot)
 
     def _maybe_demo(self):
         if self.auto_demo_path and self.current and self.current.photo and self.reference and not self.reference_loading:

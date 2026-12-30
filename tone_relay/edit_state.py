@@ -17,7 +17,7 @@ import zlib
 
 import numpy as np
 
-from . import albums, cameras, denoise_order, frame_change, glow2, mask_grade, photo_copies, photo_prints, snapshots
+from . import albums, cameras, denoise_order, frame_change, glow2, mask_grade, open_rules, photo_copies, photo_prints, snapshots
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -726,8 +726,11 @@ _TABLES = (('edits', """path TEXT PRIMARY KEY, size INTEGER, modified INTEGER, r
            *photo_copies.TABLES,
            # 3.2: edits under a name, which the user keeps; and albums
            *snapshots.TABLES,
-           *albums.TABLES)
-_FOLLOWING = ('snapshots', snapshots.ROWS), ('albums', albums.ROWS)     # (a field of MovedRecord, its table)
+           *albums.TABLES,
+           # 3.2: rules for photos that are opened for the first time, and what each photo got from them
+           *open_rules.TABLES)
+# (a field of MovedRecord, its table)
+_FOLLOWING = ('snapshots', snapshots.ROWS), ('albums', albums.ROWS), ('opened', open_rules.ROWS)
 _DAMAGED = 11, 26           # SQLITE_CORRUPT, SQLITE_NOTADB
 BACKUPS = 5                 # daily copies of the catalog that are kept
 _COPY_PAGES, _COPY_LIMIT = 1024, 30.       # a copy goes in steps of 4 MB; seconds until it is given up
@@ -778,10 +781,11 @@ class MovedRecord:
     copies: tuple = ()          # its virtual copies (Copy)
     snapshots: tuple = ()       # and the snapshots of all of them, as stored (snapshots.ROWS.of_path)
     albums: tuple = ()          # and their places in albums
+    opened: tuple = ()          # what the photo got when it was opened first (open_rules.py)
     kept: str = ''              # it was put aside when it gave way itself (photo_prints.Left): its fingerprint there
 
 
-class EditStore(albums.AlbumStore):
+class EditStore(albums.AlbumStore, open_rules.RuleStore):
     """The catalog. A damaged file is put aside under another name and replaced by a new one with every record that
     can still be read (`recovered`: the file put aside and the number of edits brought over); before 2.8.1 the
     application went on without a catalog and lost every edit of the session without a word.
@@ -809,6 +813,7 @@ class EditStore(albums.AlbumStore):
         self.gone_copies = set()        # paths of copies that are deleted: with their next save
         self.with_snapshots = set()     # the photos read last that have a snapshot, or one of their copies has
         self.with_albums = set()        # and those that are in an album
+        self._start_rules()
         self.away = local()             # `files`: see reading_away
         self.due_rows = {}              # path -> MovedRecord whose snapshots and places in albums are to stand there with its next save
         self.bound = {}                 # path -> (the fingerprint its next record is for, whether that is its file's): bind
@@ -833,7 +838,8 @@ class EditStore(albums.AlbumStore):
                 try:
                     self._run(lambda db: [db.execute(f'SELECT 1 FROM {name} LIMIT 1') for name, _ in (*photo_prints.TABLES,
                                                                                                     *photo_copies.TABLES,
-                                                                                                    *snapshots.TABLES, *albums.TABLES)])
+                                                                                                    *snapshots.TABLES, *albums.TABLES,
+                                                                                                    *open_rules.TABLES)])
                 except sqlite3.OperationalError:
                     self.has_prints = False
 
@@ -987,7 +993,7 @@ class EditStore(albums.AlbumStore):
             with closing(sqlite3.connect(self.location.absolute().as_uri() + '?mode=ro', uri=True, timeout=5.)) as source, \
                     closing(sqlite3.connect(stage)) as copy:
                 if not any(source.execute(f'SELECT 1 FROM {name} LIMIT 1').fetchone()
-                           for name in ((*photo_prints.RECORDS, 'albums') if self.has_prints else photo_prints.RECORDS[:3])):
+                           for name in ((*photo_prints.RECORDS, 'albums', 'open_rules') if self.has_prints else photo_prints.RECORDS[:3])):
                     return None
                 source.backup(copy, pages=_COPY_PAGES, progress=step, sleep=.05)
                 if stop():
@@ -1086,6 +1092,7 @@ class EditStore(albums.AlbumStore):
             for held, table in ((self.with_snapshots, snapshots.ROWS), (self.with_albums, albums.ROWS)):
                 held.difference_update(keys.values())
                 held.update(keys[name] for name in table.among(db, keys))
+            self._read_given(db, keys)
         for name, rows in (photo_copies.rows(db, keys) if self.has_prints else {}).items():
             path, found = keys[name], []
             self.last_copy[path] = max(self.last_copy.get(path, 0), rows[-1][0])
@@ -1527,7 +1534,8 @@ class EditStore(albums.AlbumStore):
             for table in photo_prints.RECORDS if _has_copies(db) else photo_prints.RECORDS[:3]:
                 newest, there = {'photo_copies': ('max(revision, marked)', 'deleted = 0 AND'),
                                  'photo_snapshots': ('revision', f'{snapshots.HERE} AND'),
-                                 'album_photos': ('revision', f'{albums.ROWS.here} AND')}.get(table, ('revision', ''))
+                                 'album_photos': ('revision', f'{albums.ROWS.here} AND'),
+                                 'opened_photos': ('revision', f'{open_rules.ROWS.here} AND')}.get(table, ('revision', ''))
                 for name, size, modified, revision in db.execute(
                         f"""SELECT path, size, modified, {newest} FROM {table} WHERE {there} size IN ({','.join('?' * len(group))})
                             AND path NOT IN (SELECT path FROM deleted_photos)"""

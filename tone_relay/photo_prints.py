@@ -24,7 +24,7 @@ This module knows files and tables; moved_search.py decides, moved_photos.py is 
 from dataclasses import dataclass
 from hashlib import blake2b
 
-from . import albums, snapshots
+from . import albums, open_rules, snapshots
 
 PIECE = 64 * 1024
 PLACES = 0., .4, .6875
@@ -90,12 +90,13 @@ class Print:
     node: str                   # '' where the file system gives none
 
 
-RECORDS = 'edits', 'photo_marks', 'photo_flags', 'photo_copies', 'photo_snapshots', 'album_photos'
+RECORDS = 'edits', 'photo_marks', 'photo_flags', 'photo_copies', 'photo_snapshots', 'album_photos', 'opened_photos'
+FOLLOWING = snapshots.ROWS, albums.ROWS, open_rules.ROWS
 # (The others there are not of the photo at that path.)
-WHERE = {'photo_snapshots': f' AND {snapshots.HERE}', 'album_photos': f' AND {albums.ROWS.here}'}
+WHERE = {rows.table: f' AND {rows.here}' for rows in FOLLOWING}
 _NEWEST = 'max(' + ', '.join(f'ifnull((SELECT max({what}) FROM {table} WHERE {table}.path = {{0}}{WHERE.get(table, "")}), 0)'
-                             for table in RECORDS for what in {'photo_copies': ('revision', 'marked'), 'album_photos': ('1',)}.get(
-                                 table, ('revision',))) + ')'     # (an earlier version writes no albums: that there is one is enough)
+                             for table in RECORDS for what in {'photo_copies': ('revision', 'marked'), 'album_photos': ('1',), 'opened_photos': ('1',)}.get(
+                                 table, ('revision',))) + ')'     # (an earlier version writes none of these two: that there is one is enough)
 
 
 def _in_groups(names):
@@ -172,7 +173,7 @@ def put_aside(db, name, held, became=''):
     db.executemany('INSERT INTO left_records VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                    [(held.text, name, number, *held.signature, *row, became) for number, *row in (*kept, *copies)])
     db.execute('DELETE FROM photo_copies WHERE path = ?', (name,))
-    for table in (snapshots.ROWS, albums.ROWS):
+    for table in FOLLOWING:
         table.put_aside(db, name, held.text, became)
 
 
@@ -190,7 +191,7 @@ def left(db, sizes):
     rows = [row for places, group in _in_groups(sizes) for row in db.execute(
                 f"""SELECT print, path, size, modified, max(revision) FROM left_records WHERE size IN ({places}) AND became = ''
                     GROUP BY print, path""", group)]
-    for table in (snapshots.ROWS, albums.ROWS):         # (a photo can have had nothing else)
+    for table in FOLLOWING:         # (a photo can have had nothing else)
         known = {row[:2] for row in rows}
         rows += [row for row in table.left(db, sizes) if row[:2] not in known]
     return [Left(path, (size, modified), revision, text) for text, path, size, modified, revision in rows]
