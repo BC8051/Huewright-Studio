@@ -212,9 +212,31 @@ def _held(places, values, limit):
             held[i] = held[i - step] + change * min(1., limit * abs(places[i] - places[i - step]) / max(size, 1e-9))
     return held
 
+class Colours(NamedTuple):
+    """All that 'distribution' takes from a reference: how light its pixels are and which colours the darker and the lighter ones
+    have. No pixel and no place of one: a photo cannot be made from it again (colour_template.py)."""
+    light: np.ndarray       # the lightness at QUANTILES
+    centres: np.ndarray     # (5, 2): the median a, b of the pixels round each of the TONES
+    spreads: np.ndarray     # (5, 2, 2): and how far they vary round it
+
+    @classmethod
+    def of(cls, lab):
+        spreads = [_spread(_near(lab, q)) for q in TONES]
+        return cls(np.quantile(lab[:, 0], QUANTILES), *(np.array(item) for item in zip(*spreads)))
+
+
+TONES = (0.12, 0.32, 0.52, 0.72, 0.90)
+
+def _near(lab, q):
+    """The a, b of the pixels about as light as the share `q` of them."""
+    lo, hi = np.quantile(lab[:, 0], [max(0, q - 0.18), min(1, q + 0.18)])
+    return lab[(lab[:, 0] >= lo) & (lab[:, 0] <= hi), 1:]
+
 def _fit_distribution(source, reference, chosen=(None, None), reach=Reach()):
-    a, b = sample_pixels(source, chosen[0]), sample_pixels(reference, chosen[1])
-    qa, qb = (np.quantile(pixels[:, 0], QUANTILES) for pixels in (a, b))
+    """`reference`: an image, or the `Colours` of one."""
+    a = sample_pixels(source, chosen[0])
+    b = reference if isinstance(reference, Colours) else Colours.of(sample_pixels(reference, chosen[1]))
+    qa, qb = np.quantile(a[:, 0], QUANTILES), b.light
     x = np.r_[0., qa, 1.]
     y = np.r_[0., qa + np.clip(qb - qa, -0.31 * reach.light, 0.31 * reach.light) * 0.85, 1.]
     # Keep a continuous monotone ramp through flat or single-color inputs.
@@ -225,13 +247,8 @@ def _fit_distribution(source, reference, chosen=(None, None), reach=Reach()):
     if reach.slope is not None and len(x) > 2:
         y[1:-1] = np.clip(_held(x[1:-1], y[1:-1, None], reach.slope)[:, 0], 0, 1)
     rows = []
-    for q, mid in zip((0.12, 0.32, 0.52, 0.72, 0.90), np.quantile(a[:, 0], [0.12, 0.32, 0.52, 0.72, 0.90])):
-        samples = []
-        for pixels in (a, b):
-            lo, hi = np.quantile(pixels[:, 0], [max(0, q - 0.18), min(1, q + 0.18)])
-            samples.append(pixels[(pixels[:, 0] >= lo) & (pixels[:, 0] <= hi), 1:])
-        ac, cov_a = _spread(samples[0])
-        bc, cov_b = _spread(samples[1])
+    for q, mid, bc, cov_b in zip(TONES, np.quantile(a[:, 0], TONES), b.centres, b.spreads):
+        ac, cov_a = _spread(_near(a, q))
         ar = _root(cov_a, 0.5)
         ai = _root(cov_a, -0.5)
         mapping = np.einsum('ij,jk,kl->il', ai, _root(np.einsum('ij,jk,kl->il', ar, cov_b, ar), 0.5), ai)
