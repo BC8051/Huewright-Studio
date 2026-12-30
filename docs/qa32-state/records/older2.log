@@ -1,0 +1,58 @@
+R6III-CRAW.CR3 frame 3 features None lens None match False
+OM-3.ORF frame 3 features None lens None match False
+S1II.RW2 frame 2 features {'lens_manual': 1} lens None match False
+Z50II-lossless.NEF frame 2 features None lens None match False
+manual.jpg frame 2 features {'lens_manual': 1} lens None match False
+newer.ARW frame 2 features {'camera_colours': 1} lens None match False
+70D-full.CR2 frame 2 features {'lens_profile': 1} lens lensfun:Canon|Canon EF-S 18-135mm f/3.5-5.6 IS STM match False
+X-T5.RAF frame 2 features None lens None match True
+xmp: 70D-full.xmp OM-3.xmp R6III-CRAW.xmp S1II.xmp X-T5.xmp Z50II-lossless.xmp manual.jpg.xmp newer.xmp | said:
+== v310
+v310 with the catalog | catalog ok | of 33 rows and files not as before: nothing
+   70D-full.CR2 {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   manual.jpg {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   newer.ARW {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   OM-3-plain.ORF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'always', 'match': False}
+   S1II.RW2 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': True, 'exposure': 0.0, 'lens': 'embedded', 'match': True}
+   Z50II-lossless.NEF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 6 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== v310 empty
+v310 with an empty catalog | catalog ok | of 17 rows and files not as before: nothing
+   70D-full.CR2 {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   manual.jpg {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   newer.ARW {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   OM-3-plain.ORF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'always', 'match': False}
+   S1II.RW2 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': True, 'exposure': 0.0, 'lens': 'embedded', 'match': True}
+   Z50II-lossless.NEF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 1 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== v301
+v301 with the catalog | catalog ok | of 33 rows and files not as before: nothing
+   70D-full.CR2 {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   manual.jpg {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   newer.ARW {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   OM-3-plain.ORF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   S1II.RW2 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': True, 'exposure': 0.0, 'lens': 'embedded', 'match': True}
+   Z50II-lossless.NEF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 4 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== v301 empty
+v301 with an empty catalog | catalog ok | of 17 rows and files not as before: nothing
+   70D-full.CR2 {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   manual.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   newer.ARW {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   OM-3-plain.ORF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   S1II.RW2 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': True, 'exposure': 0.0, 'lens': 'embedded', 'match': True}
+   Z50II-lossless.NEF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 1 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+FINISHED

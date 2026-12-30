@@ -1,0 +1,66 @@
+This plugin does not support propagateSizeHints()
+given 6
+This plugin does not support propagateSizeHints()
+F
+======================================================================
+FAIL: test_rule (test_renum_win.W.test_rule)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qr/test_renum_win.py", line 35, in test_rule
+    def test_rule(self): self.go('rule')
+                         ^^^^^^^^^^^^^^^
+  File "/tmp/qr/test_renum_win.py", line 26, in go
+    w=self.open(self.window(beside=beside))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tests/test_moved_prints32.py", line 570, in open
+    self.settled(w)
+  File "/home/claude/work/qa-records/tests/test_moved_prints32.py", line 591, in settled
+    self.wait(quiet, 'settled')
+  File "/home/claude/work/qa-records/tests/test_moved_prints32.py", line 550, in wait
+    self.app.processEvents()
+  File "/home/claude/work/qa-records/tone_relay/desktop.py", line 7494, in event
+    if event.type() == QEvent.Type.WindowBlocked:
+       ^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/widgets.py", line 149, in eventFilter
+    if (event.type() == QEvent.Type.Wheel and isinstance(watched, (QAbstractSlider, QAbstractSpinBox, QComboBox))
+        ^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/desktop.py", line 7494, in event
+    if event.type() == QEvent.Type.WindowBlocked:
+       ^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/widgets.py", line 149, in eventFilter
+    if (event.type() == QEvent.Type.Wheel and isinstance(watched, (QAbstractSlider, QAbstractSpinBox, QComboBox))
+        ^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/desktop.py", line 7494, in event
+    if event.type() == QEvent.Type.WindowBlocked:
+       ^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/widgets.py", line 149, in eventFilter
+    if (event.type() == QEvent.Type.Wheel and isinstance(watched, (QAbstractSlider, QAbstractSpinBox, QComboBox))
+        ^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/desktop.py", line 7494, in event
+    if event.type() == QEvent.Type.WindowBlocked:
+       ^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/widgets.py", line 149, in eventFilter
+    if (event.type() == QEvent.Type.Wheel and isinstance(watched, (QAbstractSlider, QAbstractSpinBox, QComboBox))
+        ^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/widgets.py", line 149, in eventFilter
+    if (event.type() == QEvent.Type.Wheel and isinstance(watched, (QAbstractSlider, QAbstractSpinBox, QComboBox))
+        ^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/widgets.py", line 149, in eventFilter
+    if (event.type() == QEvent.Type.Wheel and isinstance(watched, (QAbstractSlider, QAbstractSpinBox, QComboBox))
+        ^^^^^^^^^^^^
+  [Previous line repeated 4 more times]
+  File "/home/claude/work/qa-records/tone_relay/desktop.py", line 3655, in <lambda>
+    QTimer.singleShot(0, lambda: self._offer_changed(changed))
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tone_relay/desktop.py", line 3666, in _offer_changed
+    elif self._ask_changed(text):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/tests/test_moved_prints32.py", line 544, in <lambda>
+    self.enterContext(patch.object(cls, '_ask_changed', lambda w, text: self.fail('asked about a changed photo')))
+                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Error calling Python override of QMainWindow::event(): Error calling Python override of QObject::eventFilter(): Error calling Python override of QMainWindow::event(): Error calling Python override of QObject::eventFilter(): Error calling Python override of QMainWindow::event(): Error calling Python override of QObject::eventFilter(): Error calling Python override of QMainWindow::event(): Error calling Python override of QObject::eventFilter(): Error calling Python override of QObject::eventFilter(): Error calling Python override of QObject::eventFilter(): Error calling Python override of QObject::eventFilter(): Error calling Python override of QObject::eventFilter(): Error calling Python override of QObject::eventFilter(): Error calling Python override of QObject::eventFilter(): asked about a changed photo
+
+----------------------------------------------------------------------
+Ran 1 test in 29.527s
+
+FAILED (failures=1)

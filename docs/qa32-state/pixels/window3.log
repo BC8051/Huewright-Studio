@@ -1,0 +1,29 @@
+This plugin does not support propagateSizeHints()
+interface thread held for 9.8 s (before: idle | 來源照片已載入; after: SkyPanel._ask.<lambda> | 來源照片已載入)
+0 p1700.jpg retouch face form template sky noise | one picture 127 s
+interface thread held for 46.1 s (before: _start_detail.work | 編輯會自動存到照片旁邊：p1700.jpg.xmp; after: idle | 編輯會自動存到照片旁邊：p1700.jpg.xmp)
+interface thread held for 12.1 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+1 pair1900.jpg retouch template sky heal geometry | one picture 53 s
+interface thread held for 14.7 s (before: _start_detail.work | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 2.6 s (before: idle | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+2 Z50II-lossless.NEF vignetting lens mode lensfun match sky film geometry | one picture 65 s
+interface thread held for 35.2 s (before: _start_detail.work | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+interface thread held for 3.4 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+3 p1700.jpg vignetting retouch one person match effects crop | [('catalog', (22.86, 0.03))] 17 s
+interface thread held for 6.2 s (before: _start_detail.work | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 2.7 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+4 pair1900.jpg one person effects glow geometry | one picture 15 s
+interface thread held for 5.5 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 2.4 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+5 Z50II-lossless.NEF glow | one picture 42 s
+interface thread held for 24.9 s (before: _start_detail.work | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 10.1 s (before: idle | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+6 p1700.jpg distortion retouch face form one person template sky effects noise film geometry | one picture 94 s
+interface thread held for 47.5 s (before: _start_detail.work | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+interface thread held for 2.6 s (before: idle | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+7 pair1900.jpg distortion vignetting sky effects noise glow crop | one picture 40 s
+interface thread held for 17.7 s (before: _start_detail.work | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+interface thread held for 2.8 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+8 Z50II-lossless.NEF sky film geometry | one picture 45 s
+interface thread held for 28.0 s (before: _start_detail.work | 來源照片已載入; after: idle | 來源照片已載入)
+9 photos, 1 with another picture

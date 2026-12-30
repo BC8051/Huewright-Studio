@@ -1,0 +1,2 @@
+export             stop       4.4 s  asked ['匯出仍在進行']  files 0  was running: _export.work
+export             wait      71.7 s  asked ['匯出仍在進行', '匯出完成']  files 1  was running: _export.work

@@ -1,0 +1,31 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+interface thread held for 2.0 s (before: idle | 編輯會自動存到照片旁邊：a.jpg.xmp; after: idle | 編輯會自動存到照片旁邊：a.jpg.xmp)
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+interface thread held for 2.4 s (before: idle | 資料夾共 1 張照片; after: idle | 資料夾共 1 張照片)
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+interface thread held for 4.0 s (before: idle | 資料夾共 2 張照片; after: idle | 資料夾共 2 張照片)
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+interface thread held for 4.5 s (before: idle | 編輯會自動存到照片旁邊：a.jpg.xmp; after: idle | 編輯會自動存到照片旁邊：a.jpg.xmp)
+..............
+----------------------------------------------------------------------
+Ran 23 tests in 107.660s
+
+OK

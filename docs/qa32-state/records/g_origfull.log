@@ -1,0 +1,52 @@
+full      one photo        went through 0  
+full      one photo        went through 0  
+full      one photo        went through 0  
+full      many             said: AssertionError [['顯影匯出 · [Errno 27] File too large'], ['顯影匯出 · [Errno 27] File too large'], ['顯影匯出 · [Errno 27] File too larg  
+full      many             said: AssertionError [['顯影匯出 · [Errno 27] File too large'], ['顯影匯出 · [Errno 27] File too large'], ['顯影匯出 · [Errno 27] File too larg  
+full      many             said: AssertionError [['顯影匯出 · [Errno 27] File too large'], ['顯影匯出 · [Errno 27] File too large'], ['顯影匯出 · [Errno 27] File too larg  
+full      versions         said: AssertionError [['版本「same」· 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。', '版本「same」· 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。', '版本「v2」· [Errno 27] File  
+full      versions         said: AssertionError [['版本「same」· [Errno 27] File too large', '版本「same」· [Errno 27] File too large', '版本「v2」· [Errno 27] File too l  
+full      versions         said: AssertionError [['版本「same」· [Errno 27] File too large', '版本「same」· 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。', '版本「v2」· [Errno 27] File to  
+full      photoshop        said: AssertionError [Errno 27] File too large  
+full      photoshop        said: AssertionError [Errno 27] File too large  
+full      photoshop        said: AssertionError [Errno 27] File too large  
+full      client           said: ValueError 顯影匯出 · [Errno 27] File too large  
+full      client           said: ValueError 顯影匯出 · [Errno 27] File too large  
+full      client           said: ValueError 顯影匯出 · [Errno 27] File too large  
+full      collage          went through 1  | new files: ['collage.jpg']
+full      collage          went through 0  
+full      collage          went through 0  
+full      xmp              said: OSError [Errno 27] File too large  
+full      xmp              said: OSError [Errno 27] File too large  
+full      xmp              said: OSError [Errno 27] File too large  
+full      import into it   said: OSError [Errno 27] File too large  
+full      import into it   said: OSError [Errno 27] File too large  
+full      import into it   said: OSError [Errno 27] File too large  
+full      catalog          said: OperationalError disk I/O error  
+full      catalog          said: OperationalError disk I/O error  
+full      catalog          said: OperationalError disk I/O error  
+read only one photo        went through 0  
+read only one photo        went through 0  
+read only one photo        went through 0  
+read only many             said: AssertionError [['顯影匯出 · 沒有存取「.tonerelay-lwkif3hi」的權限，或它正被其他程式使用。'], ['顯影匯出 · 沒有存取「.tonerelay-93kflphb」的權限，或它正被其他程式使用。'], ['顯  
+read only many             said: AssertionError [['顯影匯出 · 沒有存取「.tonerelay-v0b1k1t9」的權限，或它正被其他程式使用。'], ['顯影匯出 · 沒有存取「.tonerelay-g3lgjige」的權限，或它正被其他程式使用。'], ['顯  
+read only many             said: AssertionError [['顯影匯出 · 沒有存取「.tonerelay-pi6852b7」的權限，或它正被其他程式使用。'], ['顯影匯出 · 沒有存取「.tonerelay-kofwk0x1」的權限，或它正被其他程式使用。'], ['顯  
+read only versions         said: AssertionError [['版本「same」· 沒有存取「.tonerelay-vjdkrney」的權限，或它正被其他程式使用。', '版本「same」· 沒有存取「.tonerelay-kl3icn_9」的權限，或它正被其他程式使用。',  
+read only versions         said: AssertionError [['版本「same」· 沒有存取「.tonerelay-_tggnh3n」的權限，或它正被其他程式使用。', '版本「same」· 沒有存取「.tonerelay-xldyz89b」的權限，或它正被其他程式使用。',  
+read only versions         said: AssertionError [['版本「same」· 沒有存取「.tonerelay-l38q4mye」的權限，或它正被其他程式使用。', '版本「same」· 沒有存取「.tonerelay-b1y533v4」的權限，或它正被其他程式使用。',  
+read only photoshop        said: AssertionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/photos/.tonerelay-x069iqtf'  
+read only photoshop        said: AssertionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/photos/.tonerelay-ha6u2lb5'  
+read only photoshop        said: AssertionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/photos/.tonerelay-b8718rab'  
+read only client           said: PermissionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/photos/.huewright-proof-4c13c1c0e05a4447bd5e146faa498bdc.part'  
+read only client           said: PermissionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/photos/.huewright-proof-1ea1dfa1f6be49449681cb13ba9c82f2.part'  
+read only client           said: PermissionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/photos/.huewright-proof-88e53a4efee14961874dfad5557b2e0c.part'  
+read only collage          went through 0  
+read only collage          went through 0  
+read only collage          went through 0  
+read only xmp              said: PermissionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/photos/.tonerelay-u55x4vu8'  
+read only xmp              said: PermissionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/photos/.tonerelay-9dcyhqsl'  
+read only xmp              said: PermissionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/photos/.tonerelay-vscej0mc'  
+read only import into it   said: PermissionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/card'  
+read only import into it   said: PermissionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/card'  
+read only import into it   said: PermissionError [Errno 13] Permission denied: '/tmp/tmpdbnzjg5d/card'  
+catalog ok | photos with edits: 12 of 12 | files changed in 0 runs

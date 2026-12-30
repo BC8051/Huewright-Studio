@@ -1,0 +1,102 @@
+interface thread held for 0.8 s (before: Albums._read_albums.<lambda>, browse_folder.scan | 讀取資料夾「photos」…; after: MovedPhotos._look_for_moved.find | 資料夾共 15 張照片)
+seed 4 step 0 slider: 0 s, 249 MB
+interface thread held for 0.9 s (before: _save_catalog.<lambda>, _start_preview.work | 已貼上 3 張照片的設定; after: SettingsBeside._run_sidecars.work | 已復原「重設多光源」)
+interface thread held for 1.9 s (before: _start_preview.work | 已重做「輝光柔化區間」; after: _start_preview.work | 來源照片已載入)
+seed 4 step 50 slider: 56 s, 1543 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+seed 4 step 100 canvas: 77 s, 1456 MB
+interface thread held for 0.8 s (before: _start_live_preview.work, _start_preview.work | 已復原「高光門檻」; after: _save_catalog.<lambda> | 已復原「擴散半徑」)
+interface thread held for 1.1 s (before: EvenFaces._even_find.find | 已重做「貼上設定」; after: EvenFaces._even_find.find, EvenFaces._even_out.run, _load_source.read | 已貼上 1 張照片的設定)
+interface thread held for 1.7 s (before: idle | 已復原「輝光柔化區間」; after: _load_source.read, _show_quick_look.read, _start_thumbnails.read | 已復原「移除新天空」)
+interface thread held for 1.1 s (before: SettingsBeside._run_sidecars.work, _load_source.read, _save_catalog.<lambda> | 已復原「Fujicolor Superia Premium 400 · XMP」; after: SettingsBeside._run_sidecars.work, _load_source.read | 已重做「輝光柔化區間」)
+interface thread held for 0.9 s (before: SettingsBeside._run_sidecars.work, _load_source.read | 已重做「輝光柔化區間」; after: SettingsBeside._run_sidecars.work, _load_source.read | 已重做「輝光柔化區間」)
+FAULT [seed 4 step 150 single] stored: photos/C_1.jpg:  marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+  the way here:
+    138 combo
+    139 button
+      button 取消
+    140 page
+      page remove
+    141 menu
+      運算 › 富士 RAW 快速顯影（放大與匯出較快）
+    142 canvas
+      alt on Canvas
+    143 slider
+      slider 修復強度 -> 17
+    144 choose
+      photo 5 KeyboardModifier.NoModifier
+    145 slider
+      slider 修復強度 -> 1
+    146 page
+      page crop
+    147 menu
+      照片 › 取消旗標
+    148 key
+      key W (white_balance) on MainWindow
+    149 choose
+      photo 2 KeyboardModifier.ControlModifier
+    150 single
+seed 4 step 150 single: 139 s, 1749 MB
+interface thread held for 1.0 s (before: idle | 資料夾共 17 張照片; after: idle | 已建立副本 1)
+interface thread held for 1.9 s (before: _load_source.read | 來源照片已載入; after: idle | 已重做「還原原始設定」)
+interface thread held for 1.2 s (before: idle | 已復原「鏡頭模糊」; after: _start_film_thumbs.work | 已重做「還原原始設定」)
+interface thread held for 3.3 s (before: Compare._start.run, _request_detection.work | 已從照片清單移除 1 張; after: Compare._start.run, _request_detection.work | 已从照片列表移除 1 张)
+interface thread held for 1.0 s (before: Compare._start.run, _request_detection.work | 已从照片列表移除 1 张; after: Compare._start.run, _request_detection.work | 已从照片列表移除 1 张)
+interface thread held for 0.8 s (before: Compare._start.run | 已从照片列表移除 1 张; after: Compare._start.run | 已从照片列表移除 1 张)
+interface thread held for 1.1 s (before: Compare._start.run | 已从照片列表移除 1 张; after: idle | 已从照片列表移除 1 张)
+interface thread held for 1.7 s (before: idle | 已复原“退红斑”; after: idle | 已复原“退红斑”)
+interface thread held for 1.5 s (before: idle | 已复原“退红斑”; after: idle | 已重做“镜头模糊”)
+interface thread held for 1.3 s (before: ColourTemplates._load_templates.<lambda>, _start_film_thumbs.work | 来源照片已加载; after: _load_reference.read, _start_film_thumbs.work | 来源照片已加载)
+interface thread held for 1.6 s (before: idle | 参考是同一张照片，已精准应用它的色调。可拖动分割线比较。; after: idle | 参考是同一张照片，已精准应用它的色调。可拖动分割线比较。)
+interface thread held for 1.0 s (before: idle | 参考是同一张照片，已精准应用它的色调。可拖动分割线比较。; after: idle | 已重做“同场景追色”)
+seed 4 step 200 button: 259 s, 2312 MB
+interface thread held for 0.8 s (before: _start_preview.work | 正在分析人物部位…; after: _start_preview.work | 正在分析人物部位…)
+interface thread held for 1.1 s (before: idle | 已粘贴 1 张照片的设置; after: idle | 已粘贴 1 张照片的设置)
+interface thread held for 1.4 s (before: EvenFaces._even_find.find, _start_film_thumbs.work, _thumbnail_from_preview.<lambda> | 已拷贝目前照片的全部设置; after: EvenFaces._even_find.find, _start_film_thumbs.work | 已拷贝目前照片的全部设置)
+interface thread held for 1.0 s (before: idle | 已重做“粘贴全部设置”; after: idle | 已复原“还原原始设置”)
+interface thread held for 1.6 s (before: idle | 已复原“还原原始设置”; after: SettingsBeside._run_sidecars.work, _start_film_thumbs.work | 已重做“同场景追色”)
+interface thread held for 1.0 s (before: SettingsBeside._run_sidecars.work, _start_film_thumbs.work | 已重做“同场景追色”; after: SettingsBeside._run_sidecars.work, _start_film_thumbs.work | 已重做“粘贴全部设置”)
+interface thread held for 1.2 s (before: idle | 已从照片列表移除 1 张; after: idle | 已重做“镜头模糊”)
+interface thread held for 1.7 s (before: idle | 参考照片已加载; after: idle | 参考照片已加载)
+interface thread held for 1.2 s (before: idle | 已复原“追色范围”; after: idle | 已复原“追色范围”)
+seed 4 step 250 rows: 347 s, 2360 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.3 s (before: idle | 已重做“追色范围”; after: _start_preview.work | 已重做“追色范围”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 2.6 s (before: idle | 已复原“左右翻转天空”; after: idle | 已复原“左右翻转天空”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.2 s (before: _request_detection.work | 已重做“光学扩散”; after: _request_detection.work | 已重做“光学扩散”)
+interface thread held for 1.0 s (before: _request_detection.work | 已重做“光学扩散”; after: _request_detection.work | 已重做“光学扩散”)
+interface thread held for 1.2 s (before: _request_detection.work | 已重做“光学扩散”; after: _request_detection.work | 已重做“光学扩散”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.8 s (before: EvenFaces._even_find.find | 已复制 12 类设置，按 Ctrl+V 贴到选取的照片; after: EvenFaces._even_find.find | 已复制 12 类设置，按 Ctrl+V 贴到选取的照片)
+interface thread held for 1.2 s (before: _save_catalog.<lambda>, _start_film_thumbs.work | 已復原「還原原始設定」; after: SettingsBeside._run_sidecars.work, _start_film_thumbs.work | 已重做「建立虛擬副本」)
+interface thread held for 1.1 s (before: SettingsBeside._run_sidecars.work, _start_film_thumbs.work | 已重做「建立虛擬副本」; after: _start_film_thumbs.work | 已重做「同場景追色」)
+steps {'slider': 36, 'page': 14, 'canvas': 32, 'button': 59, 'key': 13, 'burst': 7, 'menu': 20, 'photoshop': 1, 'combo': 15, 'paste': 11, 'undo': 19, 'choose': 30, 'context': 13, 'rows': 6, 'sky': 2, 'single': 5, 'typed': 9, 'folder': 2, 'language': 3, 'reference': 2, 'resize': 1}
+  asked 16 x 'BatchActivity: 依每張的臉微調'
+  asked 2 x 'ChooseAlbum: 加入相簿'
+  asked 2 x 'CopySettingsDialog: 复制设置'
+  asked 5 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'DevelopDialog: RAW 顯影與底片轉正'
+  asked 1 x 'PairWindow: 修圖前後對照'
+  asked 1 x 'QInputDialog: 設定照片標籤'
+  asked 1 x 'QMessageBox: 依每張的臉微調 | 另有 3 張尚未分析，設定照原樣貼上'
+  asked 1 x 'QMessageBox: 依每張的臉微調 | 另有 5 張尚未分析，設定照原樣貼上'
+  asked 1 x 'QMessageBox: 删除版本 | 要删除版本“原尺寸 TIFF”吗？已导出的文件不受影响。'
+  asked 1 x 'QMessageBox: 匯出 | 請輸入浮水印文字。'
+  asked 1 x 'QMessageBox: 虛擬副本 | 同一張照片現在有兩個版本，各有自己的編輯、評分、旗標和標籤，可以分別匯出。硬碟上的照片還是一個檔案。'
+  asked 1 x 'RulesDialog: 打开照片时自动应用规则'
+  asked 1 x 'ShortcutsDialog: 键盘快捷键'
+  asked 6 x 'SimpleExportDialog: 匯出'
+  asked 4 x 'SimpleExportDialog: 导出'
+  asked 1 x 'ToolSearch: 修圖工具搜尋'
+  asked 3 x 'VersionEditor: 版本设置'
+  asked 14 x 'menu'
+WORDS zh-Hans '無日期' <- VersionEditor 版本设置 | QLineEdit.text | seed 4 step 178 menu
+seed 4: 300 steps, 419 s, 1 faults, 27 pictures made again, 28 records read again, memory [249, 1543, 1456, 1749, 2312, 2360]
+rc 0

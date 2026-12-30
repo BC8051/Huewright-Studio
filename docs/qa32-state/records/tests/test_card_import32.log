@@ -1,0 +1,8 @@
+......Import: place 1 is given up, full: [Errno 28] No space left on device
+Import: place 0 is given up, full: [Errno 28] No space left on device
+.....................Import: place 0 is given up, full: [Errno 28] No space left on device
+...............
+----------------------------------------------------------------------
+Ran 42 tests in 34.206s
+
+OK

@@ -1,0 +1,11 @@
+   0 RSS   249 MB, in use    74 MB, interface thread: longest 0.03 s of its own work (0.13 s by the clock), turns above .1 s 0, above .3 s 0 of 60
+  75 RSS  1996 MB, in use   488 MB, interface thread: longest 0.05 s of its own work (0.20 s by the clock), turns above .1 s 0, above .3 s 0 of 3782
+ 150 RSS  1937 MB, in use   325 MB, interface thread: longest 0.04 s of its own work (0.15 s by the clock), turns above .1 s 0, above .3 s 0 of 4978
+ 225 RSS  1980 MB, in use   327 MB, interface thread: longest 0.05 s of its own work (0.14 s by the clock), turns above .1 s 0, above .3 s 0 of 1862
+ 300 RSS  2097 MB, in use   417 MB, interface thread: longest 0.05 s of its own work (0.20 s by the clock), turns above .1 s 0, above .3 s 0 of 2076
+ 375 RSS  2370 MB, in use   467 MB, interface thread: longest 0.05 s of its own work (0.23 s by the clock), turns above .1 s 0, above .3 s 0 of 3902
+ 450 RSS  2351 MB, in use   504 MB, interface thread: longest 0.04 s of its own work (0.22 s by the clock), turns above .1 s 0, above .3 s 0 of 2910
+ 525 RSS  2237 MB, in use   423 MB, interface thread: longest 0.04 s of its own work (0.18 s by the clock), turns above .1 s 0, above .3 s 0 of 3587
+ 600 RSS  2253 MB, in use   462 MB, interface thread: longest 0.04 s of its own work (0.30 s by the clock), turns above .1 s 0, above .3 s 0 of 1703
+ 675 RSS  2305 MB, in use   503 MB, interface thread: longest 0.05 s of its own work (0.27 s by the clock), turns above .1 s 0, above .3 s 0 of 3633
+ 750 RSS  2411 MB, in use   501 MB, interface thread: longest 0.06 s of its own work (0.27 s by the clock), turns above .1 s 0, above .3 s 0 of 2119

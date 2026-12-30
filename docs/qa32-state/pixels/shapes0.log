@@ -1,0 +1,8 @@
+/home/claude/work/qa-pixels/tone_relay/sky.py:198: RuntimeWarning: overflow encountered in divide
+  far = lambda mask: cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, 5) / unit                    # noqa: E731
+1x1.png 81 opened | good 44 s
+1x1.jpg 81 opened | good 56 s
+1x1_16.tif 81 opened | good 52 s
+/home/claude/work/qa-pixels/tone_relay/color.py:119: RuntimeWarning: invalid value encountered in cast
+  return np.rint(np.clip(image, 0, 1) * 65535).astype(np.uint16)
+9x1.png 81 opened | good 64 s

@@ -1,0 +1,6 @@
+test_beside31 rc=0 382s OK
+test_qa31_records rc=0 127s OK
+test_client_proof32 rc=0 24s OK
+test_card_import32 rc=0 38s OK
+test_sidecar31 rc=0 10s OK
+test_sidecar_differs30 rc=0 58s OK

@@ -1,0 +1,4 @@
+seed 8 step 0 slider: 0 s, 247 MB
+steps {'slider': 3, 'button': 5, 'key': 3, 'canvas': 4, 'page': 1, 'combo': 1, 'burst': 1, 'choose': 3, 'single': 1}
+  asked 2 x 'menu'
+seed 8: 22 steps, 37 s, 0 faults, 3 pictures made again, 24 records read again, memory [247]

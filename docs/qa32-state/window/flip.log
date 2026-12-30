@@ -1,0 +1,133 @@
+== /home/claude/work/qa-window
+N 9
+ok keys wall 1.96 cpu 0.892
+N 12
+ok keys wall 2.08 cpu 0.833
+N 12
+ok keys wall 2.86 cpu 1.033
+N 12
+ok keys wall 1.97 cpu 0.879
+N 11
+ok keys wall 2.23 cpu 0.998
+== /tmp/qaw/base
+N 12
+ok keys wall 2.64 cpu 0.993
+N 11
+ok keys wall 2.13 cpu 0.831
+N 12
+ok keys wall 2.65 cpu 1.195
+N 13
+ok keys wall 2.67 cpu 1.044
+N 10
+ok keys wall 1.68 cpu 0.798
+== /home/claude/work/qa-window
+N 12
+ok keys wall 2.40 cpu 0.864
+N 10
+ok keys wall 1.72 cpu 0.907
+N 13
+ok keys wall 2.46 cpu 1.013
+N 9
+ok keys wall 1.86 cpu 0.994
+N 16
+ok keys wall 3.08 cpu 1.227
+== /tmp/qaw/base
+N 9
+ok keys wall 2.01 cpu 1.019
+N 10
+ok keys wall 2.16 cpu 0.986
+N 11
+ok keys wall 2.74 cpu 1.161
+N 12
+ok keys wall 2.72 cpu 1.301
+N 12
+ok keys wall 2.50 cpu 1.068
+== /home/claude/work/qa-window
+N 9
+ok keys wall 1.81 cpu 0.957
+N 11
+ok keys wall 2.12 cpu 1.010
+N 9
+ok keys wall 2.48 cpu 1.130
+N 14
+ok keys wall 2.63 cpu 1.055
+N 13
+ok keys wall 2.25 cpu 0.936
+== /tmp/qaw/base
+N 9
+ok keys wall 1.40 cpu 0.730
+N 13
+ok keys wall 2.50 cpu 0.983
+N 10
+ok keys wall 2.50 cpu 1.050
+N 13
+ok keys wall 2.50 cpu 1.022
+N 15
+ok keys wall 2.79 cpu 1.173
+== /home/claude/work/qa-window
+N 12
+ok keys wall 2.76 cpu 1.094
+N 8
+ok keys wall 2.08 cpu 1.067
+N 9
+ok keys wall 2.28 cpu 1.037
+N 9
+ok keys wall 1.82 cpu 0.829
+N 9
+ok keys wall 1.85 cpu 0.901
+== /tmp/qaw/base
+N 12
+ok keys wall 2.10 cpu 0.942
+N 9
+ok keys wall 1.91 cpu 0.935
+N 12
+ok keys wall 2.52 cpu 1.093
+N 13
+ok keys wall 2.25 cpu 1.016
+N 12
+ok keys wall 2.55 cpu 1.162
+== /home/claude/work/qa-window
+N 12
+ok keys wall 2.83 cpu 1.094
+N 19
+ok keys wall 3.14 cpu 1.234
+N 15
+ok keys wall 3.01 cpu 1.113
+N 16
+ok keys wall 3.00 cpu 1.169
+N 22
+ok keys wall 3.20 cpu 1.234
+== /tmp/qaw/base
+N 16
+ok keys wall 3.46 cpu 1.229
+N 12
+ok keys wall 2.62 cpu 1.041
+N 14
+ok keys wall 2.51 cpu 1.016
+N 12
+ok keys wall 2.57 cpu 1.128
+N 13
+ok keys wall 2.60 cpu 1.053
+== /home/claude/work/qa-window
+N 11
+ok keys wall 2.66 cpu 1.033
+N 19
+ok keys wall 3.46 cpu 1.285
+N 26
+ok keys wall 3.72 cpu 1.256
+N 10
+ok keys wall 2.21 cpu 1.093
+N 13
+ok keys wall 2.40 cpu 0.946
+== /tmp/qaw/base
+N 19
+ok keys wall 3.45 cpu 1.090
+N 12
+ok keys wall 2.47 cpu 1.102
+N 12
+ok keys wall 2.61 cpu 1.072
+N 14
+ok keys wall 2.75 cpu 1.117
+N 16
+ok keys wall 2.73 cpu 1.132
+END

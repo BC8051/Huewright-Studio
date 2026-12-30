@@ -1,0 +1,41 @@
+seed 29, 79 steps: AssertionError: ('DSCF0002.JPG', 7, 'shown', {0: (0.0, CatalogMark(rating=0, tag='', flag=0))}, {0: (2.085, CatalogMark(rating=0, tag='', flag=0)), 1: (0.91, CatalogMark(rating=3, tag='t7-10', flag=1))})
+    rule 20231114_r_006.ORI -2.899
+    edited P0-編輯.tif 0 2.568
+    thrown away DSCF0000.JPG 7
+    opened A9
+    edited DSCF0003.ORI 0 3.001
+    edited DSCF0001-編輯.tif 0 3.724
+    album DSCF0003.ORF 0
+    snapshot DSCF0000.RAF 0 s46 0.319
+    edited DSCF0003.ORF 0 0.481
+    opened B4
+    album 20231114_r_002.ORF 0
+    edited 20231114_r_002.ORF 0 -0.312
+    edited 20231114_r_005.ORF 0 -3.349
+    snapshot P0-編輯.tif 0 s52 0.524
+    copy P2.RAF 1 3.847
+    renamed 20231114_r_006.ORI N013.ORI
+    thrown away P0-編輯.tif 19
+    thrown away DSCF0002.RAF 5
+    renamed P1.RAF N016.RAF
+    opened B4
+    edited 20231114_r_003.ORI 0 -1.434
+    rule 20231114_r_003.ORI 3.439
+    album 20231114_r_005.ORF 0
+    rated P2.RAF 0 t11-62
+    album P0.RAF 0
+    copy 20231114_r_005.ORF 1 -0.218
+    opened A9
+    edited DSCF0001-編輯.tif 0 2.345
+    rule DSCF0001-編輯.tif -1.925
+    copy DSCF0000.RAF 1 -2.038
+    edited DSCF0001.ORI 0 0.621
+    edited DSCF0001.ORI 0 1.621
+    snapshot DSCF0003.JPG 0 s71 -2.428
+    moved N013.ORI A9 N013.ORI
+    card B4
+    put back DSCF0002.JPG 7
+    opened A9
+    snapshot DSCF0003.ORF 0 s76 2.6
+    snapshot DSCF0003.JPG 0 s77 -2.402
+    opened B4

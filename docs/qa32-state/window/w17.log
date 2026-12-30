@@ -1,0 +1,98 @@
+seed 17 step 0 canvas: 0 s, 290 MB
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+seed 17 step 50 slider: 17 s, 774 MB
+seed 17 step 100 menu: 31 s, 791 MB
+interface thread held for 0.8 s (before: idle | 来源照片已加载; after: idle | 来源照片已加载)
+seed 17 step 150 canvas: 77 s, 1739 MB
+seed 17 step 200 choose: 90 s, 1784 MB
+seed 17 step 250 page: 106 s, 1802 MB
+steps {'canvas': 19, 'undo': 12, 'single': 12, 'combo': 14, 'button': 48, 'menu': 20, 'typed': 13, 'slider': 39, 'key': 41, 'sky': 4, 'page': 6, 'choose': 20, 'reference': 2, 'paste': 8, 'burst': 8, 'folder': 6, 'export': 6, 'context': 13, 'language': 1, 'rows': 4, 'photoshop': 3, 'resize': 1}
+  asked 1 x 'AlbumName: 建立相簿'
+  asked 1 x 'BatchActivity: 批次匯出'
+  asked 50 x 'BatchActivity: 批量导出'
+  asked 2 x 'BatchActivity: 批量追色'
+  asked 3 x 'BatchActivity: 按每张的脸微调'
+  asked 1 x 'ChooseAlbum: 加入相簿'
+  asked 1 x 'CopySettingsDialog: 复制设置'
+  asked 1 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'FactsPanel: '
+  asked 1 x 'PairWindow: 修图前后对照'
+  asked 1 x 'PreferencesDialog: 偏好设置'
+  asked 1 x 'QColorDialog: 底色'
+  asked 1 x 'QDialog: 快速上手'
+  asked 1 x 'QMessageBox: 人像 V2（研究）模型授权 | 人像 V2 是研究功能，使用下列研究模型。这些模型不属于 Huewright，各有自己的授权条款；其中部分只允许个人、非'
+  asked 1 x 'QMessageBox: 人像 V2（研究）模型授權 | 人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 Huewright，各有自己的授權條款；其中部分只允許個人、非'
+  asked 1 x 'QMessageBox: 批次匯出已停止 | 4 / 14 張已完成，共匯出 4 個檔案\n另有 10 張尚未處理。'
+  asked 1 x 'QMessageBox: 批量导出已停止 | 1 / 2 张已完成，共导出 1 个文件\n另有 1 张尚未处理。'
+  asked 1 x 'QMessageBox: 批量导出已停止 | 2 / 4 张已完成，共导出 2 个文件\n另有 2 张尚未处理。'
+  asked 1 x 'QMessageBox: 批量追色完成 | 1 / 1 张已完成'
+  asked 1 x 'QMessageBox: 批量追色已停止 | 0 / 2 张已完成\n另有 2 张尚未处理。'
+  asked 2 x 'QMessageBox: 按每张的脸微调 | 另有 5 张尚未分析，设置照原样贴上'
+  asked 1 x 'QMessageBox: 無法開啟這張照片 | 「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）'
+  asked 3 x 'SimpleExportDialog: 导出'
+  asked 2 x 'ToolSearch: 修图工具搜索'
+  asked 1 x 'ToolSearch: 修圖工具搜尋'
+  asked 2 x 'VersionEditor: 版本设置'
+  asked 6 x 'menu'
+WORDS zh-Hans '無日期' <- VersionEditor 版本设置 | QLineEdit.text | seed 17 step 110 export
+WORDS zh-Hans '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）' <- MainWindow 拾色 RAW · Huewright | QListView Filmstrip(0) | seed 17 step 149 sky
+WORDS zh-Hans '匯出' <- MainWindow 拾色 RAW · Huewright | SimpleExportDialog.windowTitle | seed 17 step 179 key
+WORDS zh-Hans '輸出長邊上限' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '輸出銳化' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '關閉' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 17 step 179 key
+WORDS zh-Hans '螢幕' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 17 step 179 key
+WORDS zh-Hans '霧面相紙' <- MainWindow 拾色 RAW · Huewright | QComboBox[2] | seed 17 step 179 key
+WORDS zh-Hans '亮面相紙' <- MainWindow 拾色 RAW · Huewright | QComboBox[3] | seed 17 step 179 key
+WORDS zh-Hans '銳化強度' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '色彩空間' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '顏色和 sRGB 的檔案相同，不會更多或更鮮豔。只有印刷廠或流程指定這個色彩空間時才需要。' <- MainWindow 拾色 RAW · Huewright | QLabel Meta.text | seed 17 step 179 key
+WORDS zh-Hans '漸層平滑（JPG 品質 95 以上）' <- MainWindow 拾色 RAW · Huewright | QCheckBox.text | seed 17 step 179 key
+WORDS zh-Hans '尺寸、銳化與浮水印適用 JPEG、PNG、TIFF、WebP 與 PSD。' <- MainWindow 拾色 RAW · Huewright | QLabel Muted.text | seed 17 step 179 key
+WORDS zh-Hans '輸出編碼' <- MainWindow 拾色 RAW · Huewright | QGroupBox.title | seed 17 step 179 key
+WORDS zh-Hans 'JPEG 品質' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '99 與 100 是最高的兩級：檔案大小與畫質和 Lightroom 的 100 相當。' <- MainWindow 拾色 RAW · Huewright | QSpinBox.toolTip | seed 17 step 179 key
+WORDS zh-Hans 'JPEG 色度取樣' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans 'WebP 壓縮' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '無損' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 17 step 179 key
+WORDS zh-Hans '有損' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 17 step 179 key
+WORDS zh-Hans 'WebP 品質' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans 'TIFF 壓縮' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans 'Deflate · 無損' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 17 step 179 key
+WORDS zh-Hans '不壓縮' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 17 step 179 key
+WORDS zh-Hans 'PNG 壓縮等級' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '保留拍攝與著作資料' <- MainWindow 拾色 RAW · Huewright | QCheckBox.text | seed 17 step 179 key
+WORDS zh-Hans '匯出浮水印' <- MainWindow 拾色 RAW · Huewright | QGroupBox.title | seed 17 step 179 key
+WORDS zh-Hans '類型' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '圖檔' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 17 step 179 key
+WORDS zh-Hans '文字顏色…' <- MainWindow 拾色 RAW · Huewright | QPushButton.text | seed 17 step 179 key
+WORDS zh-Hans '選擇圖檔…' <- MainWindow 拾色 RAW · Huewright | QPushButton.text | seed 17 step 179 key
+WORDS zh-Hans '寬度（短邊比例）' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '邊距（短邊比例）' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '勾選幾個，按一次就全部匯出。都不勾，就照右邊的設定匯出一個檔案。' <- MainWindow 拾色 RAW · Huewright | QLabel Muted.text | seed 17 step 179 key
+WORDS zh-Hans '複製' <- MainWindow 拾色 RAW · Huewright | QAction.text | seed 17 step 179 key
+WORDS zh-Hans '刪除' <- MainWindow 拾色 RAW · Huewright | QAction.text | seed 17 step 179 key
+WORDS zh-Hans '加回三個範例' <- MainWindow 拾色 RAW · Huewright | QAction.text | seed 17 step 179 key
+WORDS zh-Hans '處理清單中的 4 張照片。' <- MainWindow 拾色 RAW · Huewright | QLabel Muted.text | seed 17 step 179 key
+WORDS zh-Hans '檔案類型' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '長邊 4096 px' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 17 step 179 key
+WORDS zh-Hans '長邊 2560 px' <- MainWindow 拾色 RAW · Huewright | QComboBox[2] | seed 17 step 179 key
+WORDS zh-Hans '長邊 2048 px' <- MainWindow 拾色 RAW · Huewright | QComboBox[3] | seed 17 step 179 key
+WORDS zh-Hans '自訂…' <- MainWindow 拾色 RAW · Huewright | QComboBox[4] | seed 17 step 179 key
+WORDS zh-Hans '品質' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '加上浮水印' <- MainWindow 拾色 RAW · Huewright | QCheckBox.text | seed 17 step 179 key
+WORDS zh-Hans '設定…' <- MainWindow 拾色 RAW · Huewright | QPushButton Quiet.text | seed 17 step 179 key
+WORDS zh-Hans '中繼資料' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '檔名' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '原檔名' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 17 step 179 key
+WORDS zh-Hans '原檔名＋後綴' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 17 step 179 key
+WORDS zh-Hans '輸出銳利化' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 17 step 179 key
+WORDS zh-Hans '不銳利化' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 17 step 179 key
+WORDS zh-Hans '標準' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 17 step 179 key
+WORDS zh-Hans '放進檔名，例如 初音' <- MainWindow 拾色 RAW · Huewright | QLineEdit.placeholderText | seed 17 step 179 key
+WORDS zh-Hans '資料夾' <- MainWindow 拾色 RAW · Huewright | QLabel Section.text | seed 17 step 179 key
+WORDS zh-Hans '選擇…' <- MainWindow 拾色 RAW · Huewright | QPushButton.text | seed 17 step 179 key
+WORDS zh-Hans '匯出前，幫還沒追色的照片追色' <- MainWindow 拾色 RAW · Huewright | QCheckBox.text | seed 17 step 179 key
+WORDS zh-Hans '經典匯出介面（多種格式、DNG、.cube）…' <- MainWindow 拾色 RAW · Huewright | QPushButton Quiet.text | seed 17 step 179 key
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 17: 300 steps, 134 s, 0 faults, 22 pictures made again, 29 records read again, memory [290, 774, 791, 1739, 1784, 1802]
+rc 0

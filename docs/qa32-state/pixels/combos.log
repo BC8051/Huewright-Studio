@@ -1,0 +1,4 @@
+0 pair1900.jpg retouch template effects masks glow film crop geometry | {'preview': (45.96, 0.5061), 'developed': (0.0, 0.0)} | one picture 143 s
+1 person1800.jpg eye make-up face form one person template masks | {'preview': (45.04, 0.0584), 'developed': (0.0, 0.0)} | one picture 204 s
+combos.sh: line 3: 32171 Killed                  python /tmp/pix/tree1/benchmarks/integration32/one_picture.py 60 1 o2.json $P/pair1900.jpg $P/person1800.jpg $R/X-E5-lossy.RAF $P/pair1900.jpg $R/Z50II-lossless.NEF $P/person1800.jpg $R/R6III-CRAW.CR3 $P/xt5_2400.jpg $R/S1II.RW2 $P/pair1900.jpg $R/OM-3.ORF $X/70D-full.CR2
+ALLDONE

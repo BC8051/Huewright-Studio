@@ -1,0 +1,22 @@
+....This plugin does not support propagateSizeHints()
+........This plugin does not support propagateSizeHints()
+...............This plugin does not support propagateSizeHints()
+...This plugin does not support propagateSizeHints()
+.......This plugin does not support propagateSizeHints()
+..WARNING:tone_relay.ui_watch:interface thread held for 2.7 s (before: _start_thumbnails.read | 資料夾共 8 張照片; after: idle | 資料夾共 8 張照片)
+WARNING:tone_relay.ui_watch:interface thread held for 2.1 s (before: Eyes._start.run, _start_live_preview.work | Position of the eye kept. Find Again drops it.; after: idle | The position you set was dropped)
+....This plugin does not support propagateSizeHints()
+..This plugin does not support propagateSizeHints()
+..F.............................
+======================================================================
+FAIL: test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same (test_eye_view31.Single.test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/claude/work/qa-window/tests/test_eye_view31.py", line 1338, in test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same
+    self.assertFalse(w.eyes.developed_button.isEnabled())
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 77 tests in 130.204s
+
+FAILED (failures=1)

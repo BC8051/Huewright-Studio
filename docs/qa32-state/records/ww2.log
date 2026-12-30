@@ -1,0 +1,186 @@
+0 right
+1 right
+2 right
+3 right
+seed 4 (along):
+Traceback (most recent call last):
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 76, in runTest
+    self.check(w)
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 225, in check
+    self.assertEqual((tidy(shown), tidy(stored), kept, inside.get(file, set())),
+AssertionError: Tuples differ: ({0: [60 chars]alogMark(rating=5, tag='', flag=0))}, {}, set()) != ({0: [60 chars]alogMark(rating=5, tag='', flag=0))}, {(0, 's18'): 2.9}, set())
+
+First differing element 2:
+{}
+{(0, 's18'): 2.9}
+
+  ({0: (2.9, CatalogMark(rating=5, tag='', flag=0))},
+   {0: (2.9, CatalogMark(rating=5, tag='', flag=0))},
+-  {},
++  {(0, 's18'): 2.9},
+   set()) : DSCF0000.tif, photo 4
+
+opened other
+    edited P1.tif 0.64
+    copy P0.tif 1
+    edited P0.tif 2.23
+    card other
+    opened photos
+    edited DSCF0009.jpg -0.42
+    edited DSCF0003.tif 2.9
+    folder moved photos F1
+    renamed F1/DSCF0000.tif>F1/DSCF0001.tif F1/DSCF0001.tif>F1/DSCF0002.tif F1/DSCF0002.tif>F1/DSCF0003.tif F1/DSCF0003.tif>F1/DSCF0004.tif F1/DSCF0004.tif>F1/DSCF0000.tif
+    renamed other/P0.tif>other/N003.tif
+    opened other
+    copy N003.tif 2
+    edited P1.tif -0.01
+    Photoshop 20231114_003.tif 20231114_003-編輯.tif
+    opened F1
+    rated DSCF0004.tif 5
+    edited DSCF0001.tif 0.13
+    snapshot DSCF0004.tif s18
+    renamed F1/DSCF0007.jpg>F1/DSCF0008.jpg F1/DSCF0008.jpg>F1/DSCF0009.jpg F1/DSCF0009.jpg>F1/DSCF0007.jpg
+    renamed F1/DSCF0007.jpg>F1/N005.jpg
+    renamed F1/DSCF0000.tif>F1/DSCF0001.tif F1/DSCF0001.tif>F1/DSCF0002.tif F1/DSCF0002.tif>F1/DSCF0003.tif F1/DSCF0003.tif>F1/DSCF0004.tif F1/DSCF0004.tif>F1/DSCF0000.tif
+    opened other
+    Photoshop 20231114_003-編輯.tif 20231114_003-編輯_02.tif
+    asked: changed by another program
+    opened F1
+4 wrong
+5 right
+6 right
+seed 7 (along):
+Traceback (most recent call last):
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 76, in runTest
+    self.check(w)
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 225, in check
+    self.assertEqual((tidy(shown), tidy(stored), kept, inside.get(file, set())),
+AssertionError: Tuples differ: ({0: [40 chars]g=0)), 1: (0.0, CatalogMark(rating=0, tag='', [117 chars]et()) != ({0: [40 chars]g=0))}, {0: (-1.2, CatalogMark(rating=0, tag='[19 chars]et())
+
+First differing element 0:
+{0: ([31 chars]='', flag=0)), 1: (0.0, CatalogMark(rating=0, tag='', flag=0))}
+{0: ([31 chars]='', flag=0))}
+
+- ({0: (-1.2, CatalogMark(rating=0, tag='', flag=0)),
++ ({0: (-1.2, CatalogMark(rating=0, tag='', flag=0))},
+?                                                   +
+
+-   1: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+-  {0: (-1.2, CatalogMark(rating=0, tag='', flag=0)),
++  {0: (-1.2, CatalogMark(rating=0, tag='', flag=0))},
+?                                                   +
+
+-   1: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+   {},
+   set()) : DSCF0009.jpg, photo 7
+
+opened photos
+    album DSCF0007.jpg
+    edited DSCF0008.jpg -1.2
+    snapshot DSCF0002.tif s3
+    opened other
+    snapshot P0.tif s5
+    rated P1.tif 4
+    album P0.tif
+    folder moved photos F1
+    renamed other/P0.tif>other/P1.tif other/P1.tif>other/P0.tif
+    renamed F1/DSCF0000.tif>F1/DSCF0001.tif F1/DSCF0001.tif>F1/DSCF0002.tif F1/DSCF0002.tif>F1/DSCF0003.tif F1/DSCF0003.tif>F1/DSCF0004.tif F1/DSCF0004.tif>F1/DSCF0000.tif
+    opened F1
+    edited DSCF0004.tif -2.79
+    edited DSCF0000.tif -0.2
+    snapshot DSCF0004.tif s14
+    copy DSCF0009.jpg 1
+    opened other
+    album P0.tif
+    renamed F1/DSCF0007.jpg>other/M005.jpg
+    renamed F1/DSCF0008.jpg>F1/DSCF0009.jpg F1/DSCF0009.jpg>F1/DSCF0008.jpg
+    asked: changed by another program
+    opened F1
+7 wrong
+8 right
+interface thread held for 1.2 s (before: idle | 已建立快照「s13」; after: MovedPhotos._look_for_moved.find | 資料夾共 10 張照片)
+9 right
+10 right
+11 right
+12 right
+13 right
+14 right
+15 right
+16 right
+17 right
+18 right
+19 right
+20 right
+21 right
+interface thread held for 1.2 s (before: idle | 資料夾共 2 張照片; after: _load_source.read | 解碼來源照片…)
+22 right
+seed 23 (left):
+Traceback (most recent call last):
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 76, in runTest
+    self.check(w)
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 225, in check
+    self.assertEqual((tidy(shown), tidy(stored), kept, inside.get(file, set())),
+AssertionError: Tuples differ: ({0: (2.64, CatalogMark(rating=0, tag='', flag=0)[159 chars]et()) != ({0: (2.16, CatalogMark(rating=1, tag='', flag=0)[159 chars]et())
+
+First differing element 0:
+{0: (2.64, CatalogMark(rating=0, tag='', flag=0)[46 chars]=0))}
+{0: (2.16, CatalogMark(rating=1, tag='', flag=0)[46 chars]=0))}
+
+- ({0: (2.64, CatalogMark(rating=0, tag='', flag=0)),
+?          -                     ^
+
++ ({0: (2.16, CatalogMark(rating=1, tag='', flag=0)),
+?         +                      ^
+
+    1: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+-  {0: (2.64, CatalogMark(rating=0, tag='', flag=0)),
+?          -                     ^
+
++  {0: (2.16, CatalogMark(rating=1, tag='', flag=0)),
+?         +                      ^
+
+    1: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+   {},
+   set()) : DSCF0007.jpg, photo 7
+
+opened other
+    snapshot P0.tif s1
+    edited P1.tif 0.92
+    snapshot P1.tif s3
+    Photoshop P0.tif P0-編輯.tif
+    opened photos
+    copy DSCF0008.jpg 1
+    rated DSCF0008.jpg 1
+    edited DSCF0004.tif -0.67
+    Photoshop DSCF0004.tif DSCF0004-編輯.tif
+    renamed photos/DSCF0008.jpg>photos/N001.jpg
+    opened other
+    edited P0-編輯.tif 0.93
+    album P0-編輯.tif
+    card other
+    opened photos
+    edited DSCF0002.tif 1.59
+    edited DSCF0007.jpg 2.64
+    edited N001.jpg 2.16
+    snapshot DSCF0007.jpg s19
+    renamed photos/DSCF0007.jpg>photos/DSCF0009.jpg photos/DSCF0009.jpg>photos/N001.jpg photos/N001.jpg>photos/DSCF0007.jpg
+    folder moved photos F3
+    opened other
+    snapshot 20231114_003.tif s23
+    album 20231114_003.tif
+    opened F3
+23 wrong
+     24 Photoshop
+     52 album
+      7 asked: changed by another program
+     30 card
+     62 copy
+      1 copy deleted
+    118 edited
+     45 folder moved
+    185 opened
+   2578 photos looked at
+     56 rated
+     97 renamed
+    117 snapshot
+24 sequences, 3 went wrong: 4 7 23

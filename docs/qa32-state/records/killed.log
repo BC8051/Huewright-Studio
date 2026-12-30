@@ -1,0 +1,12 @@
+    48 killed
+    14   in a transaction (a journal was left)
+     6   while it wrote a file beside a photo
+    24   during the daily copy
+   257 saved
+   252 snapshot
+   250 album
+   224 beside
+    23 copy
+     6 killed at a repair
+     6   before the new one was in its place
+checked at the end: 158 versions, 252 snapshots, 118 places in the album, 40 .xmp; temporary files left beside the photos: 6

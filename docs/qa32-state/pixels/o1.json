@@ -1,0 +1,76 @@
+{
+ "0": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "retouch",
+   "template",
+   "effects",
+   "masks",
+   "glow",
+   "film",
+   "crop",
+   "geometry"
+  ],
+  "faults": [
+   [
+    "side by side, fitted",
+    [
+     65.0,
+     0.0764
+    ]
+   ],
+   [
+    "side by side, 100 %",
+    [
+     66.0,
+     0.0765
+    ]
+   ],
+   [
+    "side by side of the photo that is open, fitted",
+    [
+     65.0,
+     0.0764
+    ]
+   ],
+   [
+    "side by side of the photo that is open, 100 %",
+    [
+     66.0,
+     0.0765
+    ]
+   ]
+  ],
+  "told": {
+   "preview": [
+    45.96,
+    0.5061
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "1": {
+  "photo": "person1800.jpg",
+  "about": [
+   "eye make-up",
+   "face form",
+   "one person",
+   "template",
+   "masks"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    45.04,
+    0.0584
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

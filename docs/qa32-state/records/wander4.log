@@ -1,0 +1,114 @@
+seed 191, 83 steps: AssertionError: ('DSCF0003.JPG', 2, 'shown', {0: (2.656, CatalogMark(rating=0, tag='t2-21', flag=-1)), 1: (1.304, CatalogMark(rating=0, tag='t2-6', flag=0))}, {0: (0.0, CatalogMark(rating=0, tag='t2-21', flag=-1)), 1: (1.304, CatalogMark(rating=0, tag='t2-6', flag=0))})
+    snapshot 20231114_r_006.ORI 0 s43 1.009
+    edited 20231114_r_002.ORF 0 0.909
+    opened A
+    snapshot DSCF0003.ORI 0 s46 -1.807
+    snapshot DSCF0000.RAF 0 s47 -2.776
+    edited DSCF0003.JPG 1 1.304
+    rated DSCF0003.ORF 0 t6-49
+    rated DSCF0000.JPG 0 t7-50
+    ORF/ORI exchanged DSCF0001.ORI
+    renamed 20231114_r_001.RAF N011.RAF
+    moved P2.RAF A P2.RAF
+    thrown away 20231114_r_005.ORF 16
+    opened A
+    rated DSCF0001.ORI 0 t3-56
+    edited DSCF0000.RAF 0 -0.975
+    snapshot DSCF0003.ORI 0 s58 -3.574
+    opened B6
+    edited 20231114_r_006.ORI 0 -2.873
+    rated P1.RAF 0 t10-61
+    rule N011.RAF -3.682
+    edited P1.RAF 0 -2.42
+    Photoshop 20231114_r_002.ORF 20231114_r_002-編輯.tif
+    thrown away N001.RAF 5
+    thrown away 20231114_r_003.ORI 14
+    thrown away DSCF0001.ORF 4
+    opened A
+    edited P2.RAF 1 1.635
+    opened B6
+    snapshot 20231114_r_002.ORF 0 s71 -3.34
+    moved P2.RAF B6 P2.RAF
+    moved P1.RAF A P1.RAF
+    Photoshop 20231114_r_004.RAF 20231114_r_004-編輯.tif
+    folder moved A A21
+    opened B6
+    edited P2.RAF 1 0.75
+    snapshot 20231114_r_004.RAF 0 s78 -2.177
+    snapshot 20231114_r_002.ORF 0 s79 -2.985
+    album N011.RAF 0
+    edited N011.RAF 0 0.362
+    opened A21
+seed 246, 9 steps: AssertionError: ('DSCF0001.ORF', 3, 'shown', {0: (3.129, CatalogMark(rating=0, tag='', flag=0)), 1: (-2.623, CatalogMark(rating=0, tag='t8-4', flag=0))}, {0: (0.0, CatalogMark(rating=0, tag='', flag=0))})
+    opened B
+    rated P1.RAF 0 t10-1
+    snapshot P1.RAF 0 s2 -2.294
+    opened A
+    copy DSCF0003.ORI 1 -2.623
+    edited DSCF0003.ORI 0 3.129
+    moved DSCF0001.ORF B DSCF0001.ORF
+    folder moved A A2
+    opened B
+seed 250, 60 steps: AssertionError: ('DSCF0003.ORF', 6, 'albums', 'is', {(1798651812814686125, 0)}, 'and was', set())
+    snapshot P0.RAF 0 s20 -1.225
+    album P2-編輯.tif 0
+    edited P2-編輯.tif 0 -1.332
+    opened A
+    edited DSCF0001.ORI 0 2.956
+    album DSCF0003.ORF 0
+    rated DSCF0002.RAF 0 t5-26
+    edited DSCF0002.RAF 0 -0.116
+    snapshot DSCF0003.JPG 0 s28 2.896
+    edited DSCF0003.ORF 0 0.563
+    card B
+    folder moved B B8
+    opened A
+    edited DSCF0003.ORF 0 -1.65
+    album DSCF0001.ORI 0
+    album DSCF0001.ORF 0
+    edited DSCF0003.JPG 0 -1.082
+    opened B8
+    copy P0.RAF 1 -1.552
+    rule 20231114_r_002.ORF -1.603
+    rule P1.RAF -0.336
+    copy 20231114_r_001.RAF 1 3.295
+    album P0.RAF 0
+    snapshot P1.RAF 0 s43 3.437
+    exchanged DSCF0001.ORF DSCF0003.ORF
+    opened B8
+    edited DSCF0000.JPG 0 -2.639
+    edited P1.RAF 0 1.128
+    edited P2-編輯.tif 0 -1.464
+    opened A
+    out of album DSCF0001.ORF 0
+    rule DSCF0001.ORI -2.026
+    edited DSCF0003.JPG 0 -1.985
+    rule DSCF0001.ORF -3.616
+    snapshot DSCF0000.RAF 0 s54 -2.146
+    put back DSCF0002.ORI 8
+    Photoshop P1.RAF P1-編輯.tif
+    exchanged DSCF0001.ORF DSCF0003.ORF
+    Photoshop 20231114_r_003.ORI 20231114_r_003-編輯.tif
+    opened A
+     66 ORF/ORI exchanged
+    546 Photoshop
+   1341 album
+    493 card
+   1361 copy
+    113 copy deleted
+   4323 edited
+    531 exchanged
+    527 folder moved
+    522 moved
+   4142 opened
+    156 out of album
+  58400 photos looked at
+    202 put back
+   1439 rated
+   3508 recognised
+    497 renamed
+   1074 rule
+   2893 snapshot
+    405 thrown away
+      0 unsure
+260 sequences, 3 went wrong: 191 246 250

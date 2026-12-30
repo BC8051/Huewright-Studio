@@ -1,0 +1,124 @@
+    bits 65 (57, 60, 60, 60, 60) recovered False
+    bits 74 (60, 60, 59, 60, 60) recovered True
+    bits 101 (56, 60, 60, 60, 60) recovered True
+    bits 120 (59, 60, 58, 61, 60) recovered True
+    bits 121 (58, 60, 60, 60, 60) recovered True
+    bits 149 (56, 60, 60, 60, 60) recovered False
+    bits 185 (59, 60, 60, 60, 60) recovered True
+    bits 202 (60, 60, 59, 60, 60) recovered True
+    bits 213 (60, 60, 59, 60, 60) recovered True
+    bits 254 (59, 60, 60, 60, 61) recovered True
+    bits 288 (60, 60, 60, 58, 60) recovered True
+    bits 297 (54, 60, 60, 60, 60) recovered False
+    bits 301 (59, 60, 60, 60, 60) recovered True
+    bits 317 (60, 60, 60, 58, 60) recovered True
+    bits 320 (58, 60, 60, 59, 60) recovered True
+    bits 326 (59, 60, 60, 60, 60) recovered False
+    bits 328 (60, 60, 60, 59, 60) recovered True
+    bits 337 (58, 60, 60, 60, 60) recovered False
+    bits 348 (50, 60, 60, 60, 60) recovered True
+    bits 352 (50, 60, 60, 60, 60) recovered False
+    bits 384 (60, 60, 59, 58, 60) recovered True
+    bits 417 (60, 60, 60, 59, 60) recovered True
+    bits 425 (56, 60, 60, 60, 60) recovered False
+    bits 433 (60, 60, 58, 59, 60) recovered True
+    bits 445 (60, 60, 60, 58, 60) recovered True
+    bits 465 (60, 60, 60, 59, 60) recovered True
+    bits 474 (60, 60, 60, 59, 59) recovered True
+    bits 478 (43, 60, 60, 60, 60) recovered False
+    bits 496 (60, 60, 59, 60, 59) recovered True
+    bits 497 (58, 60, 60, 57, 61) recovered True
+    bits 502 (54, 60, 60, 60, 60) recovered False
+    bits 516 (57, 60, 60, 60, 60) recovered False
+    bits 529 (60, 60, 59, 60, 60) recovered False
+    bits 561 (59, 60, 59, 60, 60) recovered True
+    bits 580 (59, 60, 60, 60, 60) recovered False
+    bits 600 (48, 60, 60, 59, 60) recovered True
+    bits 602 (48, 60, 60, 60, 60) recovered False
+    bits 605 (54, 60, 60, 60, 60) recovered False
+    bits 618 (60, 60, 60, 61, 60) recovered True
+    bits 624 (59, 60, 60, 60, 60) recovered False
+    bits 670 (53, 60, 60, 60, 60) recovered True
+    bits 677 (59, 60, 60, 60, 60) recovered False
+    bits 689 (54, 60, 60, 60, 60) recovered False
+    bits 700 (47, 60, 60, 60, 60) recovered True
+    bits 753 (51, 60, 60, 60, 60) recovered False
+    bits 796 (59, 60, 60, 58, 60) recovered True
+    bits 814 (60, 60, 60, 59, 60) recovered True
+    bits 821 (33, 60, 59, 60, 60) recovered True
+    bits 828 (58, 60, 60, 60, 60) recovered False
+    bits 830 (53, 60, 60, 59, 60) recovered True
+    bits 852 (60, 60, 58, 60, 60) recovered True
+    bits 921 (51, 60, 60, 60, 60) recovered True
+    bits 925 (60, 60, 60, 60, 63) recovered True
+    bits 929 (50, 60, 60, 60, 60) recovered True
+    bits 941 (60, 60, 60, 60, 59) recovered True
+    bits 944 (60, 60, 59, 60, 60) recovered True
+    bits 976 (59, 60, 60, 60, 59) recovered True
+    bits 1021 (49, 60, 59, 60, 60) recovered True
+    bits 1054 (59, 60, 60, 60, 60) recovered False
+    bits 1084 (60, 60, 60, 61, 60) recovered True
+    bits 1089 (59, 60, 60, 60, 60) recovered False
+    zeros 1092 (0, 60, 60, 60, 60) recovered True
+    bits 1106 (60, 60, 59, 60, 60) recovered True
+    bits 1114 (50, 60, 60, 60, 60) recovered False
+    bits 1121 (57, 60, 60, 60, 60) recovered True
+    bits 1142 (57, 60, 60, 60, 60) recovered False
+    bits 1188 (55, 60, 59, 60, 60) recovered True
+    bits 1206 (60, 60, 60, 59, 60) recovered True
+    bits 1216 (56, 60, 60, 60, 60) recovered False
+    bits 1224 (52, 60, 60, 60, 60) recovered False
+    bits 1232 (60, 60, 60, 60, 58) recovered True
+    bits 1233 (59, 60, 58, 60, 60) recovered True
+    bits 1240 (57, 60, 60, 60, 60) recovered False
+    bits 1244 (60, 60, 60, 61, 60) recovered True
+    bits 1249 (59, 60, 60, 60, 60) recovered False
+    bits 1274 (44, 60, 60, 60, 60) recovered False
+    bits 1297 (60, 60, 59, 60, 61) recovered True
+    bits 1318 (59, 60, 60, 60, 60) recovered True
+    bits 1336 (60, 60, 60, 59, 60) recovered True
+    bits 1366 (35, 60, 60, 58, 60) recovered True
+    bits 1381 (60, 60, 60, 60, 59) recovered True
+    bits 1398 (58, 60, 60, 60, 60) recovered False
+    bits 1420 (55, 60, 60, 60, 60) recovered False
+    bits 1430 (59, 60, 60, 60, 60) recovered False
+    bits 1449 (60, 60, 60, 59, 60) recovered True
+    bits 1452 (50, 60, 60, 60, 60) recovered False
+    bits 1457 (60, 60, 60, 60, 58) recovered True
+    bits 1464 (60, 60, 60, 59, 60) recovered True
+    bits 1465 (60, 60, 58, 60, 60) recovered True
+    bits 1470 (60, 60, 60, 59, 60) recovered True
+    bits 1486 (60, 60, 59, 60, 60) recovered True
+    bits 1489 (54, 60, 60, 60, 60) recovered False
+    bits 1490 (50, 60, 60, 60, 60) recovered False
+    bits 1498 (58, 60, 60, 60, 60) recovered False
+    bits 1536 (60, 60, 60, 59, 60) recovered True
+    bits 1564 (48, 60, 60, 59, 60) recovered True
+    bits 1577 (57, 60, 60, 60, 60) recovered False
+    bits 1597 (59, 60, 60, 59, 60) recovered True
+   224 bits 
+    65 bits, no daily copy 
+    28 bits: damage not met yet 
+   261 bits: sound afterwards 
+   191 cut 
+    64 cut, no daily copy 
+   255 cut: sound afterwards 
+   209 empty 
+    67 empty, no daily copy 
+   276 empty: sound afterwards 
+   206 head 
+    61 head, no daily copy 
+   267 head: sound afterwards 
+  1600 no edits of another photo 
+   174 page 
+    67 page, no daily copy 
+    23 page: damage not met yet 
+   218 page: sound afterwards 
+   127 with a daily copy, bits: everything 
+    97 with a daily copy, bits: not everything 
+   195 with a daily copy, zeros: everything 
+     1 with a daily copy, zeros: not everything 
+   780 with a daily copy: everything is there 
+   196 zeros 
+    76 zeros, no daily copy 
+   272 zeros: sound afterwards 

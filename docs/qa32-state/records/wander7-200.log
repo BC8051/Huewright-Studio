@@ -1,0 +1,41 @@
+seed 261, 59 steps: AssertionError: ('P1.RAF', 10, 'shown', {0: (0.0, CatalogMark(rating=0, tag='', flag=0)), 1: (-3.432, CatalogMark(rating=3, tag='t10-6', flag=0))}, {0: (0.0, CatalogMark(rating=0, tag='', flag=0))})
+    snapshot P2.RAF 0 s19 0.426
+    opened A4
+    snapshot DSCF0002.RAF 0 s21 -0.208
+    album DSCF0000.JPG 0
+    edited DSCF0003.JPG 0 -0.074
+    snapshot DSCF0001.ORF 0 s24 1.967
+    edited DSCF0000.RAF 0 1.061
+    edited DSCF0002.RAF 0 1.055
+    thrown away DSCF0000.JPG 2
+    opened B
+    edited P0.RAF 0 -2.112
+    edited P0.RAF 0 3.534
+    copy P2.RAF 1 2.831
+    snapshot P2.RAF 0 s32 -3.704
+    snapshot P2.RAF 1 s33 1.596
+    opened A4
+    edited DSCF0001.ORF 0 0.921
+    copy DSCF0003.ORI 1 -1.709
+    opened B
+    rated P2.RAF 1 t11-38
+    opened A4
+    copy deleted P1.RAF 1
+    edited DSCF0001.ORI 0 -2.174
+    album DSCF0001.ORI 0
+    moved DSCF0001.ORF B DSCF0001.ORF
+    put back DSCF0002.JPG 2
+    Photoshop DSCF0000.RAF DSCF0000-編輯.tif
+    moved DSCF0002.JPG A4 DSCF0002.JPG
+    opened A4
+    edited DSCF0003.JPG 0 -0.125
+    edited DSCF0003.ORI 1 2.959
+    edited DSCF0000-編輯.tif 0 -2.388
+    opened B
+    album P2.RAF 1
+    snapshot P0.RAF 0 s53 0.541
+    snapshot P2.RAF 1 s54 -0.673
+    snapshot DSCF0001.ORF 0 s55 2.959
+    thrown away DSCF0003.JPG 7
+    moved P1.RAF B P1.RAF
+    opened B

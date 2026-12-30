@@ -1,0 +1,58 @@
+seed 8 step 0 slider: 0 s, 290 MB
+seed 8 step 50 slider: 31 s, 834 MB
+seed 8 step 100 burst: 41 s, 925 MB
+interface thread held for 1.1 s (before: idle | 已在 Photoshop 打开“Z_1-编辑.tif”，存储后会自动加入列表; after: idle | 已在 Photoshop 打开“Z_1-编辑.tif”，存储后会自动加入列表)
+seed 8 step 150 context: 66 s, 1392 MB
+interface thread held for 1.1 s (before: Eyes._aim.look, _start_preview.work | 来源照片已加载; after: Eyes._aim.look, _start_preview.work | 来源照片已加载)
+seed 8 step 200 reference: 82 s, 1542 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+seed 8 step 250 paste: 106 s, 1642 MB
+interface thread held for 0.9 s (before: SettingsBeside._run_sidecars.work, _request_detection.work, _run_batch.work | 处理完目前照片后停止…; after: _request_detection.work | 批量导出完成 · 2 张)
+interface thread held for 0.9 s (before: idle | 已复原“镜头模糊”; after: idle | 已复原“镜头模糊”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+steps {'slider': 38, 'button': 57, 'key': 30, 'choose': 15, 'context': 12, 'rows': 6, 'page': 14, 'menu': 32, 'single': 14, 'undo': 15, 'canvas': 16, 'combo': 11, 'typed': 11, 'export': 4, 'paste': 6, 'burst': 5, 'reference': 3, 'language': 4, 'photoshop': 1, 'folder': 4, 'sky': 1, 'resize': 1}
+  asked 1 x 'AlbumName: 新建相册'
+  asked 3 x 'BatchActivity: 批量导出'
+  asked 2 x 'BatchActivity: 批量追色'
+  asked 14 x 'BatchActivity: 按每张的脸微调'
+  asked 1 x 'ChooseAlbum: 加入相簿'
+  asked 2 x 'CopySettingsDialog: 复制设置'
+  asked 1 x 'DeletedDialog: 已删除的照片'
+  asked 1 x 'DevelopDialog: RAW 显影与底片转正'
+  asked 1 x 'ExportDialog: 批量导出照片'
+  asked 1 x 'PreferencesDialog: 偏好设置'
+  asked 1 x 'QDialog: 快速上手'
+  asked 1 x 'QInputDialog: 建立快照'
+  asked 1 x 'QInputDialog: 设置照片标签'
+  asked 1 x 'QMessageBox: 删除照片 | 删除 1 张照片？'
+  asked 1 x 'QMessageBox: 批量导出已停止 | 2 / 4 张已完成，共导出 2 个文件\n另有 2 张尚未处理。'
+  asked 1 x 'QMessageBox: 批量追色完成 | 1 / 1 张已完成'
+  asked 1 x 'QMessageBox: 按每张的脸微调 | 另有 3 张尚未分析，设置照原样贴上'
+  asked 12 x 'QMessageBox: 無法開啟這張照片 | 「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）'
+  asked 1 x 'QMessageBox: 虛擬副本 | 同一張照片現在有兩個版本，各有自己的編輯、評分、旗標和標籤，可以分別匯出。硬碟上的照片還是一個檔案。'
+  asked 1 x 'ShortcutsDialog: 鍵盤快捷鍵'
+  asked 1 x 'SimpleExportDialog: 匯出'
+  asked 6 x 'SimpleExportDialog: 导出'
+  asked 3 x 'ToolSearch: 修图工具搜索'
+  asked 1 x 'ToolSearch: 修圖工具搜尋'
+  asked 2 x 'VersionEditor: 版本设置'
+  asked 9 x 'menu'
+WORDS zh-Hans '亮部 0 · 陰影 0' <- MainWindow 拾色 RAW · Huewright | QLabel Meta.text | seed 8 step 79 key
+WORDS zh-Hans '旅行\n2026-12-30 18:24\n點一下套用，按右鍵可以重新命名或刪除' <- MainWindow 拾色 RAW · Huewright | QListWidget Steps(0) | seed 8 step 79 key
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 8: 300 steps, 136 s, 0 faults, 24 pictures made again, 28 records read again, memory [290, 834, 925, 1392, 1542, 1642]
+rc 0

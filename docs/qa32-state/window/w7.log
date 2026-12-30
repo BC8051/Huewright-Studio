@@ -1,0 +1,44 @@
+seed 7 step 0 menu: 0 s, 249 MB
+interface thread held for 0.9 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+seed 7 step 50 rows: 51 s, 1450 MB
+seed 7 step 100 export: 61 s, 1392 MB
+seed 7 step 150 slider: 71 s, 1401 MB
+interface thread held for 1.9 s (before: _thumbnail_from_preview.<lambda> | 來源照片已載入; after: idle | 來源照片已載入)
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+interface thread held for 3.7 s (before: idle | 已在 Photoshop 開啟「70D-full-編輯.tif」，儲存後會自動加入清單; after: idle | 已在 Photoshop 開啟「70D-full-編輯.tif」，儲存後會自動加入清單)
+interface thread held for 0.8 s (before: _background_look.draw | 已在 Photoshop 開啟「70D-full-編輯.tif」，儲存後會自動加入清單; after: _background_look.draw | 已存成「70D-full-編輯.psd」)
+Scene model unavailable: 場景模型檔案大小不符
+interface thread held for 1.2 s (before: Groups._next_lids.work, SettingsBeside._run_sidecars.work, _start_preview.work, browse_folder.scan | 讀取資料夾「walk7-5fmi2zky」…; after: Groups._next_lids.work, MovedPhotos._look_for_moved.find, _start_preview.work | 資料夾共 1 張照片)
+interface thread held for 1.4 s (before: Eyes._start.run, Groups._compare.work, Groups._next_lids.work, MovedPhotos._make_prints.<lambda>, _start_preview.work | 資料夾共 1 張照片; after: _start_preview.work | 來源照片已載入)
+seed 7 step 200 button: 222 s, 2433 MB
+interface thread held for 1.1 s (before: idle | 已復原「打光強度」; after: SettingsBeside._run_sidecars.work | 已重做「燈光水平位置」)
+interface thread held for 1.0 s (before: Eyes._start.run, Groups._compare.work | 資料夾共 15 張照片; after: Eyes._start.run | 資料夾共 15 張照片)
+interface thread held for 0.9 s (before: idle | 已復原「打光強度」; after: SettingsBeside._run_sidecars.work | 已重做「換天空」)
+interface thread held for 0.8 s (before: SettingsBeside._run_sidecars.work | 已重做「換天空」; after: SettingsBeside._run_sidecars.work | 已重做「打光強度」)
+interface thread held for 0.9 s (before: SettingsBeside._run_sidecars.work | 已重做「對比」; after: SettingsBeside._run_sidecars.work | 已重做「Lith Print · XMP」)
+seed 7 step 250 button: 257 s, 2518 MB
+interface thread held for 1.0 s (before: idle | 已復原「對比」; after: idle | 已復原「打光強度」)
+interface thread held for 2.5 s (before: EvenFaces._even_find.find | 已複製 1 類設定，按 Ctrl+V 貼到選取的照片; after: EvenFaces._even_find.find | 已复制 1 类设置，按 Ctrl+V 贴到选取的照片)
+interface thread held for 1.6 s (before: idle | 来源照片没有找到脸，设置会照原样贴上，不会微调。; after: idle | 来源照片没有找到脸，设置会照原样贴上，不会微调。)
+/home/claude/work/qa-window/tone_relay/sky.py:198: RuntimeWarning: overflow encountered in divide
+  far = lambda mask: cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, 5) / unit                    # noqa: E731
+interface thread held for 1.0 s (before: idle | 已重做“照片评分”; after: idle | 已重做“照片评分”)
+interface thread held for 1.0 s (before: Eyes._start.run, _start_film_thumbs.work | 文件夹共 4 张照片; after: _start_film_thumbs.work | 文件夹共 4 张照片)
+interface thread held for 2.0 s (before: idle | 文件夹共 4 张照片; after: idle | 文件夹共 4 张照片)
+interface thread held for 1.2 s (before: idle | 已重做“照片评分”; after: idle | 已重做“照片评分”)
+steps {'menu': 19, 'slider': 42, 'button': 53, 'rows': 8, 'choose': 31, 'canvas': 21, 'undo': 13, 'paste': 7, 'key': 39, 'burst': 11, 'language': 2, 'typed': 6, 'context': 8, 'combo': 14, 'single': 5, 'page': 10, 'export': 1, 'folder': 3, 'resize': 2, 'photoshop': 2, 'sky': 2, 'reference': 1}
+  asked 3 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'FactsPanel: '
+  asked 1 x 'ModelDialog: 模型庫'
+  asked 2 x 'QDialog: 快速上手'
+  asked 1 x 'QInputDialog: 設定照片標籤'
+  asked 1 x 'QMessageBox: 人像 V2（研究）模型授權 | 人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 Huewright，各有自己的授權條款；其中部分只允許個人、非'
+  asked 1 x 'QMessageBox: 已存成「70D-full-編輯.psd」 | PSD 檔 Huewright 讀不了。請在 Photoshop 用「另存新檔」選 TIFF（可以保留圖層），存在同一個'
+  asked 1 x 'ShortcutsDialog: 鍵盤快捷鍵'
+  asked 4 x 'SimpleExportDialog: 匯出'
+  asked 3 x 'ToolSearch: 修圖工具搜尋'
+  asked 1 x 'VersionEditor: 版本設定'
+  asked 5 x 'menu'
+  alert ('已存成「70D-full-編輯.psd」', 'PSD 檔 Huewright 讀不了。請在 Photoshop 用「另存新檔」選 TIFF（可以保留圖層），存在同一個資料夾。')
+seed 7: 300 steps, 307 s, 0 faults, 21 pictures made again, 24 records read again, memory [249, 1450, 1392, 1401, 2433, 2518]
+rc 0

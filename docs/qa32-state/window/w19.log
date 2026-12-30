@@ -1,0 +1,28 @@
+seed 19 step 0 combo: 0 s, 289 MB
+seed 19 step 50 page: 8 s, 484 MB
+seed 19 step 100 key: 19 s, 492 MB
+seed 19 step 150 menu: 32 s, 644 MB
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+seed 19 step 200 button: 48 s, 863 MB
+seed 19 step 250 key: 60 s, 892 MB
+steps {'combo': 14, 'menu': 20, 'undo': 15, 'folder': 5, 'button': 43, 'key': 42, 'context': 10, 'canvas': 22, 'choose': 17, 'export': 4, 'slider': 43, 'paste': 12, 'language': 2, 'typed': 10, 'page': 14, 'single': 15, 'rows': 5, 'reference': 3, 'photoshop': 1, 'burst': 1, 'sky': 2}
+  asked 1 x 'BatchActivity: 批量追色'
+  asked 1 x 'ChooseAlbum: 加入相册'
+  asked 3 x 'CopySettingsDialog: 复制设置'
+  asked 3 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'DeletedDialog: 已刪除的照片'
+  asked 2 x 'FactsPanel: '
+  asked 1 x 'PairWindow: 修图前后对照'
+  asked 1 x 'QDialog: 快速上手'
+  asked 2 x 'QInputDialog: 设置照片标签'
+  asked 1 x 'QMessageBox: 删除版本 | 要删除版本“原尺寸 TIFF”吗？已导出的文件不受影响。'
+  asked 1 x 'QMessageBox: 批量追色已停止 | 0 / 1 张已完成\n另有 1 张尚未处理。'
+  asked 1 x 'QMessageBox: 无法打开这张照片 | “G_broken.jpg”无法读取：文件不完整、已损坏，或是不支持的格式。（Truncated File Read）'
+  asked 1 x 'QMessageBox: 虚拟副本 | 同一张照片现在有两个版本，各有自己的编辑、评分、旗标和标签，可以分别导出。硬盘上的照片还是一个文件。'
+  asked 1 x 'ShortcutsDialog: 键盘快捷键'
+  asked 4 x 'SimpleExportDialog: 导出'
+  asked 1 x 'ToolSearch: 修圖工具搜尋'
+  asked 8 x 'menu'
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 19: 300 steps, 86 s, 0 faults, 22 pictures made again, 28 records read again, memory [289, 484, 492, 644, 863, 892]
+rc 0

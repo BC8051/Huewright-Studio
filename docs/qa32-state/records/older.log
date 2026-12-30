@@ -1,0 +1,233 @@
+== write
+{
+ "albums": [
+  [
+   "Best",
+   [
+    "R6III-CRAW.CR3",
+    "R6III-CRAW.CR3 <copy 1>",
+    "plain.jpg"
+   ]
+  ]
+ ],
+ "rules": [
+  "ISO"
+ ],
+ "photos": {
+  "OM-3.ORF": {
+   "exposure": 0.3,
+   "lens": [
+    "embedded",
+    false
+   ],
+   "features": {},
+   "snapshots": [
+    "first"
+   ]
+  },
+  "OM-3.ORF · 副本 1": {
+   "exposure": -0.4,
+   "lens": [
+    "embedded",
+    false
+   ],
+   "features": {},
+   "snapshots": [
+    "of the copy"
+   ]
+  },
+  "R6III-CRAW.CR3": {
+   "exposure": 0.3,
+   "lens": [
+    "embedded",
+    false
+   ],
+   "features": {},
+   "snapshots": [
+    "first"
+   ]
+  },
+  "R6III-CRAW.CR3 · 副本 1": {
+   "exposure": -0.4,
+   "lens": [
+    "embedded",
+    false
+   ],
+   "features": {},
+   "snapshots": [
+    "of the copy"
+   ]
+  },
+  "X-T5.RAF": {
+   "exposure": 0.0,
+   "lens": [
+    "embedded",
+    false
+   ],
+   "features": {},
+   "snapshots": []
+  },
+  "Z50II-lossless.NEF": {
+   "exposure": 0.0,
+   "lens": [
+    "embedded",
+    false
+   ],
+   "features": {},
+   "snapshots": []
+  },
+  "person.jpg": {
+   "exposure": 0.1,
+   "lens": [
+    "embedded",
+    false
+   ],
+   "features": {
+    "portrait": 2,
+    "face_form": 1,
+    "eye_look": 1,
+    "people": 1
+   },
+   "snapshots": []
+  },
+  "plain.jpg": {
+   "exposure": 0.0,
+   "lens": [
+    "embedded",
+    false
+   ],
+   "features": {},
+   "snapshots": []
+  },
+  "sky.jpg": {
+   "exposure": 0.0,
+   "lens": [
+    "embedded",
+    false
+   ],
+   "features": {
+    "sky": 1,
+    "scene_effects": 1
+   },
+   "snapshots": []
+  }
+ }
+}
+27 rows and files; xmp: OM-3.xmp R6III-CRAW.xmp person.jpg.xmp sky.jpg.xmp
+== v310 open
+v310 with the catalog | catalog ok | of 27 rows and files not as before: nothing
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   person.jpg {'shown': True, 'edited': True, 'exposure': 0.1, 'lens': 'embedded', 'match': False}
+   plain.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   sky.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   Z50II-lossless.NEF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 4 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== again after v310
+albums True | rules True | photos that differ: none
+catalog ok
+== v310 edits person.jpg
+v310 with the catalog | catalog ok | of 27 rows and files not as before: ['edits person.jpg', 'file person.jpg.xmp']
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   person.jpg {'shown': True, 'edited': True, 'exposure': 0.1, 'lens': 'embedded', 'match': False}
+   plain.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   sky.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   Z50II-lossless.NEF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 4 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== again
+albums True | rules True | photos that differ: [('person.jpg', {'exposure': 0.1, 'lens': ['embedded', False], 'features': {'portrait': 2, 'face_form': 1, 'eye_look': 1, 'people': 1}, 'snapshots': []}, {'exposure': 0.7, 'lens': ['embedded', False], 'features': {'portrait': 2}, 'snapshots': []})]
+catalog ok
+== v310 edits R6III-CRAW.CR3
+v310 with the catalog | catalog ok | of 27 rows and files not as before: ['edits R6III-CRAW.CR3', 'file R6III-CRAW.xmp']
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   person.jpg {'shown': True, 'edited': True, 'exposure': 0.1, 'lens': 'embedded', 'match': False}
+   plain.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   sky.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   Z50II-lossless.NEF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 4 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== again
+albums True | rules True | photos that differ: [('R6III-CRAW.CR3', {'exposure': 0.3, 'lens': ['embedded', False], 'features': {}, 'snapshots': ['first']}, {'exposure': 0.7, 'lens': ['off', True], 'features': {}, 'snapshots': ['first']})]
+catalog ok
+== v310 edits sky.jpg
+v310 with the catalog | catalog ok | of 27 rows and files not as before: ['edits sky.jpg', 'file sky.jpg.xmp']
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   person.jpg {'shown': True, 'edited': True, 'exposure': 0.1, 'lens': 'embedded', 'match': False}
+   plain.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   sky.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   Z50II-lossless.NEF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 4 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== again
+albums True | rules True | photos that differ: [('sky.jpg', {'exposure': 0.0, 'lens': ['embedded', False], 'features': {'sky': 1, 'scene_effects': 1}, 'snapshots': []}, {'exposure': 0.7, 'lens': ['embedded', False], 'features': {}, 'snapshots': []})]
+catalog ok
+== v301 open
+interface thread held for 0.8 s (before: _load_source.read | 解碼來源照片…; after: _load_source.read | 解碼來源照片…)
+v301 with the catalog | catalog ok | of 27 rows and files not as before: nothing
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   person.jpg {'shown': True, 'edited': True, 'exposure': 0.1, 'lens': 'embedded', 'match': False}
+   plain.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   sky.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   Z50II-lossless.NEF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 2 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== again after v301
+albums True | rules True | photos that differ: none
+catalog ok
+== v301 edits person.jpg
+interface thread held for 0.8 s (before: _load_source.read, _show_quick_look.read | 解碼來源照片…; after: _load_source.read, _show_quick_look.read | 解碼來源照片…)
+v301 with the catalog | catalog ok | of 27 rows and files not as before: ['edits person.jpg']
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   person.jpg {'shown': True, 'edited': True, 'exposure': 0.1, 'lens': 'embedded', 'match': False}
+   plain.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   sky.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   Z50II-lossless.NEF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 2 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== again
+albums True | rules True | photos that differ: [('person.jpg', {'exposure': 0.1, 'lens': ['embedded', False], 'features': {'portrait': 2, 'face_form': 1, 'eye_look': 1, 'people': 1}, 'snapshots': []}, {'exposure': 0.7, 'lens': ['embedded', False], 'features': {}, 'snapshots': []})]
+catalog ok
+== v301 edits R6III-CRAW.CR3
+v301 with the catalog | catalog ok | of 27 rows and files not as before: ['edits R6III-CRAW.CR3']
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   person.jpg {'shown': True, 'edited': True, 'exposure': 0.1, 'lens': 'embedded', 'match': False}
+   plain.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   sky.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   Z50II-lossless.NEF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 2 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== again
+albums True | rules True | photos that differ: [('R6III-CRAW.CR3', {'exposure': 0.3, 'lens': ['embedded', False], 'features': {}, 'snapshots': ['first']}, {'exposure': 0.7, 'lens': ['off', True], 'features': {}, 'snapshots': ['first']})]
+catalog ok
+== v301 edits sky.jpg
+v301 with the catalog | catalog ok | of 27 rows and files not as before: ['edits sky.jpg']
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   person.jpg {'shown': True, 'edited': True, 'exposure': 0.1, 'lens': 'embedded', 'match': False}
+   plain.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   sky.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   Z50II-lossless.NEF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 2 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+== again
+albums True | rules True | photos that differ: [('sky.jpg', {'exposure': 0.0, 'lens': ['embedded', False], 'features': {'sky': 1, 'scene_effects': 1}, 'snapshots': []}, {'exposure': 0.7, 'lens': ['embedded', False], 'features': {}, 'snapshots': []})]
+catalog ok
+== v310 empty
+v310 with an empty catalog | catalog ok | of 11 rows and files not as before: nothing
+   OM-3.ORF {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   person.jpg {'shown': True, 'edited': True, 'exposure': 0.1, 'lens': 'embedded', 'match': False}
+   plain.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   R6III-CRAW.CR3 {'shown': True, 'edited': True, 'exposure': 0.3, 'lens': 'embedded', 'match': False}
+   sky.jpg {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   X-T5.RAF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   Z50II-lossless.NEF {'shown': True, 'edited': False, 'exposure': 0.0, 'lens': 'embedded', 'match': False}
+   said: 照片先前的編輯: 有 1 張照片的編輯來自較新版本的 Huewright，部分新設定在這個版本無法顯示；請更新後再編輯，以免覆蓋。
+FINISHED

@@ -1,0 +1,36 @@
+2026-12-30T19:14:01.3920510Z [36;1m    print(f'::error title=hung::{message}')[0m
+2026-12-30T19:14:01.3921340Z [36;1m    shown += 1[0m
+2026-12-30T19:14:01.3921810Z [36;1mif not shown:[0m
+2026-12-30T19:14:01.3922800Z [36;1m    # The run ended without a unittest report (a crash or a kill): say where it was.[0m
+2026-12-30T19:14:01.3925350Z [36;1m    last = [l for l in (text + more).splitlines() if l.strip()][-14:][0m
+2026-12-30T19:14:01.3926580Z [36;1m    message = ' | '.join(last).replace('%', '%25').replace('\r', '')[0m
+2026-12-30T19:14:01.3928350Z [36;1m    print(f'::error title=unit test::no FAIL/ERROR block; last lines of the logs: {message[-900:]}')[0m
+2026-12-30T19:14:01.3936460Z shell: /Users/runner/hostedtoolcache/Python/3.12.10/x64/bin/python {0}
+2026-12-30T19:14:01.3937540Z env:
+2026-12-30T19:14:01.3938620Z   QT_QPA_PLATFORM: offscreen
+2026-12-30T19:14:01.3939360Z   PYTHONPATH: .
+2026-12-30T19:14:01.3939870Z   OMP_NUM_THREADS: 4
+2026-12-30T19:14:01.3940430Z   OPENBLAS_NUM_THREADS: 2
+2026-12-30T19:14:01.3946940Z   PYTHONUTF8: 1
+2026-12-30T19:14:01.3948530Z   pythonLocation: /Users/runner/hostedtoolcache/Python/3.12.10/x64
+2026-12-30T19:14:01.3949990Z   PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.12.10/x64/lib/pkgconfig
+2026-12-30T19:14:01.3951420Z   Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.12.10/x64
+2026-12-30T19:14:01.3952710Z   Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.12.10/x64
+2026-12-30T19:14:01.3953850Z   Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.12.10/x64
+2026-12-30T19:14:01.3960240Z ##[endgroup]
+2026-12-30T19:14:01.5128120Z ##[error]FAIL: test_not_while_it_is_written (test_photoshop32.Watching.test_not_while_it_is_written) |     self.until(1) |   File "/Users/runner/work/Huewright-Studio/Huewright-Studio/tests/test_photoshop32.py", line 243, in until |     self.assertEqual(len(self.told), count, self.told) | AssertionError: 2 != 1 : [('saved', PosixPath('/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp1ix2yvkc/A-編輯.tif'), PosixPath('/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp1ix2yvkc/A.RAF')), ('saved', PosixPath('/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp1ix2yvkc/A-編輯.tif'), PosixPath('/private/var/folders/kl/lhh6k5f533nfshpqxfwsbm7r0000gn/T/tmp1ix2yvkc/A.RAF'))]
+2026-12-30T19:14:01.5136550Z ##[notice]{'modules': 7, 'tests': 125, 'status': 'PASS', 'elapsed_s': 597.255}
+2026-12-30T19:14:01.5139220Z ##[notice]{'modules': 7, 'tests': 110, 'status': 'PASS', 'elapsed_s': 270.442}
+2026-12-30T19:14:01.5142050Z ##[notice]{'modules': 7, 'tests': 143, 'status': 'PASS', 'elapsed_s': 180.28}
+2026-12-30T19:14:01.5144800Z ##[notice]{'modules': 7, 'tests': 125, 'status': 'PASS', 'elapsed_s': 352.959}
+2026-12-30T19:14:01.5147240Z ##[notice]{'modules': 7, 'tests': 85, 'status': 'PASS', 'elapsed_s': 152.818}
+2026-12-30T19:14:01.5150130Z ##[notice]{'modules': 7, 'tests': 106, 'status': 'PASS', 'elapsed_s': 272.431}
+2026-12-30T19:14:01.5152590Z ##[notice]{'modules': 7, 'tests': 87, 'status': 'PASS', 'elapsed_s': 86.968}
+2026-12-30T19:14:01.5155480Z ##[notice]{'modules': 7, 'tests': 212, 'status': 'PASS', 'elapsed_s': 258.778}
+2026-12-30T19:14:01.5158180Z ##[notice]{'modules': 8, 'tests': 115, 'status': 'PASS', 'elapsed_s': 48.509}
+2026-12-30T19:14:01.5160730Z ##[notice]{'modules': 7, 'tests': 139, 'status': 'PASS', 'elapsed_s': 193.62}
+2026-12-30T19:14:01.5163650Z ##[notice]{'modules': 7, 'tests': 46, 'status': 'PASS', 'elapsed_s': 67.636}
+2026-12-30T19:14:01.5166420Z ##[notice]{'modules': 7, 'tests': 67, 'status': 'PASS', 'elapsed_s': 115.234}
+2026-12-30T19:14:01.5168930Z ##[notice]{'modules': 7, 'tests': 76, 'status': 'PASS', 'elapsed_s': 33.712}
+2026-12-30T19:14:01.5172610Z ##[notice]{'modules': 7, 'tests': 120, 'status': 'PASS', 'elapsed_s': 80.234}
+2026-12-30T19:14:01.5175620Z ##[notice]{'modules': 7, 'tests': 117, 'status': 'PASS', 'elapsed_s': 112.487}

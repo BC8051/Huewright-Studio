@@ -1,0 +1,54 @@
+seed 14 step 0 button: 0 s, 288 MB
+seed 14 step 50 key: 6 s, 309 MB
+seed 14 step 100 reference: 16 s, 390 MB
+seed 14 step 150 button: 27 s, 432 MB
+seed 14 step 200 canvas: 44 s, 599 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.9 s (before: idle | 来源照片已加载; after: idle | 来源照片已加载)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+seed 14 step 250 canvas: 62 s, 674 MB
+interface thread held for 0.8 s (before: idle | 来源照片没有找到脸，设置会照原样贴上，不会微调。; after: idle | 来源照片没有找到脸，设置会照原样贴上，不会微调。)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.9 s (before: idle | 已重做“扩散半径”; after: idle | 已重做“扩散半径”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.8 s (before: PhotoshopTrip._hand_over.work, SettingsBeside._run_sidecars.work, _start_live_preview.work, _start_preview.work | 正在应用局部修饰和颜色…; after: PhotoshopTrip._hand_over.work, _start_live_preview.work, _start_preview.work | 正在应用局部修饰和颜色…)
+interface thread held for 1.0 s (before: idle | 已在 Photoshop 打开“Z_1-编辑.tif”，存储后会自动加入列表; after: idle | 已在 Photoshop 打开“Z_1-编辑.tif”，存储后会自动加入列表)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+steps {'button': 64, 'slider': 43, 'combo': 15, 'key': 31, 'menu': 20, 'sky': 3, 'choose': 23, 'single': 14, 'canvas': 22, 'page': 11, 'burst': 9, 'undo': 9, 'resize': 4, 'context': 8, 'export': 2, 'typed': 4, 'reference': 5, 'language': 4, 'paste': 1, 'rows': 3, 'photoshop': 4, 'folder': 1}
+  asked 2 x 'CopySettingsDialog: 复制设置'
+  asked 1 x 'DeletedDialog: 已刪除的照片'
+  asked 1 x 'DevelopDialog: RAW 显影与底片转正'
+  asked 4 x 'FactsPanel: '
+  asked 1 x 'PreferencesDialog: 偏好設定'
+  asked 2 x 'QDialog: 快速上手'
+  asked 1 x 'QMessageBox: 選擇修圖程式 | 「Z_2.jpg」不是可以執行的程式。'
+  asked 2 x 'SimpleExportDialog: 导出'
+  asked 2 x 'ToolSearch: 修图工具搜索'
+  asked 3 x 'ToolSearch: 修圖工具搜尋'
+  asked 4 x 'menu'
+WORDS zh-Hans '沒有資料  (2)' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 14 step 119 button
+seed 14: 300 steps, 91 s, 0 faults, 16 pictures made again, 30 records read again, memory [288, 309, 390, 432, 599, 674]
+rc 0

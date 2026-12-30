@@ -1,0 +1,178 @@
+-- w-grid (1030, 670)
+CUT en w-grid: QLineEdit hint width 78, text 70: 'Filter by Tag'
+CUT en w-grid: RailButton width 58 of 60: 'Remove'
+WORDS en w-grid QPushButton Segment.accessibleName: '場景特效 無'
+WORDS en w-grid QPushButton Segment.accessibleName: '場景特效 花瓣'
+WORDS en w-grid QPushButton Segment.accessibleName: '場景特效 雪'
+WORDS en w-grid QPushButton Segment.accessibleName: '場景特效 火花'
+WORDS en w-grid QPushButton Segment.accessibleName: '場景特效 雨'
+WORDS en w-grid QPushButton Segment.accessibleName: '畫在 左邊的眼睛'
+WORDS en w-grid QPushButton Segment.accessibleName: '畫在 右邊的眼睛'
+WORDS en w-grid QPushButton Segment.accessibleName: '套用到 整張'
+WORDS en w-grid QPushButton Segment.accessibleName: '套用到 皮膚'
+WORDS en w-grid QPushButton Segment.accessibleName: '套用到 頭髮'
+WORDS en w-grid QPushButton Segment.accessibleName: '套用到 服裝'
+WORDS en w-grid QPushButton FoldReset.accessibleName: '重設  Color Grading'
+WORDS en w-grid QPushButton Segment.accessibleName: '遮罩顏色分級 陰影'
+WORDS en w-grid QPushButton Segment.accessibleName: '遮罩顏色分級 中間調'
+WORDS en w-grid QPushButton Segment.accessibleName: '遮罩顏色分級 亮部'
+WORDS en w-grid QPushButton Segment.accessibleName: '遮罩顏色分級 整體'
+WORDS en w-grid QPushButton Segment.accessibleName: '顯示比例 50%'
+WORDS en w-grid QPushButton Segment.accessibleName: '顯示比例 100%'
+WORDS en w-grid QPushButton Segment.accessibleName: '顯示比例 200%'
+WORDS en w-grid QPushButton Segment.accessibleName: '顯示比例 全圖'
+WORDS en w-grid QPushButton Segment.accessibleName: '眼睛格子 小'
+WORDS en w-grid QPushButton Segment.accessibleName: '眼睛格子 中'
+WORDS en w-grid QPushButton Segment.accessibleName: '眼睛格子 大'
+interface thread held for 1.2 s (before: idle | 11 photos in the folder; after: idle | 11 photos in the folder)
+-- w-grid-groups (1030, 670)
+CUT en w-grid-groups: QLineEdit hint width 78, text 70: 'Filter by Tag'
+CUT en w-grid-groups: RailButton width 58 of 60: 'Remove'
+interface thread held for 1.5 s (before: Groups._next_lids.work | 11 photos in the folder; after: idle | 11 photos in the folder)
+-- w-grid-eyes (1030, 670)
+CUT en w-grid-eyes: QLineEdit hint width 78, text 70: 'Filter by Tag'
+CUT en w-grid-eyes: RailButton width 58 of 60: 'Remove'
+interface thread held for 0.9 s (before: Groups._next_lids.work | 11 photos in the folder; after: _load_source.read, _show_quick_look.read | Decoding source photo…)
+-- w-single (1030, 670)
+CUT en w-single: QLineEdit hint width 78, text 70: 'Filter by Tag'
+CUT en w-single: RailButton width 58 of 60: 'Remove'
+-- w-eyes (1030, 670)
+CUT en w-eyes: QLineEdit hint width 78, text 70: 'Filter by Tag'
+CUT en w-eyes: RailButton width 58 of 60: 'Remove'
+interface thread held for 1.2 s (before: Groups._next_lids.work | Source photo loaded; after: idle | Source photo loaded)
+-- w-beside (1030, 670)
+CUT en w-beside: RailButton width 58 of 60: 'Remove'
+-- w-steps (1030, 670)
+CUT en w-steps: QComboBox Profile width 166, text 142: 'None (original rendering)'
+CUT en w-steps: QPushButton width 57 of 74: 'Original'
+CUT en w-steps: QPushButton width 56 of 81: 'Compare'
+CUT en w-steps: QPushButton width 56 of 65: 'Edited'
+CUT en w-steps: QComboBox Edit State Filter width 95, text 74: 'Edited or Not'
+CUT en w-steps: QLineEdit hint width 52, text 70: 'Filter by Tag'
+CUT en w-steps: RailButton width 58 of 60: 'Remove'
+WORDS en w-steps QPushButton Quiet.toolTip: 'Undo “曝光”  ·  Ctrl+Z'
+WORDS en w-steps QPushButton.toolTip: 'Undo “曝光”'
+WORDS en w-steps QListWidget Steps(0): '曝光'
+-- w-albums (1030, 670)
+CUT en w-albums: QComboBox Profile width 166, text 142: 'None (original rendering)'
+CUT en w-albums: QPushButton width 57 of 74: 'Original'
+CUT en w-albums: QPushButton width 56 of 81: 'Compare'
+CUT en w-albums: QPushButton width 56 of 65: 'Edited'
+CUT en w-albums: QComboBox Edit State Filter width 95, text 74: 'Edited or Not'
+CUT en w-albums: QLineEdit hint width 52, text 70: 'Filter by Tag'
+CUT en w-albums: RailButton width 58 of 60: 'Remove'
+interface thread held for 0.8 s (before: idle | Edits are saved beside the photo: B_two.jpg.xmp; after: idle | Edits are saved beside the photo: B_two.jpg.xmp)
+-- p-match (354, 1019)
+-- p-edit (354, 4804)
+-- p-presets (354, 1180)
+-- p-optics (354, 879)
+-- p-removal (360, 561)
+-- p-blur (354, 1351)
+-- p-rays (354, 1709)
+-- p-crop (354, 682)
+-- p-portrait0 (354, 1272)
+-- p-portrait1 (354, 1554)
+-- p-portrait2 (354, 1210)
+-- p-portrait3 (360, 561)
+-- p-portrait4 (360, 561)
+-- w-people (1030, 670)
+CUT en w-people: QLineEdit hint width 79, text 70: 'Filter by Tag'
+CUT en w-people: RailButton width 58 of 60: 'Remove'
+-- w-person (1030, 670)
+CUT en w-person: QLineEdit hint width 79, text 70: 'Filter by Tag'
+CUT en w-person: RailButton width 58 of 60: 'Remove'
+-- a-person (354, 1291)
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+-- w-sky (1030, 670)
+CUT en w-sky: QLineEdit hint width 79, text 70: 'Filter by Tag'
+CUT en w-sky: RailButton width 58 of 60: 'Remove'
+FAULT [en active] exception: Traceback (most recent call last):
+  File "/home/claude/work/qa-window/benchmarks/integration32/looks.py", line 160, in main
+    steps[name]()
+  File "/home/claude/work/qa-window/benchmarks/integration32/looks.py", line 237, in look_active
+    combo = next(iter(w.effects_panel.findChildren(QComboBox)))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
+
+-- w-mask (1030, 670)
+CUT en w-mask: QLineEdit hint width 79, text 70: 'Filter by Tag'
+CUT en w-mask: RailButton width 58 of 60: 'Remove'
+interface thread held for 0.8 s (before: idle | Drag from the center to the edge of the ellipse.; after: idle | Paint on the photo. Hold Alt/Option, or tick Erase, to remove.)
+-- a-edit (354, 4941)
+-- d-export (1160, 690)
+-- d-export-versions (1160, 690)
+-- d-export-many (1160, 690)
+-- d-collage (1000, 650)
+-- d-pair (1000, 650)
+-- d-rules (820, 620)
+CUT en d-rules: QComboBox  width 186, text 183: 'Kodak 2460 Aero · Reference V1'
+-- d-copy (735, 374)
+-- d-keys (617, 640)
+-- d-preferences (424, 240)
+-- d-client (515, 431)
+-- d-return (620, 506)
+WORDS en d-return QCheckBox.text: '文字裡另外還有 ，也標為留用'
+-- d-album (380, 186)
+-- d-choose-album (360, 380)
+-- d-develop (1000, 660)
+-- d-models (840, 670)
+WORDS en d-models QTreeWidget ModelLibraryList(1): '深度遮罩'
+WORDS en d-models QTreeWidget ModelLibraryList(0): 'U²-Net-P · 主體與背景'
+WORDS en d-models QTreeWidget ModelLibraryList(1): '人臉偵測'
+-- d-start (560, 694)
+-- d-delete (254, 180)
+-- d-photoshop (400, 165)
+-- d-no-photoshop (400, 135)
+-- d-elsewhere (400, 103)
+-- d-sort (128, 209)
+-- d-groups (214, 94)
+-- d-facts (404, 252)
+-- d-context (367, 414)
+-- d-close-import (400, 106)
+-- d-close-repairs (400, 136)
+-- d-gone-template (400, 103)
+-- d-import (980, 630)
+WORDS en d-import CardImportDialog.windowTitle: '從記憶卡匯入'
+WORDS en d-import QLabel Section.text: '來源'
+WORDS en d-import QPushButton.text: '選擇資料夾…'
+WORDS en d-import QPushButton.text: '重新尋找'
+WORDS en d-import QLabel Section.text: '目的地'
+WORDS en d-import QLineEdit.placeholderText: '還沒有選擇'
+WORDS en d-import QPushButton.text: '選擇…'
+WORDS en d-import QCheckBox.text: '同時備份到第二個位置'
+WORDS en d-import QLineEdit.accessibleName: '備份'
+WORDS en d-import QLabel Muted.text: '備份和目的地在同一個磁碟，磁碟損壞時兩份會一起失去。'
+WORDS en d-import QLabel Section.text: '檔名'
+WORDS en d-import QCheckBox.text: '日期'
+WORDS en d-import QCheckBox.text: '角色'
+WORDS en d-import QLineEdit.placeholderText: '例如 初音'
+WORDS en d-import QCheckBox.text: '原檔名'
+WORDS en d-import QCheckBox.text: '編號'
+WORDS en d-import QSpinBox.accessibleName: '第一個編號'
+WORDS en d-import QComboBox.accessibleName: '編號的位數'
+WORDS en d-import QCheckBox.text: '接在已有的編號後面'
+WORDS en d-import QLabel.text: '子資料夾'
+WORDS en d-import QComboBox[0]: '不分'
+WORDS en d-import QCheckBox.text: '先前匯入過的全部再匯入一次'
+WORDS en d-import QPushButton.text: '接著匯入'
+WORDS en d-import QComboBox.accessibleName: '清單顯示'
+WORDS en d-import _Table.accessibleName: '匯入的檔案'
+WORDS en d-import QCheckBox.text: '完成後開啟資料夾'
+WORDS en d-import QPushButton.text: '開啟資料夾'
+WORDS en d-import QPushButton.text: '取消匯入'
+-- m-48-SortBy (128, 209)
+-- m-486-Similar (214, 94)
+-- m-802-File (359, 253)
+-- m-363-Edit (203, 119)
+-- m-130-Photo (383, 533)
+-- m-508-PhotoRating (121, 138)
+-- m-780-Afteraphotoi (218, 69)
+-- m-609-View (418, 324)
+-- m-743-Compute (363, 119)
+-- m-810-Language (120, 69)
+-- m-380-Help (236, 117)
+1 faults
+
+real	1m6.036s
+user	0m22.500s
+sys	0m0.781s

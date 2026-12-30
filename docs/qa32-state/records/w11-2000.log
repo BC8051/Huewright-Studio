@@ -1,0 +1,82 @@
+seed 2023, 43 steps: AssertionError: ('DSCF0003.JPG', 2, 'albums', 'is', set(), 'and was', {(1798655729163618863, 0)})
+    edited P2.RAF 0 2.095
+    copy P1.RAF 1 -2.794
+    exchanged P1.RAF P2.RAF
+    Photoshop DSCF0002.RAF DSCF0002-編輯.tif
+    opened B
+    rated P1.RAF 0 t11-8
+    edited P2.RAF 0 -0.044
+    snapshot P0.RAF 0 s10 2.214
+    opened A
+    edited DSCF0003.ORF 0 3.101
+    rule DSCF0000.JPG 1.039
+    copy DSCF0001.ORI 1 -1.406
+    rule DSCF0000.RAF -1.043
+    album DSCF0000.JPG 0
+    opened A
+    rated DSCF0003.JPG 0 t7-18
+    album DSCF0003.ORF 0
+    copy DSCF0003.ORI 1 1.848
+    rated DSCF0002-編輯.tif 0 t16-21
+    rated DSCF0003.ORI 0 t8-22
+    opened B
+    copy P1.RAF 1 -2.178
+    rated P1.RAF 0 t11-25
+    edited P0.RAF 0 -1.106
+    exchanged DSCF0000.JPG DSCF0003.JPG
+    opened B
+    album P2.RAF 1
+    rated P2.RAF 1 t10-30
+    snapshot P2.RAF 1 s31 -2.143
+    rated P2.RAF 1 t10-32
+    copy P0.RAF 1 3.226
+    rated P2.RAF 0 t10-34
+    opened A
+    snapshot DSCF0002-編輯.tif 0 s36 2.878
+    copy deleted DSCF0003.ORI 1
+    snapshot DSCF0003.ORF 0 s38 -3.168
+    Photoshop P2.RAF P2-編輯.tif
+    folder moved A A9
+    folder moved B B10
+    opened A9
+seed 2075, 74 steps: AssertionError: ('DSCF0003-編輯.tif', 23, 'snapshots', 'is', {}, 'and was', {(0, 's40'): 3.038})
+    thrown away DSCF0002.RAF 5
+    folder moved A3 A10
+    card B
+    opened A10
+    edited DSCF0003.ORI 0 -1.444
+    rule DSCF0000.RAF 3.163
+    snapshot DSCF0003-編輯_02.tif 0 s40 3.038
+    snapshot 20231114_r_003.ORI 0 s41 -1.583
+    opened B
+    snapshot 20231114_r_005.ORF 0 s43 1.714
+    copy 20231114_r_001.RAF 1 0.61
+    edited 20231114_r_001.RAF 0 -3.899
+    rated 20231114_r_006.ORI 0 t26-46
+    snapshot 20231114_r_006.ORI 0 s47 3.884
+    rule 20231114_r_003.ORI 3.741
+    thrown away 20231114_r_003.ORI 19
+    exchanged DSCF0003-編輯.tif DSCF0003-編輯_02.tif
+    folder moved B B14
+    opened B14
+    rated 20231114_r_003.ORI 0 t22-53
+    snapshot 20231114_r_003.ORI 0 s54 -2.742
+    snapshot 20231114_r_004.RAF 0 s55 -2.891
+    edited P1.RAF 0 -2.591
+    snapshot 20231114_r_004.RAF 0 s57 -0.934
+    snapshot P1.RAF 0 s58 0.441
+    opened A10
+    snapshot 20231114_r_002.ORF 0 s60 -2.852
+    renamed DSCF0001.ORF N015.ORF
+    moved 20231114_r_003.ORI A10 20231114_r_003.ORI
+    put back DSCF0001.RAF 5
+    opened B14
+    snapshot N006.RAF 0 s65 3.271
+    opened A10
+    edited DSCF0000.RAF 0 0.981
+    thrown away 20231114_r_004.RAF 24
+    put back DSCF0001.RAF 24
+    folder moved A10 A21
+    opened B14
+    snapshot 20231114_r_002.ORF 0 s72 3.779
+    opened A21

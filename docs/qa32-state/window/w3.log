@@ -1,0 +1,90 @@
+seed 3 step 0 slider: 0 s, 236 MB
+seed 3 step 50 button: 44 s, 1056 MB
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34675 @202> invalid value offset 668')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 37724 @214> invalid value offset 1256')
+seed 3 step 100 slider: 62 s, 1084 MB
+interface thread held for 1.2 s (before: idle | 已重做「旋轉 90°」; after: SettingsBeside._run_sidecars.work | 已重做「幾何」)
+interface thread held for 0.8 s (before: idle | 已重做「貼上全部設定」; after: idle | 已重做「貼上全部設定」)
+interface thread held for 0.8 s (before: idle | 來源照片已載入; after: idle | 已復原「幾何」)
+seed 3 step 150 button: 118 s, 1253 MB
+interface thread held for 1.3 s (before: _load_source.read, _show_quick_look.read | 解碼來源照片…; after: _load_source.read, _show_quick_look.read | 解碼來源照片…)
+interface thread held for 1.1 s (before: SettingsBeside._run_sidecars.work, _load_source.read | 已貼上 2 張照片的設定; after: HistoryPanel._look_for_snapshots.<lambda>, _load_source.read | 編輯會自動存到照片旁邊：E_16-編輯.tif.xmp)
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+interface thread held for 0.9 s (before: idle | 已复原“Upright”; after: idle | 已重做“裁切”)
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+interface thread held for 1.0 s (before: SettingsBeside._run_sidecars.work, _start_preview.work | 已复原“贴上设置”; after: _load_source.read | 已重做“几何”)
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+seed 3 step 200 choose: 150 s, 1482 MB
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+interface thread held for 1.2 s (before: idle | 导出失败; after: idle | 来源照片已加载)
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+interface thread held for 0.9 s (before: SettingsBeside._run_sidecars.work | 已重做“几何”; after: SettingsBeside._run_sidecars.work | 来源照片已加载)
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+Another sky skipped: 找不到天空照片「sky.jpg」，照片先以原本的天空顯示。把同一個檔案再加入一次就會恢復。
+seed 3 step 250 context: 166 s, 1483 MB
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+steps {'slider': 46, 'menu': 27, 'choose': 22, 'canvas': 26, 'typed': 6, 'button': 53, 'context': 7, 'reference': 2, 'page': 8, 'key': 36, 'single': 15, 'photoshop': 4, 'export': 2, 'paste': 6, 'combo': 9, 'burst': 10, 'undo': 11, 'rows': 6, 'language': 2, 'folder': 2}
+  asked 1 x 'ChooseAlbum: 加入相簿'
+  asked 1 x 'CopySettingsDialog: Copy Settings'
+  asked 3 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'ProofDialog: Client Selection'
+  asked 2 x 'ProofDialog: 客戶選片'
+  asked 1 x 'QDialog: 快速上手'
+  asked 1 x 'QInputDialog: Create Snapshot'
+  asked 1 x 'QInputDialog: 設定照片標籤'
+  asked 1 x 'QInputDialog: 设置照片标签'
+  asked 1 x 'QMessageBox: 导出失败 | 显影导出 · 找不到天空照片“sky.jpg”，照片先以原本的天空显示。把同一个文件再加入一次就会恢复。'
+  asked 1 x 'QMessageBox: 批次匯出完成 | 1 / 1 張已完成，共匯出 1 個檔案'
+  asked 1 x 'QMessageBox: 無法開啟這張照片 | 「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）'
+  asked 1 x 'QMessageBox: 關於拾色 RAW | Huewright Studio 3.1.0 · Build 31000\n\n照片與修飾在本機處理。'
+  asked 1 x 'RulesDialog: 開檔自動套用規則'
+  asked 1 x 'SimpleExportDialog: Export'
+  asked 5 x 'SimpleExportDialog: 匯出'
+  asked 1 x 'SimpleExportDialog: 导出'
+  asked 1 x 'ToolSearch: 修图工具搜索'
+  asked 1 x 'ToolSearch: 修圖工具搜尋'
+  asked 5 x 'menu'
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('匯出失敗', '显影导出 · 找不到天空照片“sky.jpg”，照片先以原本的天空显示。把同一个文件再加入一次就会恢复。')
+seed 3: 300 steps, 190 s, 0 faults, 26 pictures made again, 34 records read again, memory [236, 1056, 1084, 1253, 1482, 1483]
+rc 0

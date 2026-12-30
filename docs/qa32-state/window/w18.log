@@ -1,0 +1,110 @@
+seed 18 step 0 slider: 0 s, 290 MB
+seed 18 step 50 menu: 26 s, 1164 MB
+seed 18 step 100 export: 37 s, 1139 MB
+interface thread held for 1.7 s (before: EvenFaces._even_find.find, EvenFaces._even_out.run, SettingsBeside._run_sidecars.work, _start_preview.work | Settings pasted onto 2 photos; after: EvenFaces._even_find.find, EvenFaces._even_out.run, _thumbnail_from_preview.<lambda> | Z_2-編輯_02.tif)
+seed 18 step 150 slider: 53 s, 1193 MB
+seed 18 step 200 single: 75 s, 1714 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.0 s (before: _save_catalog.<lambda> | 正在核对模型文件…; after: idle | 正在核对模型文件…)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.8 s (before: idle | 已复原“照片评分”; after: _start_film_thumbs.work | 已重做“多尺度辉光”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.9 s (before: SettingsBeside._run_sidecars.work, _start_film_thumbs.work | 已重做“辉光柔化区间”; after: _start_film_thumbs.work | 已重做“裁切”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Creative Rays: depth unavailable: 請先在模型庫安裝 Depth Anything V2 Small
+Creative Rays: depth unavailable: 請先在模型庫安裝 Depth Anything V2 Small
+interface thread held for 4.1 s (before: idle | 文件夹共 16 张照片; after: idle | 文件夹共 16 张照片)
+seed 18 step 250 paste: 121 s, 2761 MB
+Creative Rays: depth unavailable: 請先在模型庫安裝 Depth Anything V2 Small
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Creative Rays: depth unavailable: 請先在模型庫安裝 Depth Anything V2 Small
+Creative Rays: depth unavailable: 請先在模型庫安裝 Depth Anything V2 Small
+interface thread held for 2.8 s (before: idle | 已贴上 1 张照片的设置；来源照片没有找到脸，没有微调; after: idle | 已贴上 1 张照片的设置；来源照片没有找到脸，没有微调)
+Creative Rays: depth unavailable: 請先在模型庫安裝 Depth Anything V2 Small
+steps {'slider': 46, 'menu': 19, 'choose': 16, 'button': 40, 'context': 8, 'combo': 17, 'canvas': 21, 'folder': 3, 'burst': 7, 'key': 44, 'undo': 7, 'typed': 12, 'single': 18, 'paste': 7, 'page': 18, 'language': 3, 'rows': 2, 'reference': 5, 'export': 3, 'photoshop': 1, 'resize': 2, 'sky': 1}
+  asked 3 x 'BatchActivity: 按每张的脸微调'
+  asked 1 x 'CopySettingsDialog: Copy Settings'
+  asked 2 x 'CopySettingsDialog: 复制设置'
+  asked 1 x 'DeletedDialog: 已刪除的照片'
+  asked 4 x 'ModelDialog: 模型库'
+  asked 1 x 'ProofDialog: 客户选片'
+  asked 1 x 'QInputDialog: 建立快照'
+  asked 1 x 'QMessageBox: Batch Export Failed | The same-composition mode needs photos cropped to the same r'
+  asked 1 x 'QMessageBox: Export Complete | Z_2_before-after.jpg'
+  asked 1 x 'QMessageBox: 导出失败 | 显影导出 · 换天空需要场景模型 EoMT Small。请在模型库下载。'
+  asked 1 x 'QMessageBox: 按每张的脸微调 | 另有 2 张尚未分析，设置照原样贴上'
+  asked 1 x 'QMessageBox: 无法打开这张照片 | “G_broken.jpg”无法读取：文件不完整、已损坏，或是不支持的格式。（Truncated File Read）'
+  asked 1 x 'QMessageBox: 虚拟副本 | 同一张照片现在有两个版本，各有自己的编辑、评分、旗标和标签，可以分别导出。硬盘上的照片还是一个文件。'
+  asked 1 x 'RulesDialog: 打开照片时自动应用规则'
+  asked 4 x 'SimpleExportDialog: 导出'
+  asked 1 x 'ToolSearch: 修图工具搜索'
+  asked 11 x 'menu'
+WORDS en 'A b\n2026-12-30 18:05\n點一下套用，按右鍵可以重新命名或刪除' <- MainWindow Huewright Studio | QListWidget Steps(0) | seed 18 step 79 canvas
+WORDS zh-Hans 'A b\n2026-12-30 18:05\n點一下套用，按右鍵可以重新命名或刪除' <- MainWindow 拾色 RAW · Huewright | QListWidget Steps(0) | seed 18 step 119 key
+WORDS zh-Hans '匯出' <- MainWindow 拾色 RAW · Huewright | SimpleExportDialog.windowTitle | seed 18 step 229 menu
+WORDS zh-Hans '輸出長邊上限' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '輸出銳化' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '關閉' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 18 step 229 menu
+WORDS zh-Hans '螢幕' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 18 step 229 menu
+WORDS zh-Hans '霧面相紙' <- MainWindow 拾色 RAW · Huewright | QComboBox[2] | seed 18 step 229 menu
+WORDS zh-Hans '亮面相紙' <- MainWindow 拾色 RAW · Huewright | QComboBox[3] | seed 18 step 229 menu
+WORDS zh-Hans '銳化強度' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '色彩空間' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '顏色和 sRGB 的檔案相同，不會更多或更鮮豔。只有印刷廠或流程指定這個色彩空間時才需要。' <- MainWindow 拾色 RAW · Huewright | QLabel Meta.text | seed 18 step 229 menu
+WORDS zh-Hans '漸層平滑（JPG 品質 95 以上）' <- MainWindow 拾色 RAW · Huewright | QCheckBox.text | seed 18 step 229 menu
+WORDS zh-Hans '尺寸、銳化與浮水印適用 JPEG、PNG、TIFF、WebP 與 PSD。' <- MainWindow 拾色 RAW · Huewright | QLabel Muted.text | seed 18 step 229 menu
+WORDS zh-Hans '輸出編碼' <- MainWindow 拾色 RAW · Huewright | QGroupBox.title | seed 18 step 229 menu
+WORDS zh-Hans 'JPEG 品質' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '99 與 100 是最高的兩級：檔案大小與畫質和 Lightroom 的 100 相當。' <- MainWindow 拾色 RAW · Huewright | QSpinBox.toolTip | seed 18 step 229 menu
+WORDS zh-Hans 'JPEG 色度取樣' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans 'WebP 壓縮' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '無損' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 18 step 229 menu
+WORDS zh-Hans '有損' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 18 step 229 menu
+WORDS zh-Hans 'WebP 品質' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans 'TIFF 壓縮' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans 'Deflate · 無損' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 18 step 229 menu
+WORDS zh-Hans '不壓縮' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 18 step 229 menu
+WORDS zh-Hans 'PNG 壓縮等級' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '保留拍攝與著作資料' <- MainWindow 拾色 RAW · Huewright | QCheckBox.text | seed 18 step 229 menu
+WORDS zh-Hans '匯出浮水印' <- MainWindow 拾色 RAW · Huewright | QGroupBox.title | seed 18 step 229 menu
+WORDS zh-Hans '類型' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '圖檔' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 18 step 229 menu
+WORDS zh-Hans '文字顏色…' <- MainWindow 拾色 RAW · Huewright | QPushButton.text | seed 18 step 229 menu
+WORDS zh-Hans '選擇圖檔…' <- MainWindow 拾色 RAW · Huewright | QPushButton.text | seed 18 step 229 menu
+WORDS zh-Hans '寬度（短邊比例）' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '邊距（短邊比例）' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '勾選幾個，按一次就全部匯出。都不勾，就照右邊的設定匯出一個檔案。' <- MainWindow 拾色 RAW · Huewright | QLabel Muted.text | seed 18 step 229 menu
+WORDS zh-Hans '複製' <- MainWindow 拾色 RAW · Huewright | QAction.text | seed 18 step 229 menu
+WORDS zh-Hans '刪除' <- MainWindow 拾色 RAW · Huewright | QAction.text | seed 18 step 229 menu
+WORDS zh-Hans '加回三個範例' <- MainWindow 拾色 RAW · Huewright | QAction.text | seed 18 step 229 menu
+WORDS zh-Hans '檔案類型' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '長邊 4096 px' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 18 step 229 menu
+WORDS zh-Hans '長邊 2560 px' <- MainWindow 拾色 RAW · Huewright | QComboBox[2] | seed 18 step 229 menu
+WORDS zh-Hans '長邊 2048 px' <- MainWindow 拾色 RAW · Huewright | QComboBox[3] | seed 18 step 229 menu
+WORDS zh-Hans '自訂…' <- MainWindow 拾色 RAW · Huewright | QComboBox[4] | seed 18 step 229 menu
+WORDS zh-Hans '品質' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '加上浮水印' <- MainWindow 拾色 RAW · Huewright | QCheckBox.text | seed 18 step 229 menu
+WORDS zh-Hans '設定…' <- MainWindow 拾色 RAW · Huewright | QPushButton Quiet.text | seed 18 step 229 menu
+WORDS zh-Hans '中繼資料' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '檔名' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '原檔名' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 18 step 229 menu
+WORDS zh-Hans '原檔名＋後綴' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 18 step 229 menu
+WORDS zh-Hans '輸出銳利化' <- MainWindow 拾色 RAW · Huewright | QLabel.text | seed 18 step 229 menu
+WORDS zh-Hans '不銳利化' <- MainWindow 拾色 RAW · Huewright | QComboBox[0] | seed 18 step 229 menu
+WORDS zh-Hans '標準' <- MainWindow 拾色 RAW · Huewright | QComboBox[1] | seed 18 step 229 menu
+WORDS zh-Hans '放進檔名，例如 初音' <- MainWindow 拾色 RAW · Huewright | QLineEdit.placeholderText | seed 18 step 229 menu
+WORDS zh-Hans '資料夾' <- MainWindow 拾色 RAW · Huewright | QLabel Section.text | seed 18 step 229 menu
+WORDS zh-Hans '選擇…' <- MainWindow 拾色 RAW · Huewright | QPushButton.text | seed 18 step 229 menu
+WORDS zh-Hans '經典匯出介面（多種格式、DNG、.cube）…' <- MainWindow 拾色 RAW · Huewright | QPushButton Quiet.text | seed 18 step 229 menu
+  alert ('批次匯出失敗', '同構圖模式需要相同的裁切比例。請對齊照片或改用色彩分佈。')
+  alert ('匯出失敗', '显影导出 · 换天空需要场景模型 EoMT Small。请在模型库下载。')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 18: 300 steps, 159 s, 0 faults, 30 pictures made again, 31 records read again, memory [290, 1164, 1139, 1193, 1714, 2761]
+rc 0

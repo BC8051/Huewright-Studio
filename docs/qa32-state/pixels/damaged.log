@@ -1,0 +1,268 @@
+s700 cut10.jpg 12 「s700 cut10.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated (24 bytes not processed)） | good 0 s
+s700 cut60.jpg 12 「s700 cut60.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated (14 bytes not processed)） | good 0 s
+s700 cut99.jpg 12 「s700 cut99.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated (137 bytes not processed)） | good 0 s
+s700 cut300.jpg 12 「s700 cut300.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read） | good 0 s
+s700 empty.jpg 12 「s700 empty.jpg」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+Corrupt JPEG data: 120 extraneous bytes before marker 0xd9
+s700 head.jpg 29 opened | good 131 s
+Corrupt JPEG data: premature end of data segment
+s700 first.jpg 12 「s700 first.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（broken data stream when reading image file） | good 1 s
+s700 everywhere.jpg 12 「s700 everywhere.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（broken data stream when reading image file） | good 0 s
+Corrupt JPEG data: premature end of data segment
+s700 zeros.jpg 29 opened | good 124 s
+s700 wrong ending.tif 12 「s700 wrong ending.tif」的內容是 JPEG，和副檔名不符。請把副檔名改成 .jpg 再開啟。 | good 0 s
+s700 cut10.png 12 「s700 cut10.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated） | good 0 s
+s700 cut60.png 12 「s700 cut60.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated） | good 0 s
+s700 cut99.png 12 「s700 cut99.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated） | good 0 s
+s700 cut300.png 12 「s700 cut300.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated） | good 0 s
+s700 empty.png 12 「s700 empty.png」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+s700 head.png 12 「s700 head.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（broken data stream when reading image file） | good 0 s
+s700 first.png 12 「s700 first.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（unrecognized data stream contents when reading image file） | good 0 s
+s700 everywhere.png 12 「s700 everywhere.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（unrecognized data stream contents when reading image file） | good 0 s
+s700 zeros.png 12 「s700 zeros.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（broken PNG file (chunk） | good 0 s
+TIFFFillStrip: Read error on strip 2; got 25616 bytes, expected 72966.
+s700 cut10.tif 12 libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA | FAULT ('open', 'DeflateError', 'libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA', '_deflate.pyx:252') 0 s
+TIFFFillStrip: Read error on strip 13; got 5284 bytes, expected 59729.
+s700 cut60.tif 12 libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA | FAULT ('open', 'DeflateError', 'libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA', '_deflate.pyx:252') 0 s
+TIFFFillStrip: Read error on strip 21; got 39748 bytes, expected 54751.
+s700 cut99.tif 12 libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA | FAULT ('open', 'DeflateError', 'libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA', '_deflate.pyx:252') 0 s
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 273 @82> invalid value offset 240')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 279 @118> invalid value offset 328')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 282 @130> invalid value offset 416')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @142> invalid value offset 424')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @178> invalid value offset 432')
+<tifffile.TiffPage 0 @8> missing data offset tag
+<tifffile.TiffPage 0 @8> missing ByteCounts tag
+<tifffile.TiffPage 0 @8> incorrect StripByteCounts count (1 != 22)
+<tifffile.TiffPage 0 @8> incorrect StripOffsets count (0 != 22)
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 273 @82> invalid value offset 240')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 279 @118> invalid value offset 328')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 282 @130> invalid value offset 416')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @142> invalid value offset 424')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @178> invalid value offset 432')
+<tifffile.TiffPage 0 @8> missing data offset tag
+<tifffile.TiffPage 0 @8> missing ByteCounts tag
+<tifffile.TiffPage 0 @8> incorrect StripByteCounts count (1 != 22)
+<tifffile.TiffPage 0 @8> incorrect StripOffsets count (0 != 22)
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 273 @82> invalid value offset 240')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 279 @118> invalid value offset 328')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 282 @130> invalid value offset 416')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @142> invalid value offset 424')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @178> invalid value offset 432')
+<tifffile.TiffPage 0 @8> missing data offset tag
+<tifffile.TiffPage 0 @8> missing ByteCounts tag
+<tifffile.TiffPage 0 @8> incorrect StripByteCounts count (1 != 22)
+<tifffile.TiffPage 0 @8> incorrect StripOffsets count (0 != 22)
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 273 @82> invalid value offset 240')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 279 @118> invalid value offset 328')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 282 @130> invalid value offset 416')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @142> invalid value offset 424')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @178> invalid value offset 432')
+<tifffile.TiffPage 0 @8> missing data offset tag
+<tifffile.TiffPage 0 @8> missing ByteCounts tag
+<tifffile.TiffPage 0 @8> incorrect StripByteCounts count (1 != 22)
+<tifffile.TiffPage 0 @8> incorrect StripOffsets count (0 != 22)
+s700 cut300.tif 12 「s700 cut300.tif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（missing data offset） | good 0 s
+s700 empty.tif 12 「s700 empty.tif」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+ZIPDecode: Decoding error at scanline 0, invalid distance too far back.
+s700 head.tif 12 libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA | FAULT ('open', 'DeflateError', 'libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA', '_deflate.pyx:252') 0 s
+ZIPDecode: Decoding error at scanline 0, invalid distance too far back.
+s700 first.tif 12 libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA | FAULT ('open', 'DeflateError', 'libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA', '_deflate.pyx:252') 0 s
+ZIPDecode: Decoding error at scanline 0, invalid distance too far back.
+s700 everywhere.tif 12 libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA | FAULT ('open', 'DeflateError', 'libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA', '_deflate.pyx:252') 0 s
+ZIPDecode: Decoding error at scanline 256, unknown compression method.
+s700 zeros.tif 12 libdeflate_zlib_decompress returned LIBDEFLATE_INSUFFICIENT_SPACE | FAULT ('open', 'DeflateError', 'libdeflate_zlib_decompress returned LIBDEFLATE_INSUFFICIENT_SPACE', '_deflate.pyx:252') 0 s
+cat cut10.hif 12 「cat cut10.hif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file: Extent in iloc box references data outside of file bounds (points to fi | good 1 s
+cat cut60.hif 29 opened | good 281 s
+cat cut99.hif 29 opened | good 333 s
+cat cut300.hif 12 「cat cut300.hif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: No） | good 0 s
+cat empty.hif 12 「cat empty.hif」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+cat head.hif 29 opened | good 260 s
+cat first.hif 12 「cat first.hif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file） | good 0 s
+cat everywhere.hif 29 opened | good 208 s
+cat zeros.hif 29 opened | good 326 s
+RGB_12__128x128 cut10.heif 12 「RGB_12__128x128 cut10.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file: Extent in iloc box references data outside of file bounds  | good 0 s
+RGB_12__128x128 cut60.heif 12 「RGB_12__128x128 cut60.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file: Extent in iloc box references data outside of file bounds  | good 0 s
+RGB_12__128x128 cut99.heif 12 「RGB_12__128x128 cut99.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file: Extent in iloc box references data outside of file bounds  | good 0 s
+RGB_12__128x128 cut300.heif 12 「RGB_12__128x128 cut300.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: No） | good 0 s
+RGB_12__128x128 empty.heif 12 「RGB_12__128x128 empty.heif」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+RGB_12__128x128 head.heif 12 「RGB_12__128x128 head.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Invalid box size） | good 0 s
+RGB_12__128x128 first.heif 12 「RGB_12__128x128 first.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Invalid box size） | good 0 s
+RGB_12__128x128 everywhere.heif 12 「RGB_12__128x128 everywhere.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Unsupported feature: Unsupported data version: meta box data version 7 is not implemented ye | good 0 s
+RGB_12__128x128 zeros.heif 29 opened | good 40 s
+R8-HDR-PQ cut10.CR3 12 「R8-HDR-PQ cut10.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 0 s
+unknown file: Unexpected end of file
+unknown file: Unexpected end of file
+R8-HDR-PQ cut60.CR3 12 「R8-HDR-PQ cut60.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 1 s
+R8-HDR-PQ cut99.CR3 25 opened | good 168 s
+R8-HDR-PQ cut300.CR3 12 「R8-HDR-PQ cut300.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Unsupported file format or not RAW file） | good 0 s
+R8-HDR-PQ empty.CR3 12 「R8-HDR-PQ empty.CR3」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+R8-HDR-PQ head.CR3 25 opened | good 155 s
+R8-HDR-PQ first.CR3 25 opened | good 181 s
+unknown file: data corrupted at 14928032
+unknown file: data corrupted at 14928032
+R8-HDR-PQ everywhere.CR3 12 「R8-HDR-PQ everywhere.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format） | good 0 s
+R8-HDR-PQ zeros.CR3 12 「R8-HDR-PQ zeros.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 0 s
+70D-full cut10.CR2 12 「70D-full cut10.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 1 s
+unknown file: Unexpected end of file
+unknown file: Unexpected end of file
+70D-full cut60.CR2 12 「70D-full cut60.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 2 s
+unknown file: Unexpected end of file
+unknown file: Unexpected end of file
+70D-full cut99.CR2 12 「70D-full cut99.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 3 s
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 306 @162> invalid value offset 298')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 700 @186> invalid value offset 72408')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34665 @210> invalid value offset 446')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34853 @222> invalid value offset 70278')
+<tifffile.TiffPages @16> invalid page offset 72072
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 306 @162> invalid value offset 298')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 700 @186> invalid value offset 72408')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34665 @210> invalid value offset 446')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34853 @222> invalid value offset 70278')
+<tifffile.TiffPages @16> invalid page offset 72072
+70D-full cut300.CR2 12 「70D-full cut300.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 0 s
+70D-full empty.CR2 12 「70D-full empty.CR2」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+<tifffile.TiffTag 274 @102> raised ValueError('26113 is not a valid ORIENTATION')
+70D-full head.CR2 25 opened | good 166 s
+Corrupt JPEG data: premature end of data segment
+70D-full first.CR2 25 opened | good 159 s
+Corrupt JPEG data: premature end of data segment
+unknown file: data corrupted at 3532416
+unknown file: data corrupted at 3532416
+70D-full everywhere.CR2 12 「70D-full everywhere.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format） | good 2 s
+unknown file: data corrupted at 8215423
+unknown file: data corrupted at 8215423
+70D-full zeros.CR2 12 「70D-full zeros.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format） | good 2 s
+OM-3 cut10.ORF 29 opened | good 486 s
+OM-3 cut60.ORF 25 opened | good 137 s
+OM-3 cut99.ORF 25 opened | good 113 s
+OM-3 cut300.ORF 12 「OM-3 cut300.ORF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 0 s
+OM-3 empty.ORF 12 「OM-3 empty.ORF」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+OM-3 head.ORF 25 opened | good 128 s
+OM-3 first.ORF 25 opened | good 138 s
+Corrupt JPEG data: premature end of data segment
+OM-3 everywhere.ORF 25 opened | good 147 s
+OM-3 zeros.ORF 25 opened | good 147 s
+S1II cut10.RW2 12 「S1II cut10.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 1 s
+S1II cut60.RW2 12 「S1II cut60.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 1 s
+S1II cut99.RW2 12 「S1II cut99.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 1 s
+S1II cut300.RW2 12 「S1II cut300.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 0 s
+S1II empty.RW2 12 「S1II empty.RW2」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+unknown file: data corrupted at 5346304
+unknown file: data corrupted at 5346304
+S1II head.RW2 12 「S1II head.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format） | good 1 s
+Corrupt JPEG data: premature end of data segment
+S1II first.RW2 25 opened | good 163 s
+Corrupt JPEG data: 223 extraneous bytes before marker 0xd9
+S1II everywhere.RW2 25 opened | good 122 s
+S1II zeros.RW2 25 opened | good 120 s
+X-E5-lossy cut10.RAF 12 「X-E5-lossy cut10.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Unsupported file format or not RAW file） | good 0 s
+X-E5-lossy cut60.RAF 12 「X-E5-lossy cut60.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 3 s
+X-E5-lossy cut99.RAF 12 「X-E5-lossy cut99.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 6 s
+X-E5-lossy cut300.RAF 12 「X-E5-lossy cut300.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 0 s
+X-E5-lossy empty.RAF 12 「X-E5-lossy empty.RAF」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+X-E5-lossy head.RAF 25 opened | good 273 s
+Corrupt JPEG data: premature end of data segment
+X-E5-lossy first.RAF 25 opened | good 300 s
+Corrupt JPEG data: 49 extraneous bytes before marker 0xd7
+unknown file: data corrupted at 5841424
+unknown file: data corrupted at 5841424
+X-E5-lossy everywhere.RAF 12 「X-E5-lossy everywhere.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 5 s
+unknown file: data corrupted at 14928144
+unknown file: data corrupted at 14928144
+X-E5-lossy zeros.RAF 12 「X-E5-lossy zeros.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 6 s
+A7V-lossless cut10.ARW 12 「A7V-lossless cut10.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 1 s
+A7V-lossless cut60.ARW 12 「A7V-lossless cut60.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 1 s
+A7V-lossless cut99.ARW 12 「A7V-lossless cut99.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 1 s
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @94> invalid value offset 298')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @118> invalid value offset 306')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 306 @130> invalid value offset 322')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 700 @190> invalid value offset 342')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34665 @202> invalid value offset 4544')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 50341 @214> invalid value offset 4438')
+<tifffile.TiffPages @145382> invalid offset to first page 145382
+<tifffile.TiffPages @8> invalid page offset 43718
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @94> invalid value offset 298')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @118> invalid value offset 306')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 306 @130> invalid value offset 322')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 700 @190> invalid value offset 342')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34665 @202> invalid value offset 4544')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 50341 @214> invalid value offset 4438')
+<tifffile.TiffPages @145382> invalid offset to first page 145382
+<tifffile.TiffPages @8> invalid page offset 43718
+A7V-lossless cut300.ARW 12 「A7V-lossless cut300.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 0 s
+A7V-lossless empty.ARW 12 「A7V-lossless empty.ARW」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+A7V-lossless head.ARW 25 opened | good 208 s
+A7V-lossless first.ARW 25 opened | good 209 s
+Corrupt JPEG data: premature end of data segment
+unknown file: data corrupted at 5539269
+unknown file: data corrupted at 5539269
+A7V-lossless everywhere.ARW 12 「A7V-lossless everywhere.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format） | good 2 s
+A7V-lossless zeros.ARW 25 opened | good 166 s
+Z50II-lossless cut10.NEF 12 「Z50II-lossless cut10.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 1 s
+unknown file: Unexpected end of file
+unknown file: Unexpected end of file
+Z50II-lossless cut60.NEF 12 「Z50II-lossless cut60.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 1 s
+unknown file: Unexpected end of file
+unknown file: Unexpected end of file
+Z50II-lossless cut99.NEF 12 「Z50II-lossless cut99.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error） | good 2 s
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 272 @46> invalid value offset 300')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 282 @70> invalid value offset 312')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @82> invalid value offset 320')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @106> invalid value offset 328')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 306 @118> invalid value offset 344')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 315 @130> invalid value offset 364')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 330 @142> invalid value offset 404')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 532 @190> invalid value offset 428')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 700 @202> invalid value offset 476')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 33432 @214> invalid value offset 35292')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34665 @226> invalid value offset 35368')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34853 @238> invalid value offset 222700')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 36867 @250> invalid value offset 35348')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 272 @46> invalid value offset 300')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 282 @70> invalid value offset 312')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @82> invalid value offset 320')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @106> invalid value offset 328')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 306 @118> invalid value offset 344')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 315 @130> invalid value offset 364')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 330 @142> invalid value offset 404')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 532 @190> invalid value offset 428')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 700 @202> invalid value offset 476')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 33432 @214> invalid value offset 35292')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34665 @226> invalid value offset 35368')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 34853 @238> invalid value offset 222700')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 36867 @250> invalid value offset 35348')
+Z50II-lossless cut300.NEF 12 「Z50II-lossless cut300.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 0 s
+Z50II-lossless empty.NEF 12 「Z50II-lossless empty.NEF」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+Z50II-lossless head.NEF 25 opened | good 115 s
+Z50II-lossless first.NEF 25 opened | good 92 s
+Corrupt JPEG data: premature end of data segment
+unknown file: data corrupted at 4635675
+unknown file: data corrupted at 4635675
+Z50II-lossless everywhere.NEF 12 「Z50II-lossless everywhere.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format） | good 1 s
+unknown file: data corrupted at 9167049
+unknown file: data corrupted at 9167049
+Z50II-lossless zeros.NEF 12 「Z50II-lossless zeros.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format） | good 1 s
+pair_linear cut10.dng 12 「pair_linear cut10.dng」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 0 s
+pair_linear cut60.dng 12 「pair_linear cut60.dng」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data） | good 0 s
+pair_linear cut99.dng 12 「pair_linear cut99.dng」無法讀取：檔案不完整、已損壞，或是不支援的格式。（failed to read 20280000 bytes, got 20076206） | good 0 s
+pair_linear cut300.dng 12 「pair_linear cut300.dng」無法讀取：檔案不完整、已損壞，或是不支援的格式。（corrupted IFD structure） | good 0 s
+pair_linear empty.dng 12 「pair_linear empty.dng」是空的檔案，可能是複製或下載沒有完成。 | good 0 s
+pair_linear head.dng 25 opened | good 13 s
+pair_linear first.dng 25 opened | good 13 s
+pair_linear everywhere.dng 25 opened | good 14 s
+pair_linear zeros.dng 25 opened | good 13 s
+118 photos, 1894 steps, 7 with a fault

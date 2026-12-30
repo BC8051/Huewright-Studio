@@ -1,0 +1,8 @@
+paste, even faces  stop       0.2 s  asked ['匯出仍在進行']  files 0  was running: EvenFaces._even_out.run
+FAULT [paste, even faces, wait] waited: quiet: {}
+FAULT [paste, even faces, wait] waited: quiet: {}
+FAULT [paste, even faces, wait] waited: quiet: {}
+FAULT [paste, even faces, wait] waited: quiet: {}
+paste, even faces  wait       2.5 s  asked ['匯出仍在進行', '依每張的臉微調']  files 0  was running: EvenFaces._even_out.run
+paste, even faces  cancel     2.4 s  asked ['匯出仍在進行', '依每張的臉微調']  files 0  was running: EvenFaces._even_out.run, _start_live_preview.work, _start_preview.work
+4 faults

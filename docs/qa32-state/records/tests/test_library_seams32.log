@@ -1,0 +1,20 @@
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+..This plugin does not support propagateSizeHints()
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+interface thread held for 1.2 s (before: MovedPhotos._look_for_moved.find | 資料夾共 2 張照片; after: Compare._start.run | 資料夾共 2 張照片)
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+This plugin does not support raise()
+This plugin does not support grabbing the keyboard
+......
+----------------------------------------------------------------------
+Ran 9 tests in 31.235s
+
+OK

@@ -1,0 +1,69 @@
+seed 11 step 0 key: 0 s, 288 MB
+seed 11 step 50 slider: 32 s, 1195 MB
+interface thread held for 1.0 s (before: idle | Redone: “Geometry”; after: idle | Redone: “Geometry”)
+interface thread held for 0.9 s (before: idle | Copied all settings from the current photo; after: idle | Copied all settings from the current photo)
+interface thread held for 0.9 s (before: idle | Saved as “Z_2-Edit.psd”; after: idle | Saved as “Z_2-Edit.psd”)
+interface thread held for 1.0 s (before: idle | Batch export done · 1 photos; after: idle | Batch export done · 1 photos)
+seed 11 step 100 slider: 59 s, 1222 MB
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+interface thread held for 1.7 s (before: _thumbnail_from_preview.<lambda> | Redone: “Batch Apply Adjustments”; after: idle | Redone: “Batch Apply Adjustments”)
+interface thread held for 1.3 s (before: idle | Reference loaded; after: idle | Reference loaded)
+interface thread held for 1.0 s (before: _start_live_preview.work | Redone: “Replace Sky”; after: _start_live_preview.work, _start_preview.work | Redone: “Replace Sky”)
+interface thread held for 2.0 s (before: idle | Undone: “Replace Sky · Sky Light”; after: idle | Undone: “Replace Sky · Sky Light”)
+interface thread held for 8.9 s (before: _thumbnail_from_preview.<lambda> | Saved as “Z_2-Edit_02.psd”; after: idle | Saved as “Z_2-Edit_02.psd”)
+interface thread held for 1.1 s (before: _start_preview.work | Undone: “AI Denoise”; after: _save_catalog.<lambda>, _start_preview.work | Redone: “Detail”)
+interface thread held for 1.4 s (before: EvenFaces._even_find.find, _start_preview.work | Copied 10 groups of settings; press Ctrl+V to paste them onto the selected photos; after: EvenFaces._even_find.find | Undone: “Shadows”)
+interface thread held for 0.8 s (before: idle | No face found in the source photo. The settings will be pasted as they are, without correction.; after: idle | No face found in the source photo. The settings will be pasted as they are, without correction.)
+seed 11 step 150 context: 110 s, 1444 MB
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+seed 11 step 200 button: 127 s, 1576 MB
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+interface thread held for 0.9 s (before: idle | No face found in the source photo. The settings will be pasted as they are, without correction.; after: idle | No face found in the source photo. The settings will be pasted as they are, without correction.)
+seed 11 step 250 menu: 140 s, 1580 MB
+/home/claude/work/qa-window/tone_relay/eyes.py:476: RuntimeWarning: invalid value encountered in add
+  inside = (found[:, 0] + found[:, 2] * .5 < w) & (found[:, 1] + found[:, 3] * .5 < h)
+interface thread held for 1.4 s (before: Compare._start.run, SettingsBeside._run_sidecars.work | Undone: “Paste All Settings”; after: Compare._start.run | 已復原「貼上全部設定」)
+steps {'key': 33, 'canvas': 28, 'button': 52, 'reference': 4, 'choose': 26, 'slider': 31, 'context': 10, 'burst': 8, 'rows': 3, 'language': 3, 'menu': 26, 'page': 14, 'typed': 4, 'paste': 11, 'undo': 19, 'combo': 12, 'single': 7, 'export': 3, 'photoshop': 1, 'sky': 3, 'resize': 2}
+  asked 1 x 'AlbumName: Create Album'
+  asked 2 x 'BatchActivity: 依每張的臉微調'
+  asked 4 x 'BatchActivity: 批次匯出'
+  asked 1 x 'ChooseAlbum: Add to Album'
+  asked 5 x 'CopySettingsDialog: Copy Settings'
+  asked 1 x 'DeletedDialog: Deleted Photos'
+  asked 1 x 'FactsPanel: '
+  asked 2 x 'QDialog: Quick start'
+  asked 1 x 'QInputDialog: Create Snapshot'
+  asked 1 x 'QInputDialog: Set Photo Tag'
+  asked 1 x 'QInputDialog: 設定照片標籤'
+  asked 1 x 'QMessageBox: About Huewright | Huewright Studio 3.1.0 · Build 31000\n\nPhotos and edits are p'
+  asked 1 x 'QMessageBox: Batch Export Finished | 1 / 1 photos done, 1 files exported'
+  asked 1 x 'QMessageBox: Could Not Open Photo | “G_broken.jpg” cannot be read: it is incomplete, damaged or '
+  asked 1 x 'QMessageBox: Portrait V2 (research) model terms | Portrait V2 is a research feature that uses the research mod'
+  asked 1 x 'QMessageBox: Saved as “Z_2-Edit.psd” | Huewright cannot read PSD files. In Photoshop, use Save As a'
+  asked 1 x 'QMessageBox: Saved as “Z_2-Edit_02.psd” | Huewright cannot read PSD files. In Photoshop, use Save As a'
+  asked 1 x 'QMessageBox: Virtual Copy | This photo now has two versions, each with its own edits, ra'
+  asked 1 x 'RulesDialog: Rules for Newly Opened Photos'
+  asked 4 x 'SimpleExportDialog: Export'
+  asked 8 x 'menu'
+WORDS en '亮部 0 · 陰影 0' <- MainWindow Huewright Studio | QLabel Meta.text | seed 11 step 69 canvas
+WORDS en '批次匯出' <- BatchActivity 批次匯出 | BatchActivity.windowTitle | seed 11 step 90 button
+WORDS en '準備照片…' <- BatchActivity 批次匯出 | QLabel.text | seed 11 step 90 button
+WORDS en '停止後續照片' <- BatchActivity 批次匯出 | QPushButton.text | seed 11 step 90 button
+WORDS en '依每張的臉微調' <- BatchActivity 依每張的臉微調 | BatchActivity.windowTitle | seed 11 step 159 button
+WORDS en '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）' <- MainWindow Huewright Studio | QListView Filmstrip(0) | seed 11 step 159 button
+  alert ('已存成「Z_2-Edit.psd」', 'PSD 檔 Huewright 讀不了。請在 Photoshop 用「另存新檔」選 TIFF（可以保留圖層），存在同一個資料夾。')
+  alert ('已存成「Z_2-Edit_02.psd」', 'PSD 檔 Huewright 讀不了。請在 Photoshop 用「另存新檔」選 TIFF（可以保留圖層），存在同一個資料夾。')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 11: 300 steps, 189 s, 0 faults, 26 pictures made again, 28 records read again, memory [288, 1195, 1222, 1444, 1576, 1580]
+rc 0

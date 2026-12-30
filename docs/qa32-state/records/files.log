@@ -1,0 +1,22 @@
+   275 .RAF: attribute 
+   289 .RAF: bits 
+   258 .RAF: cut 
+   258 .RAF: other 
+   286 .RAF: record 
+   284 .RAF: text 
+   291 .jpg: attribute 
+   255 .jpg: bits 
+   280 .jpg: cut 
+   279 .jpg: other 
+   273 .jpg: record 
+   272 .jpg: text 
+     3 WRONG command: record: RecursionError decoder.py:353 maximum recursion depth exceeded while decoding a JSON array from a unicode string 
+     3 WRONG find: record: RecursionError decoder.py:353 maximum recursion depth exceeded while decoding a JSON array from a unicode string 
+  1488 asked: the file is as it was 
+  3297 no file of ours is left over 
+  1804 only a damaged file is refused 
+  1804 refused: the file is as it was 
+   490 settings nobody could read are kept 
+   427 settings that were replaced are kept 
+  3297 the photo itself 
+  1493 written: it can be read 

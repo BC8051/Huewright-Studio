@@ -1,0 +1,57 @@
+seed 1 step 0 button: 0 s, 241 MB
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+seed 1 step 50 canvas: 40 s, 1464 MB
+interface thread held for 0.9 s (before: _match.work, browse_folder.scan | 读取文件夹「photos」…; after: _match.work | 文件夹共 15 张照片)
+interface thread held for 2.3 s (before: idle | 文件夹共 15 张照片; after: idle | 文件夹共 15 张照片)
+interface thread held for 0.9 s (before: idle | 富士 RAW 快速显影已关闭; after: idle | 富士 RAW 快速显影已关闭)
+interface thread held for 2.3 s (before: idle | 已在 Photoshop 打开“70D-full-编辑.tif”，存储后会自动加入列表; after: idle | 已在 Photoshop 打开“70D-full-编辑.tif”，存储后会自动加入列表)
+interface thread held for 0.8 s (before: SettingsBeside._run_sidecars.work, _start_preview.work | 已重做“复制光源”; after: SettingsBeside._run_sidecars.work, _load_source.read, _start_preview.work | “70D-full-编辑.tif”已加入列表，在原照片旁边)
+seed 1 step 100 slider: 121 s, 1677 MB
+interface thread held for 1.0 s (before: EvenFaces._even_find.find, EvenFaces._even_out.run, _load_source.read | 解码来源照片…; after: EvenFaces._even_find.find, EvenFaces._even_out.run, _load_source.read | Decoding source photo…)
+interface thread held for 1.0 s (before: _start_preview.work | Undone: “Light Y Position”; after: idle | Redone: “Light Distance”)
+seed 1 step 150 slider: 153 s, 1765 MB
+interface thread held for 0.8 s (before: _file_digest_soon.<lambda>, _start_preview.work | Source photo loaded; after: idle | Source photo loaded)
+interface thread held for 1.0 s (before: PhotoshopTrip._bring_back.read | Redone: “Match Color”; after: idle | Source photo loaded)
+seed 1 step 200 single: 267 s, 2203 MB
+interface thread held for 1.0 s (before: EvenFaces._even_find.find, _load_source.read, _start_thumbnails.read | Source photo loaded; after: EvenFaces._even_find.find, EvenFaces._even_out.run, _start_thumbnails.read | Settings pasted onto 1 photos)
+interface thread held for 1.0 s (before: EvenFaces._even_out.run, SettingsBeside._run_sidecars.work, _start_live_preview.work, _start_thumbnails.read | B_two.jpg; after: EvenFaces._even_find.find, SettingsBeside._run_sidecars.work, _start_thumbnails.read | Stopped evening out faces)
+interface thread held for 2.1 s (before: idle | Undone: “Scene Effects · Snow”; after: SettingsBeside._run_sidecars.work, _load_source.read | Redone: “Replace Sky”)
+interface thread held for 0.8 s (before: SettingsBeside._run_sidecars.work, _load_source.read | Redone: “Replace Sky”; after: SettingsBeside._run_sidecars.work, _load_source.read, _start_preview.work | Redone: “Remove New Sky”)
+seed 1 step 250 key: 304 s, 2455 MB
+steps {'button': 54, 'slider': 37, 'context': 19, 'key': 27, 'choose': 21, 'page': 12, 'combo': 12, 'rows': 2, 'paste': 7, 'canvas': 31, 'single': 12, 'sky': 6, 'export': 3, 'undo': 12, 'language': 1, 'menu': 24, 'burst': 5, 'folder': 3, 'resize': 3, 'reference': 1, 'typed': 6, 'photoshop': 2}
+  asked 1 x 'AlbumName: Create Album'
+  asked 4 x 'BatchActivity: 依每張的臉微調'
+  asked 266 x 'BatchActivity: 批次匯出'
+  asked 1 x 'ChooseAlbum: Add to Album'
+  asked 1 x 'ChooseAlbum: 加入相册'
+  asked 3 x 'CopySettingsDialog: Copy Settings'
+  asked 1 x 'CopySettingsDialog: 复制设置'
+  asked 1 x 'CopySettingsDialog: 複製設定'
+  asked 3 x 'ExportDialog: Batch Export Photos'
+  asked 1 x 'ExportDialog: 批量导出照片'
+  asked 4 x 'QColorDialog: Text Color'
+  asked 1 x 'QColorDialog: 文字顏色'
+  asked 1 x 'QDialog: Depth Anything V2 Small · 标准 FP32'
+  asked 2 x 'QDialog: Export Watermark'
+  asked 3 x 'QDialog: 匯出浮水印'
+  asked 1 x 'QInputDialog: Set Photo Tag'
+  asked 1 x 'QMessageBox: Batch Export Stopped | 2 / 16 photos done, 4 files exported\n14 photos were not proc'
+  asked 1 x 'QMessageBox: Cannot Edit in Photoshop | G_broken.jpg\n「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncate'
+  asked 1 x 'QMessageBox: Delete Version | Delete the version “Small for Clients”? Files that were expo'
+  asked 1 x 'QMessageBox: Even Out Faces | 3 photo(s) not analyzed yet: settings pasted as they are'
+  asked 1 x 'QMessageBox: Even Out Faces | 4 photo(s) not analyzed yet: settings pasted as they are'
+  asked 1 x 'QMessageBox: Even Out Faces | 9 photo(s) not analyzed yet: settings pasted as they are'
+  asked 1 x 'QMessageBox: Export | Enter watermark text.'
+  asked 2 x 'QMessageBox: RAW Converter Required | Install or locate Adobe DNG Converter.'
+  asked 2 x 'QMessageBox: 無法開啟這張照片 | 「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）'
+  asked 2 x 'QMessageBox: 需要 RAW 转换器 | 请安装或指定 Adobe DNG Converter。'
+  asked 7 x 'SimpleExportDialog: Export'
+  asked 1 x 'SimpleExportDialog: 匯出'
+  asked 1 x 'SimpleExportDialog: 导出'
+  asked 1 x 'VersionEditor: Version Settings'
+  asked 17 x 'menu'
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法在 Photoshop 編輯', 'G_broken.jpg\n「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 1: 300 steps, 343 s, 0 faults, 28 pictures made again, 30 records read again, memory [241, 1464, 1677, 1765, 2203, 2455]
+rc 0

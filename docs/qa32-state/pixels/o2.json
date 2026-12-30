@@ -1,0 +1,47 @@
+{
+ "0": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "retouch",
+   "template",
+   "effects",
+   "masks",
+   "glow",
+   "film",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    45.96,
+    0.5061
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "1": {
+  "photo": "person1800.jpg",
+  "about": [
+   "eye make-up",
+   "face form",
+   "one person",
+   "template",
+   "masks"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    45.04,
+    0.0584
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

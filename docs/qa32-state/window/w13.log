@@ -1,0 +1,23 @@
+seed 13 step 0 slider: 0 s, 289 MB
+seed 13 step 50 canvas: 8 s, 368 MB
+seed 13 step 100 page: 13 s, 378 MB
+seed 13 step 150 slider: 20 s, 386 MB
+seed 13 step 200 burst: 35 s, 615 MB
+seed 13 step 250 choose: 44 s, 676 MB
+steps {'slider': 26, 'combo': 20, 'button': 62, 'typed': 10, 'key': 44, 'single': 8, 'export': 4, 'folder': 6, 'canvas': 23, 'undo': 11, 'page': 14, 'choose': 24, 'menu': 17, 'context': 10, 'rows': 8, 'language': 2, 'paste': 4, 'photoshop': 1, 'resize': 3, 'burst': 3}
+  asked 1 x 'AlbumName: 建立相簿'
+  asked 1 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'ExportDialog: 批次匯出照片'
+  asked 1 x 'FactsPanel: '
+  asked 2 x 'PreferencesDialog: 偏好設定'
+  asked 1 x 'QDialog: 快速上手'
+  asked 1 x 'QMessageBox: 人像 V2（研究）模型授權 | 人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 Huewright，各有自己的授權條款；其中部分只允許個人、非'
+  asked 1 x 'QMessageBox: 已存成「Z_1-編輯.psd」 | PSD 檔 Huewright 讀不了。請在 Photoshop 用「另存新檔」選 TIFF（可以保留圖層），存在同一個'
+  asked 1 x 'QMessageBox: 批次匯出完成 | 1 / 1 張已完成，共匯出 1 個檔案'
+  asked 1 x 'QMessageBox: 關於拾色 RAW | Huewright Studio 3.1.0 · Build 31000\n\n照片與修飾在本機處理。'
+  asked 1 x 'SimpleExportDialog: 匯出'
+  asked 2 x 'ToolSearch: 修圖工具搜尋'
+  asked 11 x 'menu'
+  alert ('已存成「Z_1-編輯.psd」', 'PSD 檔 Huewright 讀不了。請在 Photoshop 用「另存新檔」選 TIFF（可以保留圖層），存在同一個資料夾。')
+seed 13: 300 steps, 83 s, 0 faults, 11 pictures made again, 28 records read again, memory [289, 368, 378, 386, 615, 676]
+rc 0

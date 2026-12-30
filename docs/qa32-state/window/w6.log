@@ -1,0 +1,189 @@
+seed 6 step 0 folder: 0 s, 248 MB
+interface thread held for 1.5 s (before: _start_film_thumbs.work, _start_live_preview.work, _start_preview.work | 已重做「亮部」; after: _start_film_thumbs.work | 已重做「亮部」)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.0 s (before: idle | 已貼上 3 張照片的設定; after: idle | 已復原「亮部」)
+interface thread held for 2.0 s (before: SettingsBeside._run_sidecars.work, _start_preview.work | 已復原「黑色」; after: idle | 已重做「換天空」)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+seed 6 step 50 button: 40 s, 645 MB
+interface thread held for 0.9 s (before: _start_thumbnails.read, _thumbnail_from_preview.<lambda> | 已重做「亮部」; after: EvenFaces._even_find.find, EvenFaces._even_out.run, _load_source.read | 已貼上 10 張照片的設定)
+interface thread held for 0.9 s (before: idle | 來源照片已載入; after: idle | 已復原「亮部」)
+interface thread held for 1.0 s (before: idle | 已復原「亮部」; after: SettingsBeside._run_sidecars.work | 已重做「黑色」)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.9 s (before: RemovalPanel._detect.work, SettingsBeside._run_sidecars.work, _start_thumbnails.read | 已重做「貼上全部設定」; after: RemovalPanel._detect.work, SettingsBeside._run_sidecars.work | 已重做「亮部」)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.8 s (before: SettingsBeside._run_sidecars.work | 已復原「亮部」; after: idle | 已重做「換天空」)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.9 s (before: SettingsBeside._run_sidecars.work | 已重做「換天空」; after: SettingsBeside._run_sidecars.work, _start_thumbnails.read | 已重做「高光門檻」)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.7 s (before: idle | 已把 24 張照片的設定存到照片旁邊; after: idle | 已把 24 张照片的设置存到照片旁边)
+seed 6 step 100 language: 83 s, 761 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.8 s (before: idle | 已把 24 张照片的设置存到照片旁边; after: idle | 已把 24 张照片的设置存到照片旁边)
+interface thread held for 1.5 s (before: idle | 已把 24 张照片的设置存到照片旁边; after: idle | 已复原“换天空”)
+interface thread held for 2.3 s (before: idle | 已复原“换天空”; after: SettingsBeside._run_sidecars.work | 已重做“高光”)
+interface thread held for 1.2 s (before: SettingsBeside._run_sidecars.work, _start_preview.work | 已重做“粘贴全部设置”; after: SettingsBeside._run_sidecars.work | 已重做“对比”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.1 s (before: EvenFaces._even_find.find | 已把 23 张照片的设置存到照片旁边; after: EvenFaces._even_find.find, EvenFaces._even_out.run | 已粘贴 3 张照片的设置)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.9 s (before: EvenFaces._even_find.find, EvenFaces._even_out.run, _save_catalog.<lambda>, _start_preview.work, _start_thumbnails.read | 已粘贴 3 张照片的设置; after: EvenFaces._even_find.find, EvenFaces._even_out.run, SettingsBeside._run_sidecars.work | 已粘贴 3 张照片的设置)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.6 s (before: idle | 来源照片没有找到脸，设置会照原样贴上，不会微调。; after: idle | 来源照片没有找到脸，设置会照原样贴上，不会微调。)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.3 s (before: idle | 已粘贴 1 张照片的设置; after: idle | 已粘贴 1 张照片的设置)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.9 s (before: _save_catalog.<lambda> | 已复原“对比”; after: SettingsBeside._run_sidecars.work | 已复原“换天空”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.9 s (before: idle | 已把 32 张照片的设置存到照片旁边; after: idle | 已把 32 张照片的设置存到照片旁边)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+FAULT [seed 6 step 150 canvas] stored: photos/A_1.jpg: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/A_2.jpg: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/B_two.jpg: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/C_0.jpg: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/C_1.jpg: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/C_2.jpg: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/D_turned.jpg: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/E_16.tif: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/E_8.tif: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/F_tiny.png: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+FAULT [seed 6 step 150 canvas] stored: photos/G_broken.jpg: .settings.grade.curves.rgb[0][0]: 0.0 -> 0; .settings.grade.curves.rgb[0][1]: 0.0 -> 0; .settings.grade.curves.rgb[1][0]: 1.0 -> 1; .settings.grade.curves.rgb[1][1]: 1.0 -> 1; .settings.grade.curves.luma[0][0]: 0.0 -> 0; .settings.grade.curves.luma[0][1]: 0.0 -> 0; .settings.grade.curves.luma[1][0]: 1.0 -> 1; .settings.grade.curves.luma[1][1]: 1.0 -> 1; .settings.grade.curves.blue[0][0]: 0.0 -> 0; .settings.grade.curves.blue[0][1]: 0.0 -> 0; .settings.grade.curves.blue[1][0]: 1.0 -> 1; .settings.grade.curves.blue[1][1]: 1.0 -> 1; .settings.grade.curves.green[0][0]: 0.0 -> 0; .settings.grade.curves.green[0][1]: 0.0 -> 0; .settings.grade.curves.green[1][0]: 1.0 -> 1; .settings.grade.curves.green[1][1]: 1.0 -> 1; .settings.grade.curves.red[0][0]: 0.0 -> 0; .settings.grade.curves.red[0][1]: 0.0 -> 0; .settings.grade.curves.red[1][0]: 1.0 -> 1; .settings.grade.curves.red[1][1]: 1.0 -> 1 marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+  the way here:
+      button 效果
+    139 slider
+    140 key
+      key 3 (rate3) on MainWindow
+    141 undo
+      undo / redo
+    142 key
+      key Backspace (delete) on MainWindow
+    143 page
+      page remove
+    144 page
+      page remove
+    145 single
+    146 key
+      key P (photos_panel) on MainWindow
+    147 photoshop
+      Photoshop
+    148 resize
+      size
+    149 undo
+      undo / redo
+      message: 无法在 Photoshop 中编辑 | 'A_2.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nB_two.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\n'
+    150 canvas
+      double on Canvas
+seed 6 step 150 canvas: 131 s, 802 MB
+interface thread held for 0.8 s (before: idle | 文件夹共 15 张照片; after: idle | 文件夹共 15 张照片)
+interface thread held for 1.1 s (before: idle | 来源照片已加载; after: idle | 来源照片已加载)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.1 s (before: idle | 另有 1 张尚未分析，设置照原样贴上; after: idle | 另有 1 张尚未分析，设置照原样贴上)
+interface thread held for 1.3 s (before: idle | 已复原“粘贴全部设置”; after: idle | 已复原“粘贴全部设置”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.6 s (before: idle | 已在 Photoshop 打开“Z_0-编辑.tif”，存储后会自动加入列表; after: PhotoshopTrip._bring_back.read | 已在 Photoshop 打开“Z_0-编辑.tif”，存储后会自动加入列表)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+seed 6 step 200 canvas: 160 s, 929 MB
+interface thread held for 1.3 s (before: idle | 文件夹共 4 张照片; after: idle | 文件夹共 4 张照片)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.3 s (before: idle | 来源照片已加载; after: idle | 来源照片已加载)
+interface thread held for 1.1 s (before: idle | 已创建快照“旅行”; after: idle | 已创建快照“旅行”)
+interface thread held for 1.0 s (before: _request_detection.work | 已复原“脸部立体”; after: _request_detection.work | 已复原“脸部立体”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.9 s (before: idle | 已复原“脸部立体”; after: idle | 已复原“脸部立体”)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.8 s (before: _request_detection.work | 已重做“水平翻转”; after: EvenFaces._even_find.find, EvenFaces._even_out.run, _request_detection.work | 已粘贴 1 张照片的设置)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+seed 6 step 250 button: 190 s, 1293 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 1.2 s (before: idle | 来源照片没有找到脸，设置会照原样贴上，不会微调。; after: idle | 来源照片没有找到脸，设置会照原样贴上，不会微调。)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 2.0 s (before: idle | 已从照片列表移除 2 张; after: idle | 已从照片列表移除 2 张)
+interface thread held for 2.8 s (before: idle | 来源照片已加载; after: idle | 来源照片已加载)
+interface thread held for 0.8 s (before: idle | 来源照片已加载; after: idle | 已重做“粘贴全部设置”)
+interface thread held for 2.3 s (before: _thumbnail_from_preview.<lambda> | 已重做“粘贴全部设置”; after: idle | 已重做“粘贴全部设置”)
+interface thread held for 1.3 s (before: idle | 已重做“粘贴全部设置”; after: idle | 已重做“粘贴全部设置”)
+interface thread held for 1.8 s (before: idle | 来源照片已加载; after: idle | 来源照片已加载)
+interface thread held for 1.7 s (before: idle | 已重做“粘贴全部设置”; after: idle | 已重做“粘贴全部设置”)
+steps {'folder': 6, 'context': 7, 'reference': 2, 'menu': 16, 'undo': 13, 'combo': 13, 'burst': 10, 'button': 44, 'choose': 23, 'canvas': 26, 'key': 40, 'slider': 36, 'page': 18, 'single': 12, 'sky': 3, 'paste': 12, 'typed': 9, 'language': 1, 'export': 4, 'photoshop': 3, 'resize': 1, 'rows': 1}
+  asked 19 x 'BatchActivity: 依每張的臉微調'
+  asked 2 x 'ChooseAlbum: 加入相册'
+  asked 7 x 'CopySettingsDialog: 复制设置'
+  asked 1 x 'CopySettingsDialog: 複製設定'
+  asked 2 x 'FactsPanel: '
+  asked 1 x 'QColorDialog: 底色'
+  asked 9 x 'QColorDialog: 文本颜色'
+  asked 4 x 'QDialog: 导出水印'
+  asked 1 x 'QInputDialog: 创建快照'
+  asked 1 x 'QMessageBox: 依每張的臉微調 | 另有 10 張尚未分析，設定照原樣貼上'
+  asked 1 x 'QMessageBox: 导出 | 请输入水印文本。'
+  asked 1 x 'QMessageBox: 按每张的脸微调 | 另有 3 张尚未分析，设置照原样贴上'
+  asked 1 x 'QMessageBox: 无法在 Photoshop 中编辑 | A_2.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nB_two.jpg\n換天空需要場景模型 E'
+  asked 1 x 'QMessageBox: 无法在 Photoshop 中编辑 | Z_0.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。'
+  asked 1 x 'QMessageBox: 无法打开这张照片 | “G_broken.jpg”无法读取：文件不完整、已损坏，或是不支持的格式。（Truncated File Read）'
+  asked 1 x 'QMessageBox: 無法開啟這張照片 | 「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）'
+  asked 1 x 'QMessageBox: 虚拟副本 | 同一张照片现在有两个版本，各有自己的编辑、评分、旗标和标签，可以分别导出。硬盘上的照片还是一个文件。'
+  asked 1 x 'SimpleExportDialog: 匯出'
+  asked 13 x 'SimpleExportDialog: 导出'
+  asked 2 x 'ToolSearch: 修圖工具搜尋'
+  asked 5 x 'VersionEditor: 版本设置'
+  asked 10 x 'menu'
+WORDS zh-Hans '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）' <- MainWindow 拾色 RAW · Huewright | QListView Filmstrip(0) | seed 6 step 109 canvas
+WORDS zh-Hans '沒有資料  (12)' <- MainWindow 拾色 RAW · Huewright | QComboBox[4] | seed 6 step 109 canvas
+WORDS zh-Hans '依每張的臉微調' <- BatchActivity 依每張的臉微調 | BatchActivity.windowTitle | seed 6 step 117 menu
+WORDS zh-Hans '準備照片…' <- BatchActivity 依每張的臉微調 | QLabel.text | seed 6 step 117 menu
+WORDS zh-Hans '停止後續照片' <- BatchActivity 依每張的臉微調 | QPushButton.text | seed 6 step 117 menu
+WORDS zh-Hans 'A_2.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nB_two.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nC_0.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nC_1.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nC_2.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。' <- QMessageBox 无法在 Photoshop 中编辑 | QMessageBox.text | seed 6 step 149 undo
+WORDS zh-Hans 'Z_0.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。' <- QMessageBox 无法在 Photoshop 中编辑 | QMessageBox.text | seed 6 step 207 single
+WORDS zh-Hans '無日期' <- VersionEditor 版本设置 | QLineEdit.text | seed 6 step 237 button
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法在 Photoshop 編輯', 'A_2.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nB_two.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nC_0.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nC_1.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。\n\nC_2.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法在 Photoshop 編輯', 'Z_0.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。')
+seed 6: 300 steps, 328 s, 11 faults, 26 pictures made again, 24 records read again, memory [248, 645, 761, 802, 929, 1293]
+rc 0

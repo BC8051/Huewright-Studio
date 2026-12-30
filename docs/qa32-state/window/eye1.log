@@ -1,0 +1,26 @@
+....This plugin does not support propagateSizeHints()
+........This plugin does not support propagateSizeHints()
+.....interface thread held for 0.9 s (before: _start_thumbnails.read | 資料夾共 8 張照片; after: browse_folder.scan | 讀取資料夾「photos」…)
+......interface thread held for 1.0 s (before: _start_thumbnails.read | 資料夾共 8 張照片; after: browse_folder.scan | 讀取資料夾「photos」…)
+....This plugin does not support propagateSizeHints()
+...This plugin does not support propagateSizeHints()
+.......This plugin does not support propagateSizeHints()
+..WARNING:tone_relay.ui_watch:interface thread held for 5.6 s (before: _start_thumbnails.read | 資料夾共 8 張照片; after: idle | 資料夾共 8 張照片)
+WARNING:tone_relay.ui_watch:interface thread held for 3.2 s (before: idle | The position you set was dropped; after: idle | The position you set was dropped)
+.WARNING:tone_relay.ui_watch:interface thread held for 1.0 s (before: Eyes._start.run | Source photo loaded; after: idle | 來源照片已載入)
+...This plugin does not support propagateSizeHints()
+..This plugin does not support propagateSizeHints()
+........F.......................
+======================================================================
+FAIL: test_flipping_fast_opens_no_photo_and_resting_opens_one (test_eye_view31.Single.test_flipping_fast_opens_no_photo_and_resting_opens_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/claude/work/qa-window/tests/test_eye_view31.py", line 886, in test_flipping_fast_opens_no_photo_and_resting_opens_one
+    self.assertLess(finished, 25)                                              # (most were passed: the search was stopped)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 27 not less than 25
+
+----------------------------------------------------------------------
+Ran 77 tests in 167.278s
+
+FAILED (failures=1)

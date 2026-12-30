@@ -1,0 +1,1037 @@
+{
+ "0": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "retouch",
+   "template",
+   "effects",
+   "masks",
+   "glow",
+   "film",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    45.96,
+    0.5061
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "1": {
+  "photo": "person1800.jpg",
+  "about": [
+   "eye make-up",
+   "face form",
+   "one person",
+   "template",
+   "masks"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    45.04,
+    0.0584
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "2": {
+  "photo": "Z50II-lossless.NEF",
+  "about": [
+   "lensfun",
+   "look",
+   "sky",
+   "effects"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    72.33,
+    1.1475
+   ],
+   "developed": [
+    73.21,
+    1.2109
+   ]
+  }
+ },
+ "3": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "distortion",
+   "face form",
+   "one person",
+   "sky",
+   "noise"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    36.73,
+    0.1932
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "4": {
+  "photo": "X-T30III.RAF",
+  "about": [
+   "match",
+   "effects",
+   "glow"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    91.25,
+    3.4355
+   ],
+   "developed": [
+    76.18,
+    2.5823
+   ]
+  }
+ },
+ "5": {
+  "photo": "person1800.jpg",
+  "about": [
+   "eye make-up",
+   "template",
+   "sky"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    102.9,
+    0.0706
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "6": {
+  "photo": "R8-HDR-PQ.CR3",
+  "about": [
+   "distortion",
+   "look",
+   "retouch",
+   "face form",
+   "one person",
+   "match",
+   "sky",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    48.43,
+    0.8091
+   ],
+   "developed": [
+    15.84,
+    0.4812
+   ]
+  }
+ },
+ "7": {
+  "photo": "xt5_2400.jpg",
+  "about": [
+   "effects",
+   "noise",
+   "crop"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    59.25,
+    0.7971
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "8": {
+  "photo": "S1II.RW2",
+  "about": [
+   "masks",
+   "film",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    93.33,
+    1.6184
+   ],
+   "developed": [
+    72.04,
+    1.3762
+   ]
+  }
+ },
+ "9": {
+  "photo": "p1700.jpg",
+  "about": [
+   "retouch",
+   "one person",
+   "template",
+   "sky",
+   "effects",
+   "noise",
+   "glow",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    28.76,
+    0.1348
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "10": {
+  "photo": "OM-3.ORF",
+  "about": [
+   "vignetting",
+   "lensfun",
+   "film",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    87.96,
+    3.3935
+   ],
+   "developed": [
+    113.0,
+    2.8676
+   ]
+  }
+ },
+ "11": {
+  "photo": "70D-full.CR2",
+  "about": [
+   "distortion",
+   "match",
+   "effects",
+   "masks",
+   "heal",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    99.89,
+    1.624
+   ],
+   "developed": [
+    47.07,
+    1.3508
+   ]
+  }
+ },
+ "12": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "retouch",
+   "template",
+   "effects"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    17.12,
+    0.1498
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "13": {
+  "photo": "person1800.jpg",
+  "about": [
+   "retouch",
+   "eye make-up",
+   "one person",
+   "heal",
+   "crop"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    47.43,
+    0.0184
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "14": {
+  "photo": "Z50II-lossless.NEF",
+  "about": [
+   "sky"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    127.94,
+    1.2957
+   ],
+   "developed": [
+    79.03,
+    1.4365
+   ]
+  }
+ },
+ "15": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "masks",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    14.58,
+    0.0309
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "16": {
+  "photo": "X-T30III.RAF",
+  "about": [
+   "distortion",
+   "lens mode",
+   "heal",
+   "crop"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    73.4,
+    2.475
+   ],
+   "developed": [
+    73.95,
+    2.5523
+   ]
+  }
+ },
+ "17": {
+  "photo": "person1800.jpg",
+  "about": [
+   "eye make-up",
+   "face form",
+   "one person",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    35.93,
+    0.0065
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "18": {
+  "photo": "R8-HDR-PQ.CR3",
+  "about": [
+   "distortion",
+   "vignetting",
+   "look",
+   "match",
+   "sky",
+   "masks",
+   "film",
+   "heal",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    62.67,
+    1.0082
+   ],
+   "developed": [
+    15.96,
+    0.4893
+   ]
+  }
+ },
+ "19": {
+  "photo": "xt5_2400.jpg",
+  "about": [
+   "match",
+   "effects",
+   "glow"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    73.05,
+    0.6586
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "20": {
+  "photo": "S1II.RW2",
+  "about": [
+   "vignetting",
+   "look",
+   "effects",
+   "film",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    57.46,
+    0.9056
+   ],
+   "developed": [
+    63.55,
+    0.927
+   ]
+  }
+ },
+ "21": {
+  "photo": "p1700.jpg",
+  "about": [
+   "face form",
+   "template",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    37.16,
+    0.0201
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "22": {
+  "photo": "OM-3.ORF",
+  "about": [
+   "distortion",
+   "vignetting",
+   "masks",
+   "glow",
+   "heal",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    100.25,
+    3.2444
+   ],
+   "developed": [
+    127.25,
+    3.4182
+   ]
+  }
+ },
+ "23": {
+  "photo": "70D-full.CR2",
+  "about": [
+   "lensfun",
+   "match",
+   "masks",
+   "glow",
+   "heal",
+   "crop"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    91.39,
+    1.6739
+   ],
+   "developed": [
+    57.86,
+    1.2729
+   ]
+  }
+ },
+ "24": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "vignetting",
+   "retouch",
+   "one person",
+   "match",
+   "sky",
+   "effects",
+   "noise",
+   "film"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    23.1,
+    0.5064
+   ],
+   "developed": [
+    3.53,
+    0.0098
+   ]
+  }
+ },
+ "25": {
+  "photo": "person1800.jpg",
+  "about": [
+   "retouch",
+   "eye make-up",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    47.08,
+    0.0016
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "26": {
+  "photo": "Z50II-lossless.NEF",
+  "about": [
+   "distortion",
+   "lens mode",
+   "look",
+   "masks",
+   "glow",
+   "heal"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    62.08,
+    1.4306
+   ],
+   "developed": [
+    65.11,
+    1.2376
+   ]
+  }
+ },
+ "27": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "retouch",
+   "eye make-up",
+   "face form",
+   "template",
+   "sky",
+   "effects",
+   "masks"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    61.09,
+    0.2267
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "28": {
+  "photo": "X-T30III.RAF",
+  "about": [
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    79.14,
+    2.7269
+   ],
+   "developed": [
+    76.18,
+    2.5823
+   ]
+  }
+ },
+ "29": {
+  "photo": "person1800.jpg",
+  "about": [
+   "vignetting",
+   "eye make-up",
+   "sky",
+   "effects",
+   "heal"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    32.86,
+    0.0499
+   ],
+   "developed": [
+    0.34,
+    0.0016
+   ]
+  }
+ },
+ "30": {
+  "photo": "R8-HDR-PQ.CR3",
+  "about": [
+   "vignetting",
+   "lens mode",
+   "lensfun",
+   "look",
+   "eye make-up",
+   "face form",
+   "one person",
+   "sky",
+   "glow",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    17.79,
+    0.403
+   ],
+   "developed": [
+    14.2,
+    0.418
+   ]
+  }
+ },
+ "31": {
+  "photo": "xt5_2400.jpg",
+  "about": [
+   "match",
+   "sky",
+   "effects",
+   "masks",
+   "film",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    58.0,
+    0.8107
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "32": {
+  "photo": "S1II.RW2",
+  "about": [
+   "distortion",
+   "look",
+   "sky",
+   "effects",
+   "masks",
+   "film",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    108.97,
+    0.8405
+   ],
+   "developed": [
+    96.86,
+    1.0806
+   ]
+  }
+ },
+ "33": {
+  "photo": "p1700.jpg",
+  "about": [
+   "one person",
+   "template",
+   "sky"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    29.9,
+    0.0412
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "34": {
+  "photo": "OM-3.ORF",
+  "about": [
+   "lensfun",
+   "sky",
+   "effects",
+   "masks",
+   "crop"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    109.82,
+    1.7626
+   ],
+   "developed": [
+    113.51,
+    2.9644
+   ]
+  }
+ },
+ "35": {
+  "photo": "70D-full.CR2",
+  "about": [
+   "vignetting",
+   "sky",
+   "masks",
+   "film",
+   "heal",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    57.85,
+    1.288
+   ],
+   "developed": [
+    49.26,
+    1.4138
+   ]
+  }
+ },
+ "36": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "retouch",
+   "template",
+   "masks",
+   "film",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    37.44,
+    0.331
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "37": {
+  "photo": "person1800.jpg",
+  "about": [
+   "retouch",
+   "sky",
+   "noise",
+   "film",
+   "crop"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    23.87,
+    0.2062
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "38": {
+  "photo": "Z50II-lossless.NEF",
+  "about": [
+   "sky",
+   "glow",
+   "heal",
+   "crop",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    92.89,
+    1.2289
+   ],
+   "developed": [
+    79.03,
+    1.4365
+   ]
+  }
+ },
+ "39": {
+  "photo": "pair1900.jpg",
+  "about": [
+   "retouch",
+   "eye make-up",
+   "face form",
+   "template",
+   "sky",
+   "effects",
+   "noise",
+   "film",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    64.43,
+    0.325
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "40": {
+  "photo": "X-T30III.RAF",
+  "about": [
+   "vignetting",
+   "sky",
+   "effects"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    67.01,
+    2.0924
+   ],
+   "developed": [
+    68.11,
+    2.3258
+   ]
+  }
+ },
+ "41": {
+  "photo": "person1800.jpg",
+  "about": [
+   "sky",
+   "masks",
+   "heal",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    37.43,
+    0.0485
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "42": {
+  "photo": "R8-HDR-PQ.CR3",
+  "about": [
+   "vignetting",
+   "lensfun",
+   "retouch",
+   "eye make-up",
+   "one person",
+   "glow",
+   "film",
+   "heal",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    15.91,
+    0.5265
+   ],
+   "developed": [
+    15.6,
+    0.4658
+   ]
+  }
+ },
+ "43": {
+  "photo": "xt5_2400.jpg",
+  "about": [
+   "distortion",
+   "template",
+   "sky",
+   "noise"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    36.96,
+    0.6685
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "44": {
+  "photo": "S1II.RW2",
+  "about": [
+   "sky",
+   "masks",
+   "glow",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    58.65,
+    0.9282
+   ],
+   "developed": [
+    72.04,
+    1.3762
+   ]
+  }
+ },
+ "45": {
+  "photo": "p1700.jpg",
+  "about": [
+   "vignetting",
+   "retouch",
+   "one person",
+   "noise",
+   "glow",
+   "geometry"
+  ],
+  "faults": [
+   [
+    "100 % and nobody opened",
+    [
+     3.78,
+     0.0001
+    ]
+   ],
+   [
+    "batch of three",
+    [
+     3.78,
+     0.0001
+    ]
+   ]
+  ],
+  "told": {
+   "preview": [
+    44.42,
+    0.1619
+   ],
+   "developed": [
+    0.81,
+    0.0018
+   ]
+  }
+ },
+ "46": {
+  "photo": "OM-3.ORF",
+  "about": [
+   "lensfun",
+   "look",
+   "sky",
+   "effects",
+   "heal",
+   "geometry"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    127.42,
+    1.8673
+   ],
+   "developed": [
+    147.25,
+    2.941
+   ]
+  }
+ },
+ "47": {
+  "photo": "70D-full.CR2",
+  "about": [
+   "distortion",
+   "lens mode",
+   "glow",
+   "crop"
+  ],
+  "faults": [],
+  "told": {
+   "preview": [
+    63.58,
+    1.4027
+   ],
+   "developed": [
+    63.58,
+    1.4523
+   ]
+  }
+ }
+}

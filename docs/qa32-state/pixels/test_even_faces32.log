@@ -1,0 +1,18 @@
+.........Faces made even: bad.jpg failed: 「bad.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（cannot identify image file）
+.........This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.interface thread held for 1.1 s (before: idle | 已貼上 1 張照片的設定；來源照片沒有找到臉，沒有微調; after: _load_source.read, _show_quick_look.read | 來源照片沒有找到臉，設定會照原樣貼上，不會微調。)
+This plugin does not support propagateSizeHints()
+..interface thread held for 0.8 s (before: _save_catalog.<lambda> | 已復原「貼上全部設定」; after: EvenFaces._even_find.find, MovedPhotos._look_for_moved.find, _load_source.read, _show_quick_look.read | 解碼來源照片…)
+.interface thread held for 0.8 s (before: _save_catalog.<lambda> | 已貼上 1 張照片的設定; after: MovedPhotos._look_for_moved.find, _load_source.read | 解碼來源照片…)
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+..interface thread held for 1.2 s (before: EvenFaces._even_find.find | 已複製 11 類設定，按 Ctrl+V 貼到選取的照片; after: MovedPhotos._look_for_moved.find, _load_source.read | 解碼來源照片…)
+This plugin does not support propagateSizeHints()
+.
+----------------------------------------------------------------------
+Ran 27 tests in 101.584s
+
+OK

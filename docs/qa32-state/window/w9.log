@@ -1,0 +1,48 @@
+seed 9 step 0 key: 0 s, 249 MB
+interface thread held for 1.5 s (before: _load_source.read, _start_film_thumbs.work | 解碼來源照片…; after: _load_source.read, _start_film_thumbs.work | 解碼來源照片…)
+interface thread held for 0.9 s (before: idle | 無法開啟這張照片; after: idle | 無法開啟這張照片)
+seed 9 step 50 choose: 69 s, 1130 MB
+interface thread held for 0.8 s (before: idle | 已重做「裁切」; after: idle | 已重做「幾何」)
+interface thread held for 0.9 s (before: idle | 來源照片沒有找到臉，設定會照原樣貼上，不會微調。; after: idle | 已復原「幾何」)
+interface thread held for 1.1 s (before: SettingsBeside._run_sidecars.work | 已復原「裁切」; after: idle | 已重做「幾何」)
+seed 9 step 100 menu: 88 s, 1150 MB
+interface thread held for 1.1 s (before: idle | 已復原「貼上全部設定」; after: EvenFaces._even_find.find, EvenFaces._even_out.run | 已貼上 1 張照片的設定)
+interface thread held for 0.8 s (before: EvenFaces._even_find.find, EvenFaces._even_out.run, SettingsBeside._run_sidecars.work | 已貼上 1 張照片的設定; after: EvenFaces._even_find.find, SettingsBeside._run_sidecars.work | 另有 1 張尚未分析，設定照原樣貼上)
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+interface thread held for 0.8 s (before: EvenFaces._even_find.find | 已複製目前照片的全部設定; after: EvenFaces._even_find.find | 已複製目前照片的全部設定)
+seed 9 step 150 button: 124 s, 1316 MB
+interface thread held for 1.0 s (before: idle | 來源照片已載入; after: EvenFaces._even_find.find, EvenFaces._even_out.run, _load_source.read, _show_quick_look.read | 已貼上 2 張照片的設定)
+interface thread held for 0.8 s (before: EvenFaces._even_find.find, EvenFaces._even_out.run, _load_source.read, _show_quick_look.read | 已貼上 2 張照片的設定; after: EvenFaces._even_find.find, EvenFaces._even_out.run, _load_source.read, _save_catalog.<lambda>, _show_quick_look.read | 已貼上 2 張照片的設定)
+interface thread held for 2.2 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 0.8 s (before: _load_source.read | 已重做「貼上設定」; after: SettingsBeside._run_sidecars.work, _load_source.read | 已重做「裁切」)
+interface thread held for 2.5 s (before: idle | 已重做「換天空」; after: idle | 已重做「換天空」)
+interface thread held for 1.4 s (before: idle | 已復原「換天空 · 左右」; after: _load_source.read, _start_thumbnails.read | 已復原「幾何」)
+interface thread held for 2.6 s (before: _start_detail.work | 來源照片已載入; after: idle | 來源照片已載入)
+seed 9 step 200 button: 409 s, 3029 MB
+interface thread held for 0.8 s (before: idle | 已重做「換天空 · 縮放」; after: idle | 已重做「換天空 · 左右」)
+interface thread held for 1.0 s (before: idle | 已重做「換天空 · 縮放」; after: MovedPhotos._look_for_moved.find | 來源照片已載入)
+interface thread held for 0.8 s (before: _start_preview.work | 已復原「光學擴散」; after: idle | 已復原「光學擴散」)
+seed 9 step 250 undo: 439 s, 2786 MB
+interface thread held for 0.9 s (before: idle | 已重做「光學擴散」; after: idle | 已復原「高光門檻」)
+interface thread held for 0.8 s (before: idle | 已復原「高光門檻」; after: SettingsBeside._run_sidecars.work | 已重做「裁切」)
+interface thread held for 1.2 s (before: idle | 已重做「移除新天空」; after: idle | 已重做「移除新天空」)
+interface thread held for 0.9 s (before: idle | 已復原「幾何」; after: idle | 已復原「換天空 · 左右」)
+interface thread held for 0.9 s (before: SettingsBeside._run_sidecars.work | 已重做「讀取 XMP 的設定」; after: _save_catalog.<lambda> | 已重做「裁切」)
+steps {'key': 39, 'button': 53, 'page': 12, 'context': 9, 'slider': 37, 'undo': 18, 'canvas': 25, 'rows': 7, 'typed': 8, 'single': 12, 'burst': 6, 'choose': 20, 'combo': 23, 'menu': 7, 'folder': 2, 'paste': 14, 'resize': 2, 'language': 1, 'photoshop': 1, 'sky': 3, 'reference': 1}
+  asked 5 x 'BatchActivity: 依每張的臉微調'
+  asked 3 x 'CopySettingsDialog: 複製設定'
+  asked 2 x 'FactsPanel: '
+  asked 1 x 'PairWindow: 修圖前後對照'
+  asked 1 x 'ProofDialog: 客戶選片'
+  asked 2 x 'QColorDialog: 文字顏色'
+  asked 1 x 'QDialog: 匯出浮水印'
+  asked 1 x 'QMessageBox: 依每張的臉微調 | 另有 13 張尚未分析，設定照原樣貼上'
+  asked 3 x 'QMessageBox: 無法開啟這張照片 | 「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）'
+  asked 4 x 'QMessageBox: 照片的 XMP 和這裡的編輯不同 | 「OM-3.ORF」旁邊的 XMP 是在這裡的編輯之後儲存的，內容不同。'
+  asked 4 x 'SimpleExportDialog: 匯出'
+  asked 10 x 'menu'
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 9: 300 steps, 506 s, 0 faults, 26 pictures made again, 24 records read again, memory [249, 1130, 1150, 1316, 3029, 2786]
+rc 0

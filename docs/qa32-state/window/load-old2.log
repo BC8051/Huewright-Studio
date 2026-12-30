@@ -1,0 +1,30 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+folder listed                         2.40 s   held  0.47 s
+all work of the folder done           9.38 s   held  0.88 s
+folder again                          1.19 s   held  0.15 s
+single view                           1.68 s   held  0.20 s
+interface thread held for 1.1 s (before: _start_preview.work | 來源照片已載入; after: idle | 來源照片已載入)
+20 photos on                          1.21 s   held  0.68 s
+grid                                  0.03 s   held  0.03 s
+all selected                          0.12 s   held  0.09 s
+five stars for all                   38.00 s   held  0.31 s
+undone                               18.58 s   held  0.22 s
+one selected                          0.12 s   held  0.07 s
+100 rated                             0.07 s   held  0.05 s
+filter three stars                    0.14 s   held  0.12 s
+filter off                            0.16 s   held  0.11 s
+all selected                          0.06 s   held  0.03 s
+photo 0                               0.24 s   held  0.13 s
+interface thread held for 1.5 s (before: _load_source.read | 解碼來源照片…; after: idle | 已貼上 2499 張照片的設定)
+settings pasted onto all             62.72 s   held  1.47 s
+undone                               71.38 s   held  0.67 s
+language                              0.34 s   held  0.21 s
+closed                                0.07 s   held  0.05 s
+RSS 470 MB

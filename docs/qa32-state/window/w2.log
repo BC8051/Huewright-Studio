@@ -1,0 +1,39 @@
+seed 2 step 0 rows: 0 s, 237 MB
+seed 2 step 50 key: 8 s, 247 MB
+seed 2 step 100 slider: 21 s, 327 MB
+seed 2 step 150 combo: 34 s, 379 MB
+interface thread held for 0.9 s (before: _start_preview.work | 來源照片已載入; after: _start_preview.work | 來源照片已載入)
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+seed 2 step 200 undo: 101 s, 1449 MB
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.8 s (before: idle | 已復原「高光門檻」; after: idle | 已重做「擴散強度」)
+seed 2 step 250 key: 120 s, 1452 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+interface thread held for 1.6 s (before: idle | 已復原「重設效果」; after: idle | 已復原「重設效果」)
+interface thread held for 1.2 s (before: idle | 已重做「亮度色階」; after: idle | 已重做「亮度色階」)
+steps {'rows': 5, 'button': 59, 'canvas': 21, 'menu': 22, 'key': 28, 'slider': 34, 'context': 7, 'combo': 13, 'page': 18, 'typed': 3, 'folder': 4, 'resize': 3, 'paste': 10, 'undo': 21, 'choose': 24, 'burst': 10, 'single': 10, 'sky': 3, 'export': 2, 'photoshop': 1, 'reference': 1, 'language': 1}
+  asked 1 x 'AlbumName: 建立相簿'
+  asked 1 x 'ChooseAlbum: 加入相簿'
+  asked 2 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'FactsPanel: '
+  asked 1 x 'ModelDialog: 模型庫'
+  asked 2 x 'QDialog: 快速上手'
+  asked 1 x 'QMessageBox: 人像 V2（研究）模型授權 | 人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 Huewright，各有自己的授權條款；其中部分只允許個人、非'
+  asked 1 x 'QMessageBox: 刪除照片 | 刪除 1 張照片？'
+  asked 1 x 'QMessageBox: 匯出完成 | 70D-full.jpg'
+  asked 5 x 'SimpleExportDialog: 匯出'
+  asked 3 x 'ToolSearch: 修圖工具搜尋'
+  asked 1 x 'VersionEditor: 版本設定'
+  asked 11 x 'menu'
+seed 2: 300 steps, 146 s, 0 faults, 14 pictures made again, 24 records read again, memory [237, 247, 327, 379, 1449, 1452]
+rc 0

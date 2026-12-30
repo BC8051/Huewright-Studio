@@ -1,0 +1,68 @@
+seed 23 (left):
+Traceback (most recent call last):
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 76, in runTest
+    self.check(w)
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 225, in check
+    self.assertEqual((tidy(shown), tidy(stored), kept, inside.get(file, set())),
+AssertionError: Tuples differ: ({0: (2.64, CatalogMark(rating=0, tag='', flag=0)[159 chars]et()) != ({0: (2.16, CatalogMark(rating=1, tag='', flag=0)[159 chars]et())
+
+First differing element 0:
+{0: (2.64, CatalogMark(rating=0, tag='', flag=0)[46 chars]=0))}
+{0: (2.16, CatalogMark(rating=1, tag='', flag=0)[46 chars]=0))}
+
+- ({0: (2.64, CatalogMark(rating=0, tag='', flag=0)),
+?          -                     ^
+
++ ({0: (2.16, CatalogMark(rating=1, tag='', flag=0)),
+?         +                      ^
+
+    1: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+-  {0: (2.64, CatalogMark(rating=0, tag='', flag=0)),
+?          -                     ^
+
++  {0: (2.16, CatalogMark(rating=1, tag='', flag=0)),
+?         +                      ^
+
+    1: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+   {},
+   set()) : DSCF0007.jpg, photo 7
+
+opened other
+    snapshot P0.tif s1
+    edited P1.tif 0.92
+    snapshot P1.tif s3
+    Photoshop P0.tif P0-編輯.tif
+    opened photos
+    copy DSCF0008.jpg 1
+    rated DSCF0008.jpg 1
+    edited DSCF0004.tif -0.67
+    Photoshop DSCF0004.tif DSCF0004-編輯.tif
+    renamed photos/DSCF0008.jpg>photos/N001.jpg
+    opened other
+    edited P0-編輯.tif 0.93
+    album P0-編輯.tif
+    card other
+    opened photos
+    edited DSCF0002.tif 1.59
+    edited DSCF0007.jpg 2.64
+    edited N001.jpg 2.16
+    snapshot DSCF0007.jpg s19
+    renamed photos/DSCF0007.jpg>photos/DSCF0009.jpg photos/DSCF0009.jpg>photos/N001.jpg photos/N001.jpg>photos/DSCF0007.jpg
+    folder moved photos F3
+    opened other
+    snapshot 20231114_003.tif s23
+    album 20231114_003.tif
+    opened F3
+23 wrong
+      2 Photoshop
+      2 album
+      1 card
+      1 copy
+      6 edited
+      1 folder moved
+      6 opened
+     80 photos looked at
+      1 rated
+      2 renamed
+      4 snapshot
+1 sequences, 1 went wrong: 23

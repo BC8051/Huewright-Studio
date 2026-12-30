@@ -1,0 +1,45 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+folder listed                         0.67 s   held  0.32 s
+all work of the folder done           0.11 s   held  0.10 s
+folder again                          0.42 s   held  0.10 s
+single view                           0.17 s   held  0.08 s
+20 photos on                          0.81 s   held  0.42 s
+grid                                  0.02 s   held  0.01 s
+all selected                          0.04 s   held  0.03 s
+five stars for all                    4.12 s   held  0.20 s
+undone                               15.25 s   held  0.24 s
+one selected                          0.05 s   held  0.04 s
+100 rated                             1.12 s   held  0.12 s
+filter three stars                    0.44 s   held  0.38 s
+filter off                            0.47 s   held  0.36 s
+sorted by time                        0.47 s   held  0.26 s
+sorted by ISO, down                   0.31 s   held  0.18 s
+sorted by name                        0.20 s   held  0.13 s
+groups on                            10.07 s   held  0.19 s
+groups folded                         0.03 s   held  0.03 s
+groups off                            0.07 s   held  0.04 s
+all into an album (catalog)           0.06 s   held  0.06 s
+album opened                          0.64 s   held  0.18 s
+its work                              0.01 s   held  0.01 s
+back to the folder                    0.64 s   held  0.11 s
+its work                              0.01 s   held  0.01 s
+100 virtual copies                    1.10 s   held  0.32 s
+undone                                0.64 s   held  0.22 s
+all selected                          0.07 s   held  0.05 s
+photo 0                               0.19 s   held  0.08 s
+interface thread held for 2.3 s (before: _start_thumbnails.read | 來源照片已載入; after: idle | 已貼上 2499 張照片的設定)
+interface thread held for 0.8 s (before: _save_catalog.<lambda> | 已貼上 2499 張照片的設定; after: SettingsBeside._run_sidecars.work, _start_thumbnails.read | 已貼上 2499 張照片的設定)
+settings pasted onto all             32.06 s   held  2.29 s
+undone                               69.87 s   held  0.67 s
+language                              0.36 s   held  0.28 s
+closed                                0.06 s   held  0.04 s
+RSS 512 MB

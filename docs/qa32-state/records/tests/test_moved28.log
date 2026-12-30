@@ -1,0 +1,32 @@
+.......This plugin does not support propagateSizeHints()
+interface thread held for 0.8 s (before: MovedPhotos._look_for_moved.find | 資料夾共 3 張照片; after: idle | 來源照片已載入)
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+interface thread held for 1.5 s (before: MovedPhotos._look_for_moved.find | 資料夾共 3 張照片; after: idle | 資料夾共 3 張照片)
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+interface thread held for 1.0 s (before: MovedPhotos._look_for_moved.find | 資料夾共 3 張照片; after: idle | 資料夾共 3 張照片)
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+interface thread held for 1.2 s (before: MovedPhotos._look_for_moved.find | 資料夾共 3 張照片; after: idle | 資料夾共 3 張照片)
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+interface thread held for 1.9 s (before: MovedPhotos._look_for_moved.find, _start_thumbnails.read | 資料夾共 3 張照片; after: idle | 資料夾共 3 張照片)
+interface thread held for 0.8 s (before: idle | 資料夾共 3 張照片; after: idle | 已為 1 張改名或搬移的照片套用之前的編輯)
+.
+----------------------------------------------------------------------
+Ran 12 tests in 83.181s
+
+OK

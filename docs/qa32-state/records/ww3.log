@@ -1,0 +1,94 @@
+0 right
+interface thread held for 0.8 s (before: idle | 資料夾共 8 張照片; after: idle | 來源照片已載入)
+1 right
+2 right
+3 right
+4 right
+5 right
+6 right
+7 right
+8 right
+9 right
+10 right
+11 right
+12 right
+13 right
+interface thread held for 0.8 s (before: PhotoshopTrip._bring_back.read | 編輯會自動存到照片旁邊：P0.tif.xmp; after: idle | 來源照片已載入)
+14 right
+15 right
+16 right
+17 right
+18 right
+19 right
+20 right
+21 right
+22 right
+23 right
+24 right
+25 right
+26 right
+27 right
+28 right
+interface thread held for 1.4 s (before: MovedPhotos._look_for_moved.find | 資料夾共 6 張照片; after: idle | 資料夾共 6 張照片)
+29 right
+seed 30 (none):
+Traceback (most recent call last):
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 79, in runTest
+    self.change(w)
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 116, in change
+    shot = w.photo_index[self.one(shot.path for shot in w.photos)]
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 105, in one
+    return options[int(self.rng.integers(len(options)))]
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "numpy/random/_generator.pyx", line 677, in numpy.random._generator.Generator.integers
+  File "numpy/random/_bounded_integers.pyx", line 1334, in numpy.random._bounded_integers._rand_int64
+ValueError: high <= 0
+
+opened other
+    copy P1.tif 1
+    opened photos
+    snapshot DSCF0001.tif s3
+    rated DSCF0000.tif 1
+    snapshot DSCF0003.tif s5
+    folder moved photos F1
+    opened other
+    rated P1.tif 3
+    copy deleted P1.tif
+    opened F1
+    card F1
+    renamed F1/DSCF0000.tif>F1/N002.tif
+    opened F1
+    album DSCF0002.tif
+    rated DSCF0002.tif 4
+    edited DSCF0002.tif -1.23
+    edited DSCF0003.tif -1.43
+    Photoshop 20231114_002.tif 20231114_002-編輯.tif
+    opened other
+    album P0.tif
+    album P1.tif
+    edited P1.tif 1.06
+    renamed other/P0.tif>F1/M003.tif
+    renamed other/P1.tif>F1/M004.tif
+    opened other
+30 wrong
+31 right
+32 right
+interface thread held for 1.0 s (before: idle | 資料夾共 8 張照片; after: _load_source.read | 解碼來源照片…)
+33 right
+34 right
+35 right
+     38 Photoshop
+     79 album
+     14 asked: changed by another program
+     51 card
+     95 copy
+      3 copy deleted
+    174 edited
+     65 folder moved
+    287 opened
+   4140 photos looked at
+     89 rated
+    156 renamed
+    187 snapshot
+36 sequences, 1 went wrong: 30

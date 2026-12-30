@@ -1,0 +1,100 @@
+92 keys clashes []
+single         Ctrl+N         建立相簿…            {} ['AlbumName[建立相簿]']
+single         Ctrl+Alt+Shift+P                  {'said': '來源照片已載入 -> 人像 V2（研究）已啟用：人像修飾 › 人像 V2。'} 
+single         Ctrl+Alt+F     專注檢視             {'focus': 'False -> True'} 
+single         F7             顯示照片資料夾          {'panels': '(False, True, True) -> (True, True, True)'} 
+single         F8             顯示調整面板           {'panels': '(False, True, True) -> (False, False, True)'} 
+single         F6             顯示底部照片列          {'panels': '(False, True, True) -> (False, True, False)'} 
+single         Ctrl+Shift+G   格狀檢視             {'view': 'after -> grid', 'zoom': '1.0 -> None'} 
+single         Ctrl+K         修圖工具搜尋           {} ['ToolSearch[修圖工具搜尋]']
+single         Ctrl+F         修圖工具搜尋           {} ['ToolSearch[修圖工具搜尋]']
+single         Ctrl+O         加入照片…            {} 
+single         Ctrl+Shift+O   選擇參考照片…          {} 
+single         Shift+E        匯出…              {} ['SimpleExportDialog[匯出]']
+single         Ctrl+E         以上次的設定匯出         {} ['SimpleExportDialog[匯出]']
+single         Ctrl+Shift+E   批次匯出…            {} ['SimpleExportDialog[匯出]']
+single         Ctrl+Z         復原               {} 
+single         Alt+Backspace  復原               {} 
+FAULT [single | Undo] qt: keyToAscii Unhandled key code Qt::Key_Undo
+single         Undo           復原               {} 
+single         Ctrl+Y         重做               {} 
+single         Alt+Shift+Backspace 重做               {} 
+single         Ctrl+Shift+Z   重做               {} 
+FAULT [single | Redo] qt: keyToAscii Unhandled key code Qt::Key_Redo
+single         Redo           重做               {} 
+single         Ctrl+A         選取全部照片           {'selected': '1 -> 11'} 
+single         Ctrl+C         複製設定…            {} ['CopySettingsDialog[複製設定]']
+single         Ctrl+Shift+C   複製目前照片的全部設定      {'said': '人像 V2（研究）已啟用：人像修飾 › 人像 V2。 -> 已複製目前照片的全部設定'} 
+single         Ctrl+V         貼到選取照片           {} 
+single         Ctrl+Shift+V   貼到選取照片           {} 
+single         Ctrl+Shift+S   儲存選取 RAW 的 XMP   {} 
+single         G              格狀檢視             {'view': 'after -> grid', 'zoom': '1.0 -> None'} 
+single         D              單張檢視             {} 
+single         E              編輯面板             {} 
+single         Left           上一張照片            {'photo': 'A_1.jpg -> A_0.jpg'} 
+single         Right          下一張照片            {'photo': 'A_1.jpg -> A_2.jpg'} 
+single         \              顯示原圖             {'view': 'after -> before'} 
+single         Space          切換縮放（符合視窗／100%）  {'zoom': '1.0 -> 0.94'} 
+single         Y              只看眼睛（格狀）／到眼睛（單張） {'view': 'after -> eyes after'} 
+single         N              下一張臉             {} 
+single         Shift+Y        到眼睛，顯影後 100%     {'zoom': '1.0 -> 0.94'} 
+single         Alt+C          兩張並排比較           {'view': 'after -> beside', 'zoom': '1.0 -> (None, None)'} 
+single         S              收合／展開相似照片        {'said': '已複製目前照片的全部設定 -> 先在「相似照片」開啟分組。'} 
+single         Ctrl+=         放大               {'zoom': '1.0 -> 1.42'} 
+single         Ctrl++         放大               {'zoom': '1.0 -> 1.42'} 
+single         Ctrl+-         縮小               {} 
+single         F              全螢幕              {'full': 'False -> True', 'focus': 'False -> True'} 
+single         /              顯示／隱藏底部照片列       {'panels': '(False, True, True) -> (False, True, False)'} 
+single         P              顯示／隱藏照片面板        {'panels': '(False, True, True) -> (True, True, True)'} 
+single         I              照片資訊             {'info': 'False -> True'} 
+single         J              亮暗溢位指示           {} 
+single         Ctrl+0         顯示／隱藏色階分布圖       {} 
+single         ?              鍵盤快捷鍵            {} ['ShortcutsDialog[鍵盤快捷鍵]']
+single         Shift+/        鍵盤快捷鍵            {} ['ShortcutsDialog[鍵盤快捷鍵]']
+single         0              清除評分             {} 
+single         1              評分 1 星           {'steps': '照片評分', 'mark': "CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=1, tag='', flag=0)", 'said': '先在「相似照片」開啟分組。 -> 編輯會自動存到照片旁邊：A_1.jpg.xmp'} 
+single         2              評分 2 星           {'steps': '照片評分', 'redo': '1 -> 0', 'mark': "CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=2, tag='', flag=0)"} 
+single         3              評分 3 星           {'steps': '照片評分', 'redo': '1 -> 0', 'mark': "CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=3, tag='', flag=0)"} 
+single         4              評分 4 星           {'steps': '照片評分', 'redo': '1 -> 0', 'mark': "CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=4, tag='', flag=0)"} 
+single         5              評分 5 星           {'steps': '照片評分', 'redo': '1 -> 0', 'mark': "CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=5, tag='', flag=0)"} 
+single         Z              標記為留用            {'steps': '照片旗標', 'redo': '1 -> 0', 'mark': "CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=1)"} 
+single         X              標記為排除            {'steps': '照片旗標', 'redo': '1 -> 0', 'mark': "CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=-1)"} 
+single         U              取消旗標             {} 
+single         Del            刪除照片             {} ['QMessageBox[刪除照片]']
+single         Backspace      刪除照片             {} ['QMessageBox[刪除照片]']
+single         Shift+M        建立虛擬副本           {'photo': 'A_1.jpg -> A_1.jpg · 副本 1', 'photos': '11 -> 12', 'steps': '建立虛擬副本', 'redo': '1 -> 0', 'said': '已復原「照片旗標」 -> 已建立副本 1'} 
+single         Ctrl+D         取消選取             {'selected': '1 -> 0'} 
+single         Ctrl+Shift+I   加入照片             {} 
+single         Shift+A        自動色調             {'steps': '自動色調', 'redo': '1 -> 0'} 
+single         W              白平衡選取工具          {'said': '已復原「自動色調」 -> 點選原圖中應呈中性灰或白、且保有細節的位置。', 'pick': 'False -> neutral'} 
+single         C              裁切               {'page': '1 -> 8', 'crop': 'False -> True'} 
+single         Ctrl+[         向左旋轉 90°         {'steps': '旋轉 90°', 'redo': '1 -> 0'} 
+single         Ctrl+]         向右旋轉 90°         {'steps': '旋轉 90°', 'redo': '1 -> 0'} 
+single         H              修復筆刷             {'page': '1 -> 5'} 
+single         B              筆刷遮罩             {'steps': '筆刷遮罩', 'redo': '1 -> 0', 'said': '已復原「旋轉 90°」 -> 在照片上塗抹。按住 Alt／Option 或勾選「擦除」可以擦掉。', 'brush': 'None -> light', 'overlay': 'False -> True'} 
+single         L              線性漸層遮罩           {'said': '已復原「筆刷遮罩」 -> 從調整最強的位置拖向漸層終點。', 'light': 'None -> linear'} 
+single         R              放射狀漸層遮罩          {'said': '從調整最強的位置拖向漸層終點。 -> 從中心拖到橢圓邊緣。', 'light': 'None -> radial'} 
+single         ]              筆刷放大             {} 
+single         [              筆刷縮小             {} 
+single         Shift+]        羽化增加             {} 
+single         }              羽化增加             {} 
+single         Shift+[        羽化減少             {} 
+single         {              羽化減少             {} 
+single         O              顯示／隱藏遮罩          {} 
+single         Ctrl+1         亮度面板             {} 
+single         Ctrl+2         顏色面板             {} 
+single         Ctrl+3         效果面板             {} 
+single         Ctrl+4         細節面板             {} 
+single         Shift+P        預設集              {'page': '1 -> 3'} 
+single         Ctrl+,         偏好設定             {} ['PreferencesDialog[偏好設定]']
+single         Esc                             {} 
+single         Esc Esc                         {} 
+single         Return                          {} 
+single         Up                              {} 
+single         Down                            {} 
+single         Tab                             {} 
+2 faults
+
+real	0m39.060s
+user	0m9.090s
+sys	0m0.518s

@@ -1,0 +1,34 @@
+seed 12 step 0 key: 0 s, 290 MB
+seed 12 step 50 paste: 21 s, 754 MB
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+seed 12 step 100 button: 34 s, 786 MB
+seed 12 step 150 choose: 50 s, 744 MB
+seed 12 step 200 key: 61 s, 819 MB
+seed 12 step 250 button: 68 s, 820 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.8 s (before: _start_film_thumbs.work | 沒有找到 .cube 或 .xmp 檔案; after: PhotoshopTrip._hand_over.work, _start_film_thumbs.work | 正在準備輸出…)
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+steps {'key': 39, 'slider': 30, 'page': 9, 'canvas': 31, 'button': 60, 'menu': 20, 'combo': 16, 'rows': 7, 'context': 7, 'undo': 11, 'choose': 24, 'paste': 12, 'export': 2, 'burst': 7, 'folder': 5, 'reference': 1, 'sky': 3, 'language': 2, 'typed': 3, 'single': 8, 'photoshop': 3}
+  asked 1 x 'BatchActivity: 依每張的臉微調'
+  asked 5 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'ExportDialog: 批次匯出照片'
+  asked 1 x 'ProofDialog: 客戶選片'
+  asked 1 x 'QDialog: 快速上手'
+  asked 1 x 'QInputDialog: 設定照片標籤'
+  asked 1 x 'QMessageBox: 人像 V2（研究）模型授權 | 人像 V2 是研究功能，使用下列研究模型。這些模型不屬於 Huewright，各有自己的授權條款；其中部分只允許個人、非'
+  asked 1 x 'QMessageBox: 依每張的臉微調 | 另有 3 張尚未分析，設定照原樣貼上'
+  asked 1 x 'QMessageBox: 刪除照片 | 刪除 1 張照片？'
+  asked 1 x 'QMessageBox: 已存成「Z_0-編輯_02.psd」 | PSD 檔 Huewright 讀不了。請在 Photoshop 用「另存新檔」選 TIFF（可以保留圖層），存在同一個'
+  asked 1 x 'QMessageBox: 無法開啟這張照片 | 「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）'
+  asked 1 x 'QMessageBox: 需要 RAW 轉換器 | 請安裝或指定 Adobe DNG Converter。'
+  asked 3 x 'SimpleExportDialog: 匯出'
+  asked 4 x 'ToolSearch: 修圖工具搜尋'
+  asked 8 x 'menu'
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('已存成「Z_0-編輯_02.psd」', 'PSD 檔 Huewright 讀不了。請在 Photoshop 用「另存新檔」選 TIFF（可以保留圖層），存在同一個資料夾。')
+seed 12: 300 steps, 89 s, 0 faults, 18 pictures made again, 28 records read again, memory [290, 754, 786, 744, 819, 820]
+rc 0

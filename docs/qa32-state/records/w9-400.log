@@ -1,0 +1,61 @@
+seed 463, 38 steps: AssertionError: ('DSCF0003.JPG', 2, 'shown', {0: (0.0, CatalogMark(rating=0, tag='', flag=0))}, {0: (2.294, CatalogMark(rating=0, tag='', flag=0))})
+    opened A
+    edited DSCF0001.ORF 0 -1.811
+    album DSCF0001.ORF 0
+    edited DSCF0003.ORI 0 0.178
+    copy DSCF0002.RAF 1 -1.856
+    rule DSCF0003.JPG 2.424
+    edited DSCF0000.JPG 0 2.294
+    opened B
+    rated P2.RAF 0 t11-8
+    edited P1.RAF 0 -2.586
+    rule P2.RAF 3.401
+    thrown away DSCF0003.ORF 6
+    Photoshop DSCF0000.JPG DSCF0000-編輯.tif
+    opened A
+    edited DSCF0003.JPG 0 -1.309
+    edited DSCF0000-編輯.tif 0 1.215
+    snapshot DSCF0001.ORF 0 s16 3.338
+    opened B
+    edited P2.RAF 0 1.018
+    edited P1.RAF 0 -0.623
+    copy P2.RAF 1 -2.263
+    Photoshop DSCF0000.JPG DSCF0000-編輯_02.tif
+    put back N007.ORF 6
+    opened A
+    snapshot DSCF0000-編輯.tif 0 s24 0.879
+    copy DSCF0000.RAF 1 -1.442
+    snapshot DSCF0001.ORI 0 s26 1.391
+    edited N007.ORF 0 -1.259
+    opened B
+    edited P1.RAF 0 2.908
+    rated P2.RAF 1 t11-30
+    edited P0.RAF 0 3.749
+    edited P0.RAF 0 1.058
+    exchanged DSCF0000.JPG DSCF0003.JPG
+    moved DSCF0003.JPG B DSCF0003.JPG
+    opened A
+    album DSCF0000.JPG 0
+    opened B
+     71 ORF/ORI exchanged
+    367 Photoshop
+   1028 album
+    402 card
+   1121 copy
+     56 copy deleted
+   3328 edited
+    366 exchanged
+    412 folder moved
+    432 moved
+   3192 opened
+     90 out of album
+  44954 photos looked at
+    142 put back
+   1122 rated
+   2875 recognised
+    412 renamed
+    872 rule
+   2198 snapshot
+    317 thrown away
+      0 unsure
+200 sequences, 1 went wrong: 463

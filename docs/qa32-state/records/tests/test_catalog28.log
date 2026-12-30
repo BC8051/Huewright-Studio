@@ -1,0 +1,24 @@
+..........This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+WARNING:root:Catalog save failed (1 in a row): 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。
+.This plugin does not support propagateSizeHints()
+WARNING:root:Catalog save failed (1 in a row): 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。
+WARNING:root:Catalog save failed (2 in a row): 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。
+WARNING:root:Catalog save failed (3 in a row): 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。
+WARNING:root:Catalog save failed (1 in a row): 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。
+WARNING:root:Catalog save failed (2 in a row): 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。
+WARNING:root:Catalog save failed (3 in a row): 磁碟空間不足，檔案沒有寫入。請清出空間，或換一個資料夾。
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+WARNING:root:Catalog cannot be read: database is locked
+WARNING:root:Catalog cannot be read: database is locked
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+.
+----------------------------------------------------------------------
+Ran 18 tests in 38.984s
+
+OK

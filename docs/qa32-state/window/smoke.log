@@ -1,0 +1,43 @@
+CLOSING
+paste, even faces  stop       0.5 s  asked ['匯出仍在進行']  files 0  was running: EvenFaces._even_out.run
+paste, even faces  wait       3.0 s  asked ['匯出仍在進行', '依每張的臉微調']  files 0  was running: EvenFaces._even_out.run
+paste, even faces  cancel     3.6 s  asked ['匯出仍在進行', '依每張的臉微調']  files 0  was running: EvenFaces._even_out.run, _start_live_preview.work, _start_preview.work, _start_thumbnails.
+photoshop          stop       0.2 s  asked ['匯出仍在進行']  files 0  was running: PhotoshopTrip._hand_over.work
+photoshop          wait       1.1 s  asked ['匯出仍在進行']  files 0  was running: PhotoshopTrip._hand_over.work
+photoshop          cancel     0.9 s  asked ['匯出仍在進行']  files 0  was running: PhotoshopTrip._hand_over.work
+eyes               stop       0.2 s  asked []  files 0  was running: Eyes._start.run
+eyes               wait       0.2 s  asked []  files 0  was running: Eyes._start.run
+eyes               cancel     0.3 s  asked []  files 0  was running: Eyes._start.run
+0 faults
+WALK
+  asked 3 x 'ToolSearch: 修圖工具搜尋'
+  asked 7 x 'menu'
+  alert ('有範本沒有匯入', 'Z_0.jpg：這不是角色色彩範本的檔案，或檔案已損壞。')
+seed 21: 300 steps, 221 s, 0 faults, 31 pictures made again, 27 records read again, memory [267, 494, 499, 1184, 2083, 2432]
+KEYS
+single         Up                              {} 
+single         Down                            {} 
+single         Tab                             {} 
+0 faults
+STRINGS
+zh-Hans tool_search.py:63 'remove 移除與修復 移除与修复 remove background cutout transparent 去背 抠图 去背景 背景替换 透明'
+zh-Hans tool_search.py:64 'models gpu 模型库 模型下載 模型下载'
+zh-Hans tool_search.py:66 'export watermark 浮水印 水印 导出'
+zh-Hans 142
+LOAD
+       ^^^^^^^
+  File "/home/claude/work/qa-window/benchmarks/integration32/load.py", line 64, in <lambda>
+    step('folder again', lambda: w.browse_folder(folder), lambda: 'P_' in w.photos[0].path.name and w.folder == folder and not any('browse' in str(t[0].work) for t in w.jobs.values()))
+                                                                          ~~~~~~~~^^^
+IndexError: list index out of range
+LOOKS zh-Hans
+-- m-968-运算 (266, 119)
+-- m-752-语言 (120, 69)
+-- m-689-说明 (183, 117)
+0 faults
+LOOKS zh-Hant
+-- m-143-運算 (266, 119)
+-- m-88-語言 (120, 69)
+-- m-260-說明 (183, 117)
+0 faults
+END

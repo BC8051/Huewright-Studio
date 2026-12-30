@@ -1,0 +1,55 @@
+{
+ "0": {
+  "photo": "pair2600.jpg",
+  "about": [
+   "retouch",
+   "template",
+   "effects",
+   "masks",
+   "glow",
+   "film",
+   "crop",
+   "geometry"
+  ],
+  "faults": [
+   [
+    "side by side, fitted",
+    [
+     65.0,
+     0.0764
+    ]
+   ],
+   [
+    "side by side, 100 %",
+    [
+     70.0,
+     0.0862
+    ]
+   ],
+   [
+    "side by side of the photo that is open, fitted",
+    [
+     65.0,
+     0.0764
+    ]
+   ],
+   [
+    "side by side of the photo that is open, 100 %",
+    [
+     70.0,
+     0.0862
+    ]
+   ]
+  ],
+  "told": {
+   "preview": [
+    79.07,
+    0.4817
+   ],
+   "developed": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

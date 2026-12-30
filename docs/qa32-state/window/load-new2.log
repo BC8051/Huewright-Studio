@@ -1,0 +1,50 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+folder listed                         2.71 s   held  0.62 s
+interface thread held for 1.0 s (before: PhotoFilter._facts_go.work, SettingsBeside._look_later.<lambda>, SettingsBeside._run_sidecars.work, _save_catalog.<lambda> | 資料夾共 2500 張照片; after: MovedPhotos._look_for_moved.find, PhotoFilter._facts_go.work, SettingsBeside._look_later.<lambda>, SettingsBeside._run_sidecars.work, _save_catalog.<lambda> | 資料夾共 2500 張照片)
+interface thread held for 1.1 s (before: MovedPhotos._make_prints.<lambda>, PhotoFilter._facts_go.work, SettingsBeside._look_later.<lambda>, SettingsBeside._run_sidecars.work, _save_catalog.<lambda> | 資料夾共 2500 張照片; after: MovedPhotos._look_for_moved.find, PhotoFilter._facts_go.work, SettingsBeside._look_later.<lambda>, _save_catalog.<lambda> | 資料夾共 2500 張照片)
+interface thread held for 0.9 s (before: PhotoFilter._facts_go.work, SettingsBeside._look_later.<lambda>, SettingsBeside._run_sidecars.work, _save_catalog.<lambda> | 資料夾共 2500 張照片; after: MovedPhotos._look_for_moved.find, PhotoFilter._facts_go.work, SettingsBeside._look_later.<lambda>, SettingsBeside._run_sidecars.work, _save_catalog.<lambda> | 資料夾共 2500 張照片)
+all work of the folder done          16.43 s   held  1.16 s
+folder again                          1.71 s   held  0.41 s
+single view                           1.66 s   held  0.20 s
+interface thread held for 1.7 s (before: _thumbnail_from_preview.<lambda> | 來源照片已載入; after: _load_source.read, _show_quick_look.read | 解碼來源照片…)
+20 photos on                          1.94 s   held  1.17 s
+grid                                  0.07 s   held  0.05 s
+all selected                          0.10 s   held  0.06 s
+five stars for all                   48.48 s   held  0.33 s
+undone                               22.97 s   held  0.19 s
+one selected                          0.08 s   held  0.04 s
+100 rated                             0.09 s   held  0.08 s
+filter three stars                    0.17 s   held  0.16 s
+filter off                            0.20 s   held  0.16 s
+sorted by time                        0.22 s   held  0.15 s
+sorted by ISO, down                   0.27 s   held  0.15 s
+sorted by name                        0.19 s   held  0.14 s
+groups on                             8.83 s   held  0.11 s
+groups folded                         0.12 s   held  0.07 s
+groups off                            0.14 s   held  0.08 s
+all into an album (catalog)           0.23 s   held  0.19 s
+album opened                          1.47 s   held  0.30 s
+its work                              0.08 s   held  0.06 s
+back to the folder                    1.38 s   held  0.26 s
+its work                              0.03 s   held  0.03 s
+100 virtual copies                    1.26 s   held  0.57 s
+undone                                0.83 s   held  0.28 s
+all selected                          0.12 s   held  0.07 s
+photo 0                               0.22 s   held  0.11 s
+interface thread held for 2.9 s (before: _load_source.read | 解碼來源照片…; after: idle | 已貼上 2499 張照片的設定)
+interface thread held for 0.8 s (before: _save_catalog.<lambda> | 已貼上 2499 張照片的設定; after: SettingsBeside._run_sidecars.work, _save_catalog.<lambda> | 已貼上 2499 張照片的設定)
+settings pasted onto all             95.93 s   held  2.83 s
+interface thread held for 0.9 s (before: SettingsBeside._run_sidecars.work, _start_thumbnails.read | 正在把設定存到照片旁邊 2480 / 2500; after: idle | 已復原「貼上全部設定」)
+undone                               73.83 s   held  0.94 s
+language                              0.44 s   held  0.34 s
+closed                                0.08 s   held  0.05 s
+RSS 561 MB

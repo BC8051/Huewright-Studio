@@ -1,0 +1,29 @@
+seed 15 step 0 reference: 0 s, 298 MB
+seed 15 step 50 canvas: 93 s, 2170 MB
+interface thread held for 0.8 s (before: _load_source.read, _start_live_preview.work, browse_folder.scan | 讀取資料夾「photos」…; after: SettingsBeside._run_sidecars.work, _load_source.read | 資料夾共 23 張照片)
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+seed 15 step 100 key: 107 s, 2151 MB
+seed 15 step 150 typed: 119 s, 2094 MB
+seed 15 step 200 button: 146 s, 2266 MB
+interface thread held for 1.1 s (before: idle | 已重做「衣服平整」; after: idle | 已重做「衣服平整」)
+seed 15 step 250 context: 171 s, 2653 MB
+steps {'reference': 3, 'canvas': 23, 'button': 36, 'slider': 42, 'menu': 20, 'folder': 7, 'paste': 15, 'key': 34, 'rows': 8, 'context': 9, 'typed': 9, 'undo': 13, 'combo': 16, 'choose': 21, 'page': 12, 'single': 15, 'burst': 10, 'resize': 2, 'sky': 3, 'language': 2}
+  asked 2 x 'AlbumName: 建立相簿'
+  asked 6 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'DeletedDialog: 已刪除的照片'
+  asked 1 x 'PairWindow: 修圖前後對照'
+  asked 1 x 'PreferencesDialog: 偏好設定'
+  asked 1 x 'QColorDialog: 底色'
+  asked 1 x 'QDialog: 快速上手'
+  asked 1 x 'QInputDialog: 設定照片標籤'
+  asked 1 x 'QMessageBox: 無法在 Photoshop 編輯 | G_broken.jpg\n「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncate'
+  asked 1 x 'QMessageBox: 無法開啟這張照片 | 「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）'
+  asked 1 x 'QMessageBox: 關於拾色 RAW | Huewright Studio 3.1.0 · Build 31000\n\n照片與修飾在本機處理。'
+  asked 1 x 'ShortcutsDialog: 鍵盤快捷鍵'
+  asked 2 x 'SimpleExportDialog: 匯出'
+  asked 1 x 'VersionEditor: 版本設定'
+  asked 7 x 'menu'
+  alert ('無法在 Photoshop 編輯', 'G_broken.jpg\n「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 15: 300 steps, 188 s, 0 faults, 22 pictures made again, 47 records read again, memory [298, 2170, 2151, 2094, 2266, 2653]
+rc 0

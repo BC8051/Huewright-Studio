@@ -1,0 +1,32 @@
+  1590 an unread record is kept when the photo is edited 
+    38 copy: bits 
+    30 copy: cut 
+    46 copy: feature 
+    36 copy: other 
+   204 copy: value 
+    46 copy: version 
+    40 gift: bits 
+    34 gift: cut 
+    38 gift: feature 
+    31 gift: other 
+   218 gift: value 
+    39 gift: version 
+    40 good photos beside it 
+  3200 its other copy 
+  3200 its other snapshot 
+   207 photo: bits 
+   214 photo: cut 
+   207 photo: feature 
+   179 photo: other 
+  1003 photo: value 
+   190 photo: version 
+  3200 rating of the photo 
+  1000 read 
+    47 snapshot: bits 
+    44 snapshot: cut 
+    39 snapshot: feature 
+    36 snapshot: other 
+   193 snapshot: value 
+    41 snapshot: version 
+   400 the copy is still there with its rating 
+  2000 unread is said 

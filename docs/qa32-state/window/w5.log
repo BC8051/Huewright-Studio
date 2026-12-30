@@ -1,0 +1,71 @@
+seed 5 step 0 choose: 0 s, 250 MB
+interface thread held for 1.0 s (before: PhotoshopTrip._bring_back.read, _start_live_preview.work | 富士 RAW 快速顯影已關閉; after: idle | 來源照片已載入)
+interface thread held for 0.8 s (before: idle | 已匯出 1 個檔案; after: idle | 已匯出 1 個檔案)
+seed 5 step 50 choose: 28 s, 501 MB
+interface thread held for 0.9 s (before: idle | 已重做「黑色」; after: idle | 已重做「黑色」)
+interface thread held for 1.8 s (before: _start_live_preview.work, _start_preview.work, browse_folder.scan | 讀取資料夾「walk5-o6dg1jct」…; after: MovedPhotos._look_for_moved.find, _export.work, _start_preview.work | 正在準備輸出…)
+seed 5 step 100 choose: 53 s, 546 MB
+FAULT [seed 5 step 150 button] stored: photos/F_tiny.png:  marks CatalogMark(rating=0, tag='', flag=0) -> CatalogMark(rating=0, tag='', flag=0)
+  the way here:
+    138 menu
+      檔案 › 貼上客戶的選片…
+      window ReturnDialog 貼上客戶的選片
+    139 slider
+      slider 背景模糊 -> 0
+    140 key
+      key X (reject) on MainWindow
+    141 burst
+      fast through the photos
+    142 burst
+      fast through the photos
+    143 canvas
+      right on Canvas
+    144 slider
+      slider 前景模糊 -> 60
+    145 single
+    146 slider
+      slider 前景模糊 -> 98
+    147 undo
+      undo / redo
+    148 context
+    149 single
+    150 button
+      button 比較
+seed 5 step 150 button: 71 s, 570 MB
+interface thread held for 1.3 s (before: Compare._start.run, _load_source.read | 解碼來源照片…; after: Compare._start.run, _load_source.read | 解碼來源照片…)
+interface thread held for 1.2 s (before: _thumbnail_from_preview.<lambda> | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 0.8 s (before: idle | 已重做「亮部」; after: idle | 已重做「亮部」)
+interface thread held for 1.1 s (before: idle | 已復原「白色」; after: idle | 已重做「白色」)
+interface thread held for 3.3 s (before: EvenFaces._even_find.find, _load_source.read, _show_quick_look.read, _start_preview.work | 已複製目前照片的全部設定; after: _load_source.read | 已複製目前照片的全部設定)
+interface thread held for 0.9 s (before: _load_source.read, _start_preview.work | 已復原「對比」; after: _load_source.read | 已重做「曝光度」)
+interface thread held for 1.0 s (before: idle | 已重做「曝光度」; after: idle | 已重做「曝光度」)
+seed 5 step 200 button: 207 s, 1826 MB
+interface thread held for 1.4 s (before: idle | 已復原「飽和度」; after: idle | 已復原「飽和度」)
+interface thread held for 1.1 s (before: idle | 已重做「照片評分」; after: idle | 已從照片清單移除 3 張)
+interface thread held for 1.0 s (before: idle | 已重做「照片評分」; after: idle | 已重做「照片評分」)
+interface thread held for 1.1 s (before: idle | 已重做「照片評分」; after: EvenFaces._even_find.find, EvenFaces._even_out.run | OM-3.ORF)
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+seed 5 step 250 slider: 244 s, 1745 MB
+interface thread held for 1.1 s (before: _start_film_thumbs.work | 來源照片已載入; after: idle | 來源照片已載入)
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+interface thread held for 0.9 s (before: idle | 已重做「鏡頭模糊」; after: _load_source.read, _save_catalog.<lambda>, _show_quick_look.read, _start_live_preview.work, _start_preview.work | 已還原 1 張照片的原始設定)
+steps {'choose': 17, 'single': 14, 'combo': 14, 'key': 33, 'page': 14, 'button': 59, 'menu': 27, 'slider': 38, 'canvas': 22, 'context': 10, 'folder': 2, 'rows': 5, 'undo': 16, 'typed': 8, 'export': 7, 'paste': 6, 'photoshop': 2, 'burst': 4, 'reference': 1, 'sky': 1}
+  asked 7 x 'BatchActivity: 依每張的臉微調'
+  asked 3 x 'CopySettingsDialog: 複製設定'
+  asked 2 x 'QColorDialog: 文字顏色'
+  asked 3 x 'QDialog: 匯出浮水印'
+  asked 1 x 'QMessageBox: 依每張的臉微調 | 另有 2 張尚未分析，設定照原樣貼上'
+  asked 1 x 'QMessageBox: 依每張的臉微調 | 另有 3 張尚未分析，設定照原樣貼上'
+  asked 1 x 'QMessageBox: 刪除照片 | 刪除 1 張照片？'
+  asked 1 x 'QMessageBox: 匯出完成 | 70D-full.jpg'
+  asked 1 x 'QMessageBox: 匯出完成 | Z_0.jpg'
+  asked 1 x 'QMessageBox: 匯出完成 | Z_0_02.jpg'
+  asked 1 x 'QMessageBox: 照片的 XMP 和這裡的編輯不同 | 「70D-full.CR2」旁邊的 XMP 是在這裡的編輯之後儲存的，內容不同。'
+  asked 1 x 'QMessageBox: 虛擬副本 | 同一張照片現在有兩個版本，各有自己的編輯、評分、旗標和標籤，可以分別匯出。硬碟上的照片還是一個檔案。'
+  asked 1 x 'ReturnDialog: 貼上客戶的選片'
+  asked 11 x 'SimpleExportDialog: 匯出'
+  asked 3 x 'ToolSearch: 修圖工具搜尋'
+  asked 5 x 'VersionEditor: 版本設定'
+  asked 9 x 'menu'
+seed 5: 300 steps, 286 s, 1 faults, 28 pictures made again, 26 records read again, memory [250, 501, 546, 570, 1826, 1745]
+rc 0

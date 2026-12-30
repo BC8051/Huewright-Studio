@@ -1,0 +1,177 @@
+seed 6, 58 steps: AssertionError: ('DSCF0000.JPG', 2, 'snapshots', 'is', {(0, 's25'): 0.269}, 'and was', {})
+    Photoshop DSCF0000.JPG DSCF0000-編輯.tif
+    exchanged DSCF0002.RAF DSCF0000.RAF
+    exchanged DSCF0000.JPG DSCF0003.JPG
+    moved DSCF0003.ORF B DSCF0003.ORF
+    opened A1
+    snapshot DSCF0003.ORI 0 s23 0.738
+    copy DSCF0000.RAF 1 3.9
+    snapshot DSCF0000.JPG 0 s25 0.269
+    snapshot DSCF0000-編輯.tif 0 s26 -0.819
+    opened B
+    copy DSCF0003.ORF 1 -1.491
+    renamed DSCF0003.ORF N007.ORF
+    card A1
+    Photoshop 20231114_r_001.RAF 20231114_r_001-編輯.tif
+    moved P0-編輯.tif A1 P0-編輯.tif
+    opened B
+    copy P2.RAF 3 -0.193
+    edited P0.RAF 0 3.656
+    opened A1
+    Photoshop P2.RAF P2-編輯.tif
+    opened B
+    opened A1
+    snapshot 20231114_r_003.ORI 0 s40 2.175
+    snapshot 20231114_r_003.ORI 0 s41 -0.313
+    rated 20231114_r_001.RAF 0 t14-42
+    rule 20231114_r_002.ORF -3.055
+    edited DSCF0001.ORF 0 3.968
+    folder moved B B14
+    opened A1
+    edited DSCF0003.ORI 0 2.272
+    edited DSCF0003.JPG 0 -2.248
+    copy DSCF0001.ORF 1 0.722
+    opened B14
+    rated P0.RAF 0 t9-51
+    snapshot P2.RAF 3 s52 2.522
+    edited P1.RAF 0 -3.33
+    edited P0.RAF 0 2.048
+    snapshot P0.RAF 0 s55 -3.904
+    exchanged DSCF0000.JPG DSCF0003.JPG
+    opened A1
+seed 22, 74 steps: AssertionError: ('P2-編輯.tif', 12, 'snapshots', 'is', {(0, 's68'): -3.355, (0, 's55'): 2.612, (0, 's46'): -3.247, (0, 's25'): -1.705}, 'and was', {(0, 's25'): -1.705, (0, 's68'): -3.355})
+    exchanged DSCF0001.ORI DSCF0003.ORI
+    Photoshop P2.RAF P2-編輯.tif
+    exchanged DSCF0000.RAF DSCF0002.RAF
+    opened B3
+    edited P0.RAF 0 -3.66
+    opened A
+    rule DSCF0001.ORI 0.392
+    folder moved A A10
+    thrown away P2.RAF 11
+    opened B3
+    rule P2-編輯.tif -0.85
+    edited P0.RAF 0 -3.615
+    snapshot P2-編輯.tif 0 s46 -3.247
+    snapshot P1.RAF 0 s47 -0.542
+    snapshot DSCF0003.JPG 0 s48 0.623
+    edited DSCF0003.JPG 0 1.859
+    opened A10
+    copy DSCF0001.ORF 1 1.353
+    folder moved B3 B13
+    folder moved A10 A14
+    opened B13
+    snapshot P2-編輯.tif 0 s55 2.612
+    rule P0.RAF -2.207
+    copy P1.RAF 1 -0.818
+    snapshot DSCF0003.JPG 0 s58 -2.377
+    opened A14
+    rule DSCF0003.ORF 1.921
+    moved P2-編輯.tif A14 P2-編輯.tif
+    exchanged DSCF0001.ORI DSCF0003.ORI
+    Photoshop DSCF0003.ORF DSCF0003-編輯_02.tif
+    opened B13
+    edited DSCF0003.JPG 0 3.39
+    opened A14
+    edited DSCF0001.ORI 1 -1.938
+    snapshot DSCF0003-編輯.tif 0 s68 -3.355
+    edited DSCF0003.ORF 0 -2.503
+    snapshot DSCF0003.ORF 0 s70 2.625
+    put back R19.RAF 11
+    exchanged DSCF0003-編輯.tif P2-編輯.tif
+    opened A14
+seed 29, 31 steps: AssertionError: ('DSCF0000.JPG', 7, 'snapshots', 'is', {(0, 's19'): -2.109}, 'and was', {})
+    opened A
+    opened B
+    rule P0.RAF -0.849
+    snapshot P1.RAF 0 s3 -2.094
+    edited P2.RAF 0 3.862
+    rule P2.RAF -2.508
+    folder moved A A2
+    folder moved B B3
+    folder moved B3 B4
+    opened A2
+    copy DSCF0003.JPG 1 -1.818
+    edited DSCF0003.JPG 1 0.91
+    opened B4
+    edited P0.RAF 0 -0.949
+    snapshot P2.RAF 0 s14 -3.623
+    card B4
+    opened B4
+    edited 20231114_r_003.ORI 0 2.343
+    opened A2
+    snapshot DSCF0000.JPG 0 s19 -2.109
+    Photoshop P0.RAF P0-編輯.tif
+    card B4
+    folder moved A2 A9
+    opened A9
+    edited DSCF0003.ORF 0 0.058
+    edited DSCF0001.ORF 0 3.254
+    opened B4
+    edited P2.RAF 0 -0.37
+    Photoshop DSCF0001.ORI DSCF0001-編輯.tif
+    exchanged DSCF0000.JPG DSCF0003.JPG
+    opened A9
+seed 73, 76 steps: AssertionError: ('DSCF0003.JPG', 2, 'snapshots', 'is', {}, 'and was', {(0, 's69'): -2.453})
+    snapshot P0.RAF 1 s36 -3.006
+    album P0.RAF 0
+    edited DSCF0001.ORF 0 -1.294
+    opened A
+    snapshot 20231114_r_004.RAF 0 s40 -2.009
+    album 20231114_r_006.ORI 0
+    exchanged DSCF0000.RAF N006.RAF
+    renamed 20231114_r_005.ORF N012.ORF
+    moved N012.ORF B N012.ORF
+    opened A
+    edited 20231114_r_006.ORI 0 -1.547
+    snapshot DSCF0003.ORI 0 s47 2.613
+    opened B
+    album P1.RAF 0
+    snapshot P2.RAF 0 s50 -0.88
+    album N012.ORF 0
+    snapshot P0.RAF 1 s52 2.025
+    rule P2.RAF 1.167
+    renamed P2.RAF N015.RAF
+    opened B
+    edited DSCF0001.ORF 0 0.829
+    opened A
+    edited 20231114_r_006.ORI 0 3.85
+    snapshot DSCF0000.RAF 0 s59 -2.214
+    edited DSCF0000-編輯.tif 0 0.186
+    snapshot DSCF0000-編輯.tif 0 s61 0.801
+    copy DSCF0000-編輯.tif 1 2.719
+    copy 20231114_r_004.RAF 1 -2.363
+    opened A
+    edited DSCF0000-編輯.tif 0 -0.648
+    edited DSCF0000-編輯.tif 1 2.333
+    copy DSCF0000.RAF 1 -2.52
+    edited 20231114_r_006.ORI 0 1.999
+    snapshot DSCF0003.JPG 0 s69 -2.453
+    opened B
+    edited DSCF0001.ORF 0 1.98
+    album DSCF0001.ORF 0
+    edited P1.RAF 0 -0.54
+    folder moved A A18
+    opened A18
+     45 ORF/ORI exchanged
+    303 Photoshop
+    774 album
+    266 card
+    767 copy
+     61 copy deleted
+   2473 edited
+    323 exchanged
+    306 folder moved
+    305 moved
+   2373 opened
+     92 out of album
+  32936 photos looked at
+    114 put back
+    811 rated
+   2075 recognised
+    282 renamed
+    611 rule
+   1622 snapshot
+    227 thrown away
+      0 unsure
+150 sequences, 7 went wrong: 6 22 29 73 98 146 148

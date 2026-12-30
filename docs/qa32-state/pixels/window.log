@@ -1,0 +1,8 @@
+This plugin does not support propagateSizeHints()
+interface thread held for 7.4 s (before: idle | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+0 p1700.jpg distortion eye make-up match masks noise glow | one picture 155 s
+interface thread held for 74.7 s (before: _start_detail.work | 編輯會自動存到照片旁邊：p1700.jpg.xmp; after: _load_source.read | 解碼來源照片…)
+interface thread held for 6.2 s (before: idle | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+1 pair1900.jpg distortion one person match sky effects masks noise film heal crop geometry | one picture 150 s
+interface thread held for 62.2 s (before: _start_detail.work | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+interface thread held for 9.4 s (before: idle | 來源照片已載入; after: _load_source.read | 解碼來源照片…)

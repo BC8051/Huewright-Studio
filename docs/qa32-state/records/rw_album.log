@@ -1,0 +1,8 @@
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+album beside False WRONG: {'DSCF0000.tif': (5, 0.0, CatalogMark(rating=0, tag='', flag=0)), 'DSCF0001.tif': (0, 0.0, CatalogMark(rating=0, tag='', flag=0)), 'DSCF0002.tif': (1, 0.0, CatalogMark(rating=0, tag='', flag=0))} asked [({'DSCF0003.tif': 'DSCF0002.tif', 'DSCF0004.tif': 'DSCF0003.tif', 'DSCF0005.tif': 'DSCF0004.tif'}, '')] told [] [5, 0, 2] 
+.
+----------------------------------------------------------------------
+Ran 1 test in 18.890s
+
+OK

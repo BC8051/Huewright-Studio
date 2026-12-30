@@ -1,0 +1,52 @@
+{
+ "A7V-lossless.ARW": {
+  "standard 1560": "c11066e66dee9a4800db",
+  "standard full": "7cb221be1ef97e4c99fa",
+  "adaptive 1560": "8f179e5bfd3427654edd",
+  "adaptive full": "3219b0fd05fe2c72b3e5",
+  "scene 1560": "2c3e5144cde09601c04a",
+  "scene_soft 1560": "cc2ecaa344f1cdf1917e",
+  "scene_wide 1560": "070c6e58e6142e8daa4f",
+  "camera 1560": "9ef5abc10b484ad80058"
+ },
+ "OM-3.ORF": {
+  "standard 1560": "7174bca4de0ed193ee9c",
+  "standard full": "ee7dc94cd85b6654642d",
+  "adaptive 1560": "d4e908315634272d6392",
+  "adaptive full": "e8a147999e0762e049c2",
+  "scene 1560": "77eaf96b9a78c300b3a8",
+  "scene_soft 1560": "f64741e81cdc39d3ac32",
+  "scene_wide 1560": "5a8dbe0f4c2e8cf4da90",
+  "camera 1560": "a68486718e02817e160b"
+ },
+ "R6III-CRAW.CR3": {
+  "standard 1560": "759405fe0477cc9b92b6",
+  "standard full": "95cd1c42a090abe2cf9d",
+  "adaptive 1560": "7e85bd0b689604ee191a",
+  "adaptive full": "3c0a90464620b34f68b9",
+  "scene 1560": "bf7f2e33ca017f1b3668",
+  "scene_soft 1560": "9372753d48cf710c622b",
+  "scene_wide 1560": "9c5c9c51825957d2adb6",
+  "camera 1560": "cd0c55cb91c13f8d0949"
+ },
+ "R8-HDR-PQ.CR3": {
+  "standard 1560": "1bae22d90cd213ff4b08",
+  "standard full": "06cca5615abeb46bc461",
+  "adaptive 1560": "9299c3789affe4c03991",
+  "adaptive full": "68c02be062ef667ccc2b",
+  "scene 1560": "1bae22d90cd213ff4b08",
+  "scene_soft 1560": "1bae22d90cd213ff4b08",
+  "scene_wide 1560": "1bae22d90cd213ff4b08",
+  "camera 1560": "f107941843e672250443"
+ },
+ "S1II.RW2": {
+  "standard 1560": "6c68f285ef3d359eb9d4",
+  "standard full": "48e10e3c5436f954a4a8",
+  "adaptive 1560": "64e7b1d96341442aaa7b",
+  "adaptive full": "623d719dd14b508c9f0d",
+  "scene 1560": "bdb8393daf74cc9b9c42",
+  "scene_soft 1560": "89bf1ad219bc1d9c1b5d",
+  "scene_wide 1560": "fbfdc26680e95d7c20a1",
+  "camera 1560": "4bc83ad0d9eb6398847e"
+ }
+}

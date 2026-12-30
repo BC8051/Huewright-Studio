@@ -1,0 +1,83 @@
+seed 1089, 71 steps: AssertionError: ('DSCF0000.RAF', 16, 'shown', {0: (0.0, CatalogMark(rating=0, tag='', flag=0))}, {0: (2.965, CatalogMark(rating=0, tag='', flag=0))})
+    opened B
+    copy 20231114_r_002.ORF 1 2.512
+    edited 20231114_r_003.ORI 0 -2.829
+    exchanged DSCF0003.ORF 20231114_r_002.ORF
+    thrown away 20231114_r_001.RAF 20
+    folder moved A A13
+    opened A13
+    snapshot DSCF0001.ORI 0 s38 -2.798
+    snapshot DSCF0000.JPG 0 s39 3.324
+    edited DSCF0003.JPG 0 -2.011
+    opened B
+    edited 20231114_r_003.ORI 0 -2.471
+    edited P2.RAF 0 3.357
+    exchanged DSCF0002.RAF DSCF0000.RAF
+    thrown away 20231114_r_003.ORI 18
+    opened B
+    edited 20231114_r_002.ORF 1 1.897
+    opened A13
+    edited DSCF0002.RAF 0 2.739
+    edited DSCF0000.RAF 0 3.657
+    snapshot 20231114_r_002.ORF 0 s51 3.456
+    rated DSCF0000.RAF 0 t1-52
+    album 20231114_r_001.RAF 0
+    renamed P1.RAF N018.RAF
+    thrown away 20231114_r_003.ORI 22
+    card B
+    opened B
+    edited 20231114_r_002.ORF 0 1.119
+    copy P0.RAF 1 -1.644
+    snapshot N018.RAF 0 s60 -2.786
+    opened A13
+    edited DSCF0002.RAF 0 2.965
+    edited 20231114_r_002.ORF 0 -2.819
+    edited 20231114_r_002.ORF 0 0.69
+    edited DSCF0000-編輯.tif 0 -3.401
+    exchanged DSCF0000.RAF DSCF0002.RAF
+    opened B
+    edited N018.RAF 0 0.933
+    edited 20231114_r_005.ORI 0 0.674
+    opened A13
+seed 1169, 19 steps: AssertionError: ('DSCF0000.JPG', 7, 'albums', 'is', set(), 'and was', {(1798655240071232479, 0)})
+    opened B
+    rule P0.RAF 3.444
+    album P0.RAF 0
+    opened A
+    edited DSCF0001.ORI 0 0.708
+    album DSCF0000.JPG 0
+    rated DSCF0001.ORF 0 t3-6
+    renamed DSCF0003.ORF N001.ORF
+    folder moved A A2
+    opened A2
+    album DSCF0003.JPG 0
+    opened B
+    snapshot P2.RAF 0 s12 2.252
+    edited P0.RAF 0 -3.65
+    rated P0.RAF 0 t9-14
+    moved P0.RAF A2 P0.RAF
+    exchanged DSCF0000.JPG DSCF0003.JPG
+    moved P2.RAF A2 P2.RAF
+    opened A2
+     82 ORF/ORI exchanged
+    568 Photoshop
+   1573 album
+    548 card
+   1608 copy
+     95 copy deleted
+   5187 edited
+    621 exchanged
+    613 folder moved
+    614 moved
+   4789 opened
+    130 out of album
+  65675 photos looked at
+    219 put back
+   1639 rated
+   4282 recognised
+    594 renamed
+   1187 rule
+   3421 snapshot
+    498 thrown away
+      0 unsure
+300 sequences, 2 went wrong: 1089 1169

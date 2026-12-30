@@ -1,0 +1,54 @@
+batch              stop       0.1 s  asked ['匯出仍在進行']  files 3  was running: _run_batch.work
+batch              wait       0.7 s  asked ['匯出仍在進行', '批次匯出完成']  files 8  was running: _run_batch.work
+batch              cancel     0.9 s  asked ['匯出仍在進行', '批次匯出完成']  files 8  was running: _run_batch.work
+repair             stop       0.0 s  asked []  files 0  was running: idle
+repair             wait       0.0 s  asked []  files 0  was running: idle
+repair             cancel     0.0 s  asked []  files 0  was running: idle
+card import        stop       0.4 s  asked ['記憶卡匯入仍在進行']  files 0  was running: CardImport.start.copied, _save_catalog.<lambda>
+card import        wait       0.6 s  asked ['記憶卡匯入仍在進行', '完成後關閉', '完成後關閉', '完成後關閉', '完成後關閉', '完成後關閉', '完成後關閉', '完成後關閉']  files 12  was running: CardImport.start.copied
+FAULT [card import, cancel] waited: the plan: {}
+card import        cancel     0.1 s  asked []  files 0  was running: idle
+client page        stop       0.2 s  asked ['匯出仍在進行']  files 0  was running: ClientProof._run.work
+client page        wait      72.7 s  asked ['匯出仍在進行', '客戶選片']  files 13  was running: ClientProof._run.work
+client page        cancel    82.2 s  asked ['匯出仍在進行', '客戶選片']  files 13  was running: ClientProof._run.work
+camera data        stop       0.2 s  asked []  files 0  was running: PhotoFilter._facts_go.work, _start_thumbnails.read
+camera data        wait       0.4 s  asked []  files 0  was running: PhotoFilter._facts_go.work, SettingsBeside._run_sidecars.work, _start_thumbnails.read
+camera data        cancel     0.2 s  asked []  files 0  was running: MovedPhotos._look_for_moved.find, _save_catalog.<lambda>, _start_thumbnails.read
+parts              stop       0.4 s  asked []  files 0  was running: PartsAtFileQuality._draw_parts.work
+parts              wait       0.4 s  asked []  files 0  was running: _start_live_preview.work, _start_preview.work
+parts              cancel     0.5 s  asked []  files 0  was running: _start_preview.work
+groups             stop       0.2 s  asked []  files 0  was running: idle
+groups             wait       0.2 s  asked []  files 0  was running: idle
+groups             cancel     0.3 s  asked []  files 0  was running: idle
+eyes               stop       0.7 s  asked []  files 0  was running: Eyes._start.run, _start_thumbnails.read
+eyes               wait       0.6 s  asked []  files 0  was running: Eyes._start.run
+eyes               cancel     0.7 s  asked []  files 0  was running: Eyes._start.run, _start_thumbnails.read
+photoshop          stop       0.2 s  asked ['匯出仍在進行']  files 0  was running: PhotoshopTrip._hand_over.work
+photoshop          wait      60.4 s  asked ['匯出仍在進行']  files 0  was running: PhotoshopTrip._hand_over.work
+Traceback (most recent call last):
+  File "/tmp/closing-mk1ndko9/editor.py", line 6, in <module>
+    with tifffile.TiffFile(file) as tif:
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/venv/lib/python3.12/site-packages/tifffile/tifffile.py", line 4264, in __init__
+    fh = FileHandle(file, mode=mode, name=name, offset=offset, size=size)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/venv/lib/python3.12/site-packages/tifffile/tifffile.py", line 13467, in __init__
+    self.open()
+  File "/home/claude/venv/lib/python3.12/site-packages/tifffile/tifffile.py", line 13486, in open
+    self._fh = open(  # noqa: SIM115
+               ^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/closing-mk1ndko9/photos/A_0-編輯.tif'
+photoshop          cancel    59.3 s  asked ['匯出仍在進行']  files 0  was running: PhotoshopTrip._hand_over.work
+Traceback (most recent call last):
+  File "/tmp/closing-mk1ndko9/editor.py", line 6, in <module>
+    with tifffile.TiffFile(file) as tif:
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/venv/lib/python3.12/site-packages/tifffile/tifffile.py", line 4264, in __init__
+    fh = FileHandle(file, mode=mode, name=name, offset=offset, size=size)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/venv/lib/python3.12/site-packages/tifffile/tifffile.py", line 13467, in __init__
+    self.open()
+  File "/home/claude/venv/lib/python3.12/site-packages/tifffile/tifffile.py", line 13486, in open
+    self._fh = open(  # noqa: SIM115
+               ^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/closing-mk1ndko9/photos/A_0-編輯.tif'

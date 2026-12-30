@@ -1,0 +1,86 @@
+-- w-grid (1030, 670)
+WORDS zh-Hans w-grid Knob.toolTip: '光柱里细条纹的粗细，不是整道光的宽度；整道光的宽度请用「光柱宽度」。'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '場景特效 無'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '場景特效 花瓣'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '場景特效 雪'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '場景特效 火花'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '場景特效 雨'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '畫在 左邊的眼睛'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '畫在 右邊的眼睛'
+WORDS zh-Hans w-grid Segmented Segmented.toolTip: '只追选取的部位，可以多选：参考照的头发对这张照片的头发，其他部位也一样。皮肤不含眼睛，服装包括配件和道具。部位固定用「整体色盘」的做法。导出的 .cube 和 Adobe 配置文件里仍是整张的追色。'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '套用到 整張'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '套用到 皮膚'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '套用到 頭髮'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '套用到 服裝'
+WORDS zh-Hans w-grid QPushButton FoldReset.accessibleName: '重設 颜色分级'
+WORDS zh-Hans w-grid QLabel Meta.text: '输出锐化在「导出…」设置。'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '遮罩顏色分級 陰影'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '遮罩顏色分級 中間調'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '遮罩顏色分級 亮部'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '遮罩顏色分級 整體'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '顯示比例 50%'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '顯示比例 100%'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '顯示比例 200%'
+WORDS zh-Hans w-grid QPushButton Segment.accessibleName: '顯示比例 全圖'
+interface thread held for 2.5 s (before: idle | 文件夹共 11 张照片; after: idle | 文件夹共 11 张照片)
+-- w-grid-groups (1030, 670)
+interface thread held for 2.7 s (before: Groups._next_lids.work | 文件夹共 11 张照片; after: idle | 文件夹共 11 张照片)
+-- w-grid-eyes (1030, 670)
+interface thread held for 2.9 s (before: Groups._next_lids.work | 文件夹共 11 张照片; after: _load_source.read, _show_quick_look.read | 解码来源照片…)
+-- w-single (1030, 670)
+interface thread held for 1.3 s (before: idle | 来源照片已加载; after: Eyes._start.run | 来源照片已加载)
+-- w-eyes (1030, 670)
+interface thread held for 1.3 s (before: Groups._next_lids.work | 来源照片已加载; after: idle | 来源照片已加载)
+-- w-beside (1030, 670)
+interface thread held for 2.0 s (before: Groups._next_lids.work | 来源照片已加载; after: idle | 已复原“色温”)
+-- w-steps (1030, 670)
+CUT zh-Hans w-steps: QPushButton width 52 of 70: '适合窗口'
+CUT zh-Hans w-steps: QPushButton width 52 of 54: '100%'
+CUT zh-Hans w-steps: QComboBox 编辑状态筛选 width 95, text 84: '已编辑与未编辑'
+CUT zh-Hans w-steps: QLineEdit hint width 52, text 48: '筛选标签'
+CUT zh-Hans w-steps: QLabel width 209 of 213: '已看过 11 张照片的眼睛，0 张标示可能闭眼'
+WORDS zh-Hans w-steps QPushButton Quiet.toolTip: '复原「曝光度」  ·  Ctrl+Z'
+WORDS zh-Hans w-steps QPushButton Quiet.toolTip: '重做「色温」  ·  Ctrl+Y'
+WORDS zh-Hans w-steps QPushButton.toolTip: '复原「曝光度」'
+WORDS zh-Hans w-steps QAction.text: '重做「色温」'
+interface thread held for 1.3 s (before: Groups._next_lids.work | 编辑会自动存到照片旁边：B_two.jpg.xmp; after: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼)
+-- w-albums (1030, 670)
+CUT zh-Hans w-albums: QPushButton width 52 of 70: '适合窗口'
+CUT zh-Hans w-albums: QPushButton width 52 of 54: '100%'
+CUT zh-Hans w-albums: QComboBox 编辑状态筛选 width 95, text 84: '已编辑与未编辑'
+CUT zh-Hans w-albums: QLineEdit hint width 52, text 48: '筛选标签'
+interface thread held for 2.7 s (before: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼; after: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼)
+-- p-match (354, 1005)
+-- p-edit (354, 4666)
+interface thread held for 1.1 s (before: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼; after: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼)
+-- p-presets (354, 1173)
+-- p-optics (354, 860)
+-- p-removal (360, 560)
+-- p-blur (354, 1352)
+-- p-rays (354, 1610)
+-- p-crop (354, 677)
+-- p-portrait0 (354, 1160)
+interface thread held for 0.9 s (before: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼; after: _request_detection.work | 已看过 11 张照片的眼睛，0 张标示可能闭眼)
+-- p-portrait1 (354, 1492)
+-- p-portrait2 (354, 1167)
+interface thread held for 1.2 s (before: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼; after: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼)
+-- p-portrait3 (360, 560)
+interface thread held for 1.2 s (before: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼; after: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼)
+-- p-portrait4 (360, 560)
+-- w-people (1030, 670)
+interface thread held for 3.3 s (before: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼; after: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼)
+-- w-person (1030, 670)
+interface thread held for 2.4 s (before: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼; after: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼)
+-- a-person (354, 1179)
+interface thread held for 1.8 s (before: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼; after: idle | 已看过 11 张照片的眼睛，0 张标示可能闭眼)
+Where the sky of sky.jpg ends is not known: 場景模型檔案大小不符
+-- w-sky (1030, 670)
+WORDS zh-Hans w-sky QPushButton Quiet.toolTip: '复原「换天空」  ·  Ctrl+Z'
+WORDS zh-Hans w-sky QPushButton.toolTip: '复原「换天空」'
+interface thread held for 1.6 s (before: idle | 在照片上点还是旧天空的地方。按 Esc 结束。; after: idle | 在照片上点还是旧天空的地方。按 Esc 结束。)
+-- w-effects (1030, 670)
+WORDS zh-Hans w-effects QPushButton Quiet.toolTip: '复原「场景特效 · 花瓣」  ·  Ctrl+Z'
+WORDS zh-Hans w-effects QPushButton.toolTip: '复原「场景特效 · 花瓣」'
+interface thread held for 2.3 s (before: idle | 在照片上点还是旧天空的地方。按 Esc 结束。; after: idle | 在照片上点还是旧天空的地方。按 Esc 结束。)
+-- a-optics (354, 1409)
+interface thread held for 0.9 s (before: idle | 在照片上点还是旧天空的地方。按 Esc 结束。; after: _load_reference.read | 读取参考照片…)

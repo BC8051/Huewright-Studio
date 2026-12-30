@@ -1,0 +1,641 @@
+{
+ "s700 cut10.jpg": {
+  "count": 12,
+  "message": "「s700 cut10.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated (24 bytes not processed)）",
+  "faults": []
+ },
+ "s700 cut60.jpg": {
+  "count": 12,
+  "message": "「s700 cut60.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated (14 bytes not processed)）",
+  "faults": []
+ },
+ "s700 cut99.jpg": {
+  "count": 12,
+  "message": "「s700 cut99.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated (137 bytes not processed)）",
+  "faults": []
+ },
+ "s700 cut300.jpg": {
+  "count": 12,
+  "message": "「s700 cut300.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）",
+  "faults": []
+ },
+ "s700 empty.jpg": {
+  "count": 12,
+  "message": "「s700 empty.jpg」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "s700 head.jpg": {
+  "count": 29,
+  "message": "",
+  "faults": []
+ },
+ "s700 first.jpg": {
+  "count": 12,
+  "message": "「s700 first.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（broken data stream when reading image file）",
+  "faults": []
+ },
+ "s700 everywhere.jpg": {
+  "count": 12,
+  "message": "「s700 everywhere.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（broken data stream when reading image file）",
+  "faults": []
+ },
+ "s700 zeros.jpg": {
+  "count": 29,
+  "message": "",
+  "faults": []
+ },
+ "s700 wrong ending.tif": {
+  "count": 12,
+  "message": "「s700 wrong ending.tif」的內容是 JPEG，和副檔名不符。請把副檔名改成 .jpg 再開啟。",
+  "faults": []
+ },
+ "s700 cut10.png": {
+  "count": 12,
+  "message": "「s700 cut10.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated）",
+  "faults": []
+ },
+ "s700 cut60.png": {
+  "count": 12,
+  "message": "「s700 cut60.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated）",
+  "faults": []
+ },
+ "s700 cut99.png": {
+  "count": 12,
+  "message": "「s700 cut99.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated）",
+  "faults": []
+ },
+ "s700 cut300.png": {
+  "count": 12,
+  "message": "「s700 cut300.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（image file is truncated）",
+  "faults": []
+ },
+ "s700 empty.png": {
+  "count": 12,
+  "message": "「s700 empty.png」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "s700 head.png": {
+  "count": 12,
+  "message": "「s700 head.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（broken data stream when reading image file）",
+  "faults": []
+ },
+ "s700 first.png": {
+  "count": 12,
+  "message": "「s700 first.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（unrecognized data stream contents when reading image file）",
+  "faults": []
+ },
+ "s700 everywhere.png": {
+  "count": 12,
+  "message": "「s700 everywhere.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（unrecognized data stream contents when reading image file）",
+  "faults": []
+ },
+ "s700 zeros.png": {
+  "count": 12,
+  "message": "「s700 zeros.png」無法讀取：檔案不完整、已損壞，或是不支援的格式。（broken PNG file (chunk）",
+  "faults": []
+ },
+ "s700 cut10.tif": {
+  "count": 12,
+  "message": "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+  "faults": [
+   [
+    "open",
+    "DeflateError",
+    "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+    "_deflate.pyx:252"
+   ]
+  ]
+ },
+ "s700 cut60.tif": {
+  "count": 12,
+  "message": "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+  "faults": [
+   [
+    "open",
+    "DeflateError",
+    "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+    "_deflate.pyx:252"
+   ]
+  ]
+ },
+ "s700 cut99.tif": {
+  "count": 12,
+  "message": "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+  "faults": [
+   [
+    "open",
+    "DeflateError",
+    "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+    "_deflate.pyx:252"
+   ]
+  ]
+ },
+ "s700 cut300.tif": {
+  "count": 12,
+  "message": "「s700 cut300.tif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（missing data offset）",
+  "faults": []
+ },
+ "s700 empty.tif": {
+  "count": 12,
+  "message": "「s700 empty.tif」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "s700 head.tif": {
+  "count": 12,
+  "message": "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+  "faults": [
+   [
+    "open",
+    "DeflateError",
+    "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+    "_deflate.pyx:252"
+   ]
+  ]
+ },
+ "s700 first.tif": {
+  "count": 12,
+  "message": "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+  "faults": [
+   [
+    "open",
+    "DeflateError",
+    "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+    "_deflate.pyx:252"
+   ]
+  ]
+ },
+ "s700 everywhere.tif": {
+  "count": 12,
+  "message": "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+  "faults": [
+   [
+    "open",
+    "DeflateError",
+    "libdeflate_zlib_decompress returned LIBDEFLATE_BAD_DATA",
+    "_deflate.pyx:252"
+   ]
+  ]
+ },
+ "s700 zeros.tif": {
+  "count": 12,
+  "message": "libdeflate_zlib_decompress returned LIBDEFLATE_INSUFFICIENT_SPACE",
+  "faults": [
+   [
+    "open",
+    "DeflateError",
+    "libdeflate_zlib_decompress returned LIBDEFLATE_INSUFFICIENT_SPACE",
+    "_deflate.pyx:252"
+   ]
+  ]
+ },
+ "cat cut10.hif": {
+  "count": 12,
+  "message": "「cat cut10.hif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file: Extent in iloc box references data outside of file bounds (points to file position 1354735)）",
+  "faults": []
+ },
+ "cat cut60.hif": {
+  "count": 29,
+  "message": "",
+  "faults": []
+ },
+ "cat cut99.hif": {
+  "count": 29,
+  "message": "",
+  "faults": []
+ },
+ "cat cut300.hif": {
+  "count": 12,
+  "message": "「cat cut300.hif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: No）",
+  "faults": []
+ },
+ "cat empty.hif": {
+  "count": 12,
+  "message": "「cat empty.hif」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "cat head.hif": {
+  "count": 29,
+  "message": "",
+  "faults": []
+ },
+ "cat first.hif": {
+  "count": 12,
+  "message": "「cat first.hif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file）",
+  "faults": []
+ },
+ "cat everywhere.hif": {
+  "count": 29,
+  "message": "",
+  "faults": []
+ },
+ "cat zeros.hif": {
+  "count": 29,
+  "message": "",
+  "faults": []
+ },
+ "RGB_12__128x128 cut10.heif": {
+  "count": 12,
+  "message": "「RGB_12__128x128 cut10.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file: Extent in iloc box references data outside of file bounds (points to file position 356)）",
+  "faults": []
+ },
+ "RGB_12__128x128 cut60.heif": {
+  "count": 12,
+  "message": "「RGB_12__128x128 cut60.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file: Extent in iloc box references data outside of file bounds (points to file position 356)）",
+  "faults": []
+ },
+ "RGB_12__128x128 cut99.heif": {
+  "count": 12,
+  "message": "「RGB_12__128x128 cut99.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Unexpected end of file: Extent in iloc box references data outside of file bounds (points to file position 356)）",
+  "faults": []
+ },
+ "RGB_12__128x128 cut300.heif": {
+  "count": 12,
+  "message": "「RGB_12__128x128 cut300.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: No）",
+  "faults": []
+ },
+ "RGB_12__128x128 empty.heif": {
+  "count": 12,
+  "message": "「RGB_12__128x128 empty.heif」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "RGB_12__128x128 head.heif": {
+  "count": 12,
+  "message": "「RGB_12__128x128 head.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Invalid box size）",
+  "faults": []
+ },
+ "RGB_12__128x128 first.heif": {
+  "count": 12,
+  "message": "「RGB_12__128x128 first.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Invalid input: Invalid box size）",
+  "faults": []
+ },
+ "RGB_12__128x128 everywhere.heif": {
+  "count": 12,
+  "message": "「RGB_12__128x128 everywhere.heif」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Unsupported feature: Unsupported data version: meta box data version 7 is not implemented yet）",
+  "faults": []
+ },
+ "RGB_12__128x128 zeros.heif": {
+  "count": 29,
+  "message": "",
+  "faults": []
+ },
+ "R8-HDR-PQ cut10.CR3": {
+  "count": 12,
+  "message": "「R8-HDR-PQ cut10.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "R8-HDR-PQ cut60.CR3": {
+  "count": 12,
+  "message": "「R8-HDR-PQ cut60.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "R8-HDR-PQ cut99.CR3": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "R8-HDR-PQ cut300.CR3": {
+  "count": 12,
+  "message": "「R8-HDR-PQ cut300.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Unsupported file format or not RAW file）",
+  "faults": []
+ },
+ "R8-HDR-PQ empty.CR3": {
+  "count": 12,
+  "message": "「R8-HDR-PQ empty.CR3」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "R8-HDR-PQ head.CR3": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "R8-HDR-PQ first.CR3": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "R8-HDR-PQ everywhere.CR3": {
+  "count": 12,
+  "message": "「R8-HDR-PQ everywhere.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format）",
+  "faults": []
+ },
+ "R8-HDR-PQ zeros.CR3": {
+  "count": 12,
+  "message": "「R8-HDR-PQ zeros.CR3」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "70D-full cut10.CR2": {
+  "count": 12,
+  "message": "「70D-full cut10.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "70D-full cut60.CR2": {
+  "count": 12,
+  "message": "「70D-full cut60.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "70D-full cut99.CR2": {
+  "count": 12,
+  "message": "「70D-full cut99.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "70D-full cut300.CR2": {
+  "count": 12,
+  "message": "「70D-full cut300.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "70D-full empty.CR2": {
+  "count": 12,
+  "message": "「70D-full empty.CR2」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "70D-full head.CR2": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "70D-full first.CR2": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "70D-full everywhere.CR2": {
+  "count": 12,
+  "message": "「70D-full everywhere.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format）",
+  "faults": []
+ },
+ "70D-full zeros.CR2": {
+  "count": 12,
+  "message": "「70D-full zeros.CR2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format）",
+  "faults": []
+ },
+ "OM-3 cut10.ORF": {
+  "count": 29,
+  "message": "",
+  "faults": []
+ },
+ "OM-3 cut60.ORF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "OM-3 cut99.ORF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "OM-3 cut300.ORF": {
+  "count": 12,
+  "message": "「OM-3 cut300.ORF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "OM-3 empty.ORF": {
+  "count": 12,
+  "message": "「OM-3 empty.ORF」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "OM-3 head.ORF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "OM-3 first.ORF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "OM-3 everywhere.ORF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "OM-3 zeros.ORF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "S1II cut10.RW2": {
+  "count": 12,
+  "message": "「S1II cut10.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "S1II cut60.RW2": {
+  "count": 12,
+  "message": "「S1II cut60.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "S1II cut99.RW2": {
+  "count": 12,
+  "message": "「S1II cut99.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "S1II cut300.RW2": {
+  "count": 12,
+  "message": "「S1II cut300.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "S1II empty.RW2": {
+  "count": 12,
+  "message": "「S1II empty.RW2」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "S1II head.RW2": {
+  "count": 12,
+  "message": "「S1II head.RW2」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format）",
+  "faults": []
+ },
+ "S1II first.RW2": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "S1II everywhere.RW2": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "S1II zeros.RW2": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "X-E5-lossy cut10.RAF": {
+  "count": 12,
+  "message": "「X-E5-lossy cut10.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Unsupported file format or not RAW file）",
+  "faults": []
+ },
+ "X-E5-lossy cut60.RAF": {
+  "count": 12,
+  "message": "「X-E5-lossy cut60.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "X-E5-lossy cut99.RAF": {
+  "count": 12,
+  "message": "「X-E5-lossy cut99.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "X-E5-lossy cut300.RAF": {
+  "count": 12,
+  "message": "「X-E5-lossy cut300.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "X-E5-lossy empty.RAF": {
+  "count": 12,
+  "message": "「X-E5-lossy empty.RAF」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "X-E5-lossy head.RAF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "X-E5-lossy first.RAF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "X-E5-lossy everywhere.RAF": {
+  "count": 12,
+  "message": "「X-E5-lossy everywhere.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "X-E5-lossy zeros.RAF": {
+  "count": 12,
+  "message": "「X-E5-lossy zeros.RAF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "A7V-lossless cut10.ARW": {
+  "count": 12,
+  "message": "「A7V-lossless cut10.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "A7V-lossless cut60.ARW": {
+  "count": 12,
+  "message": "「A7V-lossless cut60.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "A7V-lossless cut99.ARW": {
+  "count": 12,
+  "message": "「A7V-lossless cut99.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "A7V-lossless cut300.ARW": {
+  "count": 12,
+  "message": "「A7V-lossless cut300.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "A7V-lossless empty.ARW": {
+  "count": 12,
+  "message": "「A7V-lossless empty.ARW」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "A7V-lossless head.ARW": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "A7V-lossless first.ARW": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "A7V-lossless everywhere.ARW": {
+  "count": 12,
+  "message": "「A7V-lossless everywhere.ARW」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format）",
+  "faults": []
+ },
+ "A7V-lossless zeros.ARW": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "Z50II-lossless cut10.NEF": {
+  "count": 12,
+  "message": "「Z50II-lossless cut10.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "Z50II-lossless cut60.NEF": {
+  "count": 12,
+  "message": "「Z50II-lossless cut60.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "Z50II-lossless cut99.NEF": {
+  "count": 12,
+  "message": "「Z50II-lossless cut99.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Input/output error）",
+  "faults": []
+ },
+ "Z50II-lossless cut300.NEF": {
+  "count": 12,
+  "message": "「Z50II-lossless cut300.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "Z50II-lossless empty.NEF": {
+  "count": 12,
+  "message": "「Z50II-lossless empty.NEF」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "Z50II-lossless head.NEF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "Z50II-lossless first.NEF": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "Z50II-lossless everywhere.NEF": {
+  "count": 12,
+  "message": "「Z50II-lossless everywhere.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format）",
+  "faults": []
+ },
+ "Z50II-lossless zeros.NEF": {
+  "count": 12,
+  "message": "「Z50II-lossless zeros.NEF」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Data error or unsupported file format）",
+  "faults": []
+ },
+ "pair_linear cut10.dng": {
+  "count": 12,
+  "message": "「pair_linear cut10.dng」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "pair_linear cut60.dng": {
+  "count": 12,
+  "message": "「pair_linear cut60.dng」無法讀取：檔案不完整、已損壞，或是不支援的格式。（the file ends before its image data）",
+  "faults": []
+ },
+ "pair_linear cut99.dng": {
+  "count": 12,
+  "message": "「pair_linear cut99.dng」無法讀取：檔案不完整、已損壞，或是不支援的格式。（failed to read 20280000 bytes, got 20076206）",
+  "faults": []
+ },
+ "pair_linear cut300.dng": {
+  "count": 12,
+  "message": "「pair_linear cut300.dng」無法讀取：檔案不完整、已損壞，或是不支援的格式。（corrupted IFD structure）",
+  "faults": []
+ },
+ "pair_linear empty.dng": {
+  "count": 12,
+  "message": "「pair_linear empty.dng」是空的檔案，可能是複製或下載沒有完成。",
+  "faults": []
+ },
+ "pair_linear head.dng": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "pair_linear first.dng": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "pair_linear everywhere.dng": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ },
+ "pair_linear zeros.dng": {
+  "count": 25,
+  "message": "",
+  "faults": []
+ }
+}

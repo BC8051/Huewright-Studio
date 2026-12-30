@@ -1,0 +1,44 @@
+seed 16 step 0 menu: 0 s, 285 MB
+interface thread held for 1.1 s (before: Eyes._start.run, SettingsBeside._run_sidecars.work, _start_live_preview.work, _start_preview.work | 參考照片已載入; after: Eyes._start.run | 已重做「鏡頭模糊」)
+interface thread held for 1.1 s (before: _start_live_preview.work, _start_preview.work, _start_thumbnails.read | 已復原「貼上設定」; after: idle | 已重做「鏡頭模糊」)
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+seed 16 step 50 slider: 22 s, 576 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+interface thread held for 0.8 s (before: idle | 参考照片已加载; after: idle | 参考照片已加载)
+seed 16 step 100 undo: 62 s, 1043 MB
+seed 16 step 150 button: 82 s, 1045 MB
+seed 16 step 200 slider: 105 s, 1123 MB
+seed 16 step 250 context: 123 s, 1240 MB
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+steps {'menu': 22, 'key': 38, 'choose': 24, 'combo': 19, 'rows': 9, 'button': 59, 'context': 9, 'undo': 14, 'slider': 30, 'page': 11, 'paste': 6, 'typed': 7, 'reference': 5, 'canvas': 21, 'burst': 8, 'export': 3, 'folder': 2, 'sky': 1, 'language': 2, 'single': 8, 'photoshop': 2}
+  asked 15 x 'BatchActivity: 依每張的臉微調'
+  asked 1 x 'BatchActivity: 按每张的脸微调'
+  asked 4 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'PreferencesDialog: 偏好设置'
+  asked 1 x 'ProofDialog: 客戶選片'
+  asked 3 x 'QInputDialog: 設定照片標籤'
+  asked 1 x 'QMessageBox: 依每張的臉微調 | 另有 3 張尚未分析，設定照原樣貼上'
+  asked 1 x 'QMessageBox: 依每張的臉微調 | 另有 6 張尚未分析，設定照原樣貼上'
+  asked 1 x 'QMessageBox: 無法在 Photoshop 編輯 | Z_2.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。'
+  asked 1 x 'QMessageBox: 虛擬副本 | 同一張照片現在有兩個版本，各有自己的編輯、評分、旗標和標籤，可以分別匯出。硬碟上的照片還是一個檔案。'
+  asked 1 x 'ShortcutsDialog: 键盘快捷键'
+  asked 4 x 'SimpleExportDialog: 匯出'
+  asked 3 x 'SimpleExportDialog: 导出'
+  asked 1 x 'ToolSearch: 修图工具搜索'
+  asked 3 x 'ToolSearch: 修圖工具搜尋'
+  asked 2 x 'VersionEditor: 版本设置'
+  asked 11 x 'menu'
+  alert ('無法在 Photoshop 編輯', 'Z_2.jpg\n換天空需要場景模型 EoMT Small。請在模型庫下載。')
+seed 16: 300 steps, 140 s, 0 faults, 28 pictures made again, 28 records read again, memory [285, 576, 1043, 1045, 1123, 1240]
+rc 0

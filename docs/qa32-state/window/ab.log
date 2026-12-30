@@ -1,0 +1,33 @@
+/home/claude/work/qa-window test_flipping_fast_opens_no_photo_and_resting_opens_one rc 1 AssertionError: 28 not less than 25 load 16.71
+/home/claude/work/qa-window test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 16.97
+/tmp/qaw/base test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 16.81
+/tmp/qaw/base test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 16.30
+/home/claude/work/qa-window test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 16.40
+/home/claude/work/qa-window test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 16.40
+/tmp/qaw/base test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 16.09
+/tmp/qaw/base test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 16.24
+/home/claude/work/qa-window test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 16.38
+/home/claude/work/qa-window test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 16.03
+/tmp/qaw/base test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 16.96
+/tmp/qaw/base test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 16.72
+/home/claude/work/qa-window test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 17.38
+/home/claude/work/qa-window test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 17.35
+/tmp/qaw/base test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 17.37
+/tmp/qaw/base test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 17.02
+/home/claude/work/qa-window test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 17.16
+/home/claude/work/qa-window test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 17.07
+/tmp/qaw/base test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 17.93
+/tmp/qaw/base test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 17.62
+/home/claude/work/qa-window test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 17.38
+/home/claude/work/qa-window test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 17.27
+/tmp/qaw/base test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 16.86
+/tmp/qaw/base test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 16.55
+/home/claude/work/qa-window test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 16.35
+/home/claude/work/qa-window test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 16.32
+/tmp/qaw/base test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 16.59
+/tmp/qaw/base test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 17.26
+/home/claude/work/qa-window test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 17.40
+/home/claude/work/qa-window test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 17.21
+/tmp/qaw/base test_flipping_fast_opens_no_photo_and_resting_opens_one rc 0  load 16.78
+/tmp/qaw/base test_a_raw_that_cannot_be_opened_is_looked_at_all_the_same rc 0  load 16.48
+END

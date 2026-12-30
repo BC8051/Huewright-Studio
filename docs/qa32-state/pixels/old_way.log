@@ -1,0 +1,25 @@
+F
+======================================================================
+FAIL: test_a_photo_and_its_copy_keep_their_own_person (test_old_way.Template.test_a_photo_and_its_copy_keep_their_own_person)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/pix/tree1/tests/test_old_way.py", line 117, in test_a_photo_and_its_copy_keep_their_own_person
+    self.assertEqual([run.regions_of(result.photo) for result in results], wanted)
+AssertionError: Lists differ: [('ha[14 chars], '@0.77991,0.23947'), ('hair', 'clothes', '@0.77991,0.23947')] != [('ha[14 chars], '@0.21862,0.23199'), ('hair', 'clothes', '@0.77991,0.23947')]
+
+First differing element 0:
+('hair', 'clothes', '@0.77991,0.23947')
+('hair', 'clothes', '@0.21862,0.23199')
+
+- [('hair', 'clothes', '@0.77991,0.23947'),
+?                          ^^^^       ^^
+
++ [('hair', 'clothes', '@0.21862,0.23199'),
+?                          ^ +++     + ^
+
+   ('hair', 'clothes', '@0.77991,0.23947')]
+
+----------------------------------------------------------------------
+Ran 1 test in 35.170s
+
+FAILED (failures=1)

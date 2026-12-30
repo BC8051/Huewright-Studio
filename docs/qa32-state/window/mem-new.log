@@ -1,0 +1,27 @@
+   0 RSS   264 MB, in use    79 MB, interface thread: longest 0.03 s of its own work (0.06 s by the clock), turns above .1 s 0, above .3 s 0 of 50
+interface thread held for 0.8 s (before: Compare._start.run, _request_detection.work, _start_preview.work | 來源照片已載入; after: Compare._start.run, _load_source.read, _request_detection.work, _show_quick_look.read, _start_live_preview.work | 解碼來源照片…)
+  75 RSS  1909 MB, in use   464 MB, interface thread: longest 0.04 s of its own work (0.42 s by the clock), turns above .1 s 0, above .3 s 0 of 3747
+ 150 RSS  2132 MB, in use   388 MB, interface thread: longest 0.04 s of its own work (0.20 s by the clock), turns above .1 s 0, above .3 s 0 of 3998
+ 225 RSS  2234 MB, in use   403 MB, interface thread: longest 0.03 s of its own work (0.23 s by the clock), turns above .1 s 0, above .3 s 0 of 1655
+ 300 RSS  2219 MB, in use   476 MB, interface thread: longest 0.04 s of its own work (0.33 s by the clock), turns above .1 s 0, above .3 s 0 of 2098
+ 375 RSS  2271 MB, in use   572 MB, interface thread: longest 0.04 s of its own work (0.26 s by the clock), turns above .1 s 0, above .3 s 0 of 4181
+ 450 RSS  2511 MB, in use   608 MB, interface thread: longest 0.04 s of its own work (0.23 s by the clock), turns above .1 s 0, above .3 s 0 of 2244
+ 525 RSS  2636 MB, in use   511 MB, interface thread: longest 0.04 s of its own work (0.16 s by the clock), turns above .1 s 0, above .3 s 0 of 4010
+ 600 RSS  2621 MB, in use   541 MB, interface thread: longest 0.04 s of its own work (0.27 s by the clock), turns above .1 s 0, above .3 s 0 of 2033
+ 675 RSS  2683 MB, in use   571 MB, interface thread: longest 0.04 s of its own work (0.21 s by the clock), turns above .1 s 0, above .3 s 0 of 3804
+ 750 RSS  2694 MB, in use   499 MB, interface thread: longest 0.04 s of its own work (0.26 s by the clock), turns above .1 s 0, above .3 s 0 of 2230
+ 825 RSS  2849 MB, in use   608 MB, interface thread: longest 0.05 s of its own work (0.42 s by the clock), turns above .1 s 0, above .3 s 0 of 3535
+ 900 RSS  2949 MB, in use   567 MB, interface thread: longest 0.05 s of its own work (0.16 s by the clock), turns above .1 s 0, above .3 s 0 of 2261
+   0.30 s (Qt)
+   0.20 s _swatch:35 < _sync_eye_look:120 < _sync_veins_note:7234 < _sync:5271
+   0.10 s eventFilter:161 < event:7502
+   0.10 s set_value:324 < display:106 < _sync:5218 < loaded:5028
+   0.05 s eventFilter:161 < _sync_lamps:1628 < _sync_optics:7629 < _sync:5239
+   0.05 s set_value:324 < display:323 < _sync_optics:7623 < _sync:5239
+   0.05 s _job:3475 < _start_preview:8224
+   0.05 s _look_wanted:4439 < _background_look:4469
+   0.05 s set_value:324 < _show_scene:595 < _show_presets:590 < display:559
+   0.05 s photo_pixmap:111 < thumbnail_icon:124 < loaded:5021 < _job_done:3492
+   0.05 s eventFilter:162 < _sync_lamps:1628 < _sync_optics:7629 < _sync:5239
+   0.05 s sync:1673 < _sync:5278 < loaded:5028 < _job_done:3492
+0 faults

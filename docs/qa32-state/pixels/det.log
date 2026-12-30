@@ -1,0 +1,33 @@
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN unclosed file <_io.TextIOWrapper name='d0.json' mode='w' encoding='utf-8'> det.py 24 | 
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN invalid value encountered in cast color.py 119 | color.py:119 < skin_steps.py:259 < retouch.py:916 < light_scene.py:106 < light_scene.py:202 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN invalid value encountered in cast color.py 119 | color.py:119 < skin_steps.py:259 < retouch.py:916 < light_scene.py:106 < light_scene.py:202 < scene_effects.py:360 < scene_effects.py:462 < preview.py:189 < preview.py:399
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN unclosed file <_io.TextIOWrapper name='d1.json' mode='w' encoding='utf-8'> det.py 24 | 
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < preview.py:166 < preview.py:389
+WARN invalid value encountered in cast color.py 119 | color.py:119 < skin_steps.py:259 < retouch.py:916 < light_scene.py:106 < light_scene.py:202 < scene_effects.py:360 < scene_effects.py:462 < preview.py:189 < preview.py:399
+WARN overflow encountered in divide sky.py 198 | sky.py:198 < sky.py:305 < sky.py:485 < light_scene.py:205 < sky.py:485 < sky.py:667 < exports.py:743
+WARN unclosed file <_io.TextIOWrapper name='d2.json' mode='w' encoding='utf-8'> det.py 24 | 
+DIFFERS 9x1 heal ['85961d2d54', '112f0f372c'] ['7f0cf83c01', '7236d2480c'] ['4a02289830', '7d7abef8ea']
+DIFFERS 9x1 all ['5fc8fe9269', '72a14f7af4'] ['61c2972f57', '72a14f7af4'] ['61c2972f57', '232a9a32ab']
+98 compared

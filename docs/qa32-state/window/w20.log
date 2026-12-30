@@ -1,0 +1,52 @@
+seed 20 step 0 undo: 0 s, 287 MB
+seed 20 step 50 slider: 25 s, 772 MB
+interface thread held for 0.8 s (before: _thumbnail_from_preview.<lambda> | 已復原「對比」; after: idle | 已復原「對比」)
+interface thread held for 2.2 s (before: _start_live_preview.work, _start_preview.work | 已復原「柔和風格建議」; after: SettingsBeside._run_sidecars.work | 已重做「亮度色階」)
+seed 20 step 100 button: 54 s, 1172 MB
+seed 20 step 150 key: 71 s, 1177 MB
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+Another sky skipped: 換天空需要場景模型 EoMT Small。請在模型庫下載。
+Lens Blur skipped: 鏡頭模糊需要深度模型，請在模型庫安裝或修復
+seed 20 step 200 button: 124 s, 1705 MB
+interface thread held for 0.9 s (before: _start_film_thumbs.work, _start_live_preview.work, _start_preview.work | 已復原「照片評分」; after: _start_film_thumbs.work | 已建立 13 個虛擬副本)
+interface thread held for 0.9 s (before: idle | 已復原「幾何」; after: _start_thumbnails.read | 已重做「幾何」)
+seed 20 step 250 language: 222 s, 1812 MB
+steps {'undo': 12, 'single': 10, 'button': 66, 'key': 33, 'choose': 15, 'slider': 43, 'paste': 5, 'page': 18, 'menu': 26, 'canvas': 17, 'burst': 8, 'typed': 4, 'sky': 4, 'photoshop': 2, 'export': 6, 'rows': 5, 'context': 8, 'combo': 9, 'resize': 1, 'folder': 3, 'reference': 2, 'language': 3}
+  asked 1 x 'BatchActivity: 依每張的臉微調'
+  asked 1 x 'BatchActivity: 批次追色'
+  asked 2 x 'CopySettingsDialog: 複製設定'
+  asked 1 x 'DevelopDialog: RAW 顯影與底片轉正'
+  asked 4 x 'ExportDialog: 批次匯出照片'
+  asked 1 x 'FactsPanel: '
+  asked 1 x 'PairWindow: 修圖前後對照'
+  asked 2 x 'QDialog: 匯出浮水印'
+  asked 1 x 'QDialog: 快速上手'
+  asked 1 x 'QMessageBox: 刪除虛擬副本 | 刪除 13 個虛擬副本？'
+  asked 1 x 'QMessageBox: 匯出完成 | B_two_collage.jpg'
+  asked 1 x 'QMessageBox: 批次追色已停止 | 0 / 13 張已完成\n另有 13 張尚未處理。'
+  asked 1 x 'QMessageBox: 無法在 Photoshop 編輯 | G_broken.jpg · 副本 1\n「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（T'
+  asked 1 x 'QMessageBox: 虛擬副本 | 同一張照片現在有兩個版本，各有自己的編輯、評分、旗標和標籤，可以分別匯出。硬碟上的照片還是一個檔案。'
+  asked 3 x 'QMessageBox: 需要 RAW 轉換器 | 請安裝或指定 Adobe DNG Converter。'
+  asked 1 x 'ShortcutsDialog: 鍵盤快捷鍵'
+  asked 8 x 'SimpleExportDialog: 匯出'
+  asked 1 x 'ToolSearch: 修圖工具搜尋'
+  asked 2 x 'VersionEditor: 版本設定'
+  asked 5 x 'menu'
+WORDS en '亮部 0 · 陰影 0' <- MainWindow Huewright Studio | QLabel Meta.text | seed 20 step 269 slider
+  alert ('無法在 Photoshop 編輯', 'G_broken.jpg · 副本 1\n「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 20: 300 steps, 237 s, 0 faults, 28 pictures made again, 36 records read again, memory [287, 772, 1172, 1177, 1705, 1812]
+rc 0

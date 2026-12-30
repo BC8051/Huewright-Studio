@@ -1,0 +1,36 @@
+9x1.png 81 opened | good 58 s
+9x1.jpg 81 opened | good 65 s
+9x1_16.tif 81 opened | good 73 s
+1x9.png 81 opened | good 675 s
+1x9.jpg 81 opened | good 59 s
+1x9_16.tif 81 opened | good 57 s
+9x6.png 81 opened | good 61 s
+9x6.jpg 81 opened | good 65 s
+9x6_16.tif 81 opened | good 54 s
+2x2.png 81 opened | good 45 s
+2x2.jpg 81 opened | good 52 s
+2x2_16.tif 81 opened | good 68 s
+300x3.png 81 opened | good 54 s
+300x3.jpg 81 opened | good 60 s
+300x3_16.tif 81 opened | good 53 s
+17x31.png 81 opened | FAULT ('warning', 'invalid value encountered in add', 'eyes.py:476 < eyes.py:753 < eyes.py:900', '') ('warning', 'invalid value encountered in add', 'eyes.py:476 < eyes.py:753 < eyes.py:900', '') ('warning', 'invalid value encountered in add', 'eyes.py:476 < eyes.py:757 < eyes.py:900', '') ('warning', 'invalid value encountered in add', 'eyes.py:476 < eyes.py:762 < eyes.py:900', '') ('warning', 'invalid value encountered in add', 'eyes.py:476 < eyes.py:762 < eyes.py:900', '') ('warning', 'invalid value encountered in add', 'eyes.py:476 < eyes.py:762 < eyes.py:900', '') 60 s
+17x31.jpg 81 opened | good 54 s
+17x31_16.tif 81 opened | good 55 s
+8000x120.png 81 opened | good 164 s
+40x9000.png 81 opened | good 178 s
+20000x60.png 81 opened | FAULT ('warning', 'invalid value encountered in add', 'eyes.py:476 < eyes.py:762 < eyes.py:900', '') 265 s
+grey8.png 81 opened | good 75 s
+grey8.jpg 81 opened | good 62 s
+grey16.png 81 opened | good 62 s
+grey16.tif 81 opened | good 58 s
+alpha8.png 81 opened | good 56 s
+alpha16.png 81 opened | good 60 s
+alpha16.tif 81 opened | good 74 s
+grey_alpha.png 81 opened | good 77 s
+palette.png 81 opened | good 74 s
+cmyk.jpg 81 opened | good 71 s
+black.jpg 81 opened | good 61 s
+white.tif 81 opened | good 45 s
+float.tif 81 opened | good 57 s
+webp.webp 81 opened | good 49 s
+38 photos, 3078 steps, 2 with a fault

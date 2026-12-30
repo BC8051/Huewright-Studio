@@ -1,0 +1,26 @@
+This plugin does not support propagateSizeHints()
+interface thread held for 8.4 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+0 p1700.jpg eye make-up one person match film geometry | one picture 48 s
+interface thread held for 18.7 s (before: _start_detail.work | 編輯會自動存到照片旁邊：p1700.jpg.xmp; after: idle | 編輯會自動存到照片旁邊：p1700.jpg.xmp)
+interface thread held for 7.8 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+1 pair1900.jpg retouch match noise film heal | one picture 125 s
+interface thread held for 57.6 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 19.9 s (before: idle | 來源照片已載入; after: LensCorrection._follow_lens.<lambda>, _load_source.read | 解碼來源照片…)
+2 Z50II-lossless.NEF lens mode sky effects masks glow heal geometry | one picture 213 s
+interface thread held for 111.2 s (before: _start_detail.work | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+interface thread held for 6.9 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+3 p1700.jpg vignetting effects glow | [('catalog', (0.01, 0.0))] 18 s
+interface thread held for 4.3 s (before: _start_detail.work | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 17.6 s (before: idle | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+4 pair1900.jpg distortion vignetting retouch eye make-up one person template masks heal crop geometry | [('catalog', (0.0, 0.0))] 117 s
+interface thread held for 44.3 s (before: PartsAtFileQuality._draw_parts.work, _start_detail.work | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+interface thread held for 6.1 s (before: idle | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+5 Z50II-lossless.NEF distortion lens mode masks film crop geometry | one picture 112 s
+interface thread held for 64.9 s (before: _start_detail.work | 來源照片已載入; after: _load_source.read | 解碼來源照片…)
+interface thread held for 8.0 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+6 p1700.jpg vignetting eye make-up face form one person heal crop geometry | [('catalog', (3.51, 0.0047))] 46 s
+interface thread held for 21.7 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 7.8 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+7 pair1900.jpg retouch one person effects noise crop geometry | one picture 133 s
+interface thread held for 50.6 s (before: idle | 來源照片已載入; after: idle | 來源照片已載入)
+interface thread held for 9.1 s (before: idle | 來源照片已載入; after: _load_source.read | 解碼來源照片…)

@@ -1,0 +1,63 @@
+0 right
+1 right
+2 right
+seed 3 (none):
+Traceback (most recent call last):
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 76, in runTest
+    self.check(w)
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 224, in check
+    self.assertEqual((tidy(shown), tidy(stored), kept, inside.get(file, set())),
+AssertionError: Tuples differ: ({0: [45 chars], {0: (0.0, CatalogMark(rating=0, tag='', flag=0))}, {}, set()) != ({0: [45 chars], {0: (0.0, CatalogMark(rating=0, tag='', flag=0))}, {}, {0})
+
+First differing element 3:
+set()
+{0}
+
+  ({0: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+   {0: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+   {},
+-  set())
++  {0}) : DSCF0004.tif, photo 7
+
+opened other
+    edited P0.tif 1.81
+    opened photos
+    edited DSCF0000.tif -0.4
+    copy DSCF0004.tif 1
+    snapshot DSCF0007.jpg s5
+    renamed photos/DSCF0000.tif>photos/DSCF0001.tif photos/DSCF0001.tif>photos/DSCF0004.tif photos/DSCF0004.tif>photos/DSCF0007.jpg photos/DSCF0007.jpg>photos/DSCF0008.jpg photos/DSCF0008.jpg>photos/DSCF0009.jpg photos/DSCF0009.jpg>photos/DSCF0000.tif
+    asked: changed by another program
+    opened photos
+    rated DSCF0008.jpg 1
+    album DSCF0009.jpg
+    edited DSCF0002.tif 0.51
+    opened other
+    edited P0.tif -2.82
+    renamed photos/DSCF0000.tif>photos/DSCF0001.tif photos/DSCF0001.tif>photos/DSCF0002.tif photos/DSCF0002.tif>photos/DSCF0007.jpg photos/DSCF0007.jpg>photos/DSCF0008.jpg photos/DSCF0008.jpg>photos/DSCF0009.jpg photos/DSCF0009.jpg>photos/DSCF0000.tif
+    opened other
+    edited P1.tif 1.45
+    rated P0.tif 4
+    snapshot P0.tif s18
+    card other
+    asked: changed by another program
+    opened photos
+    album DSCF0008.jpg
+    renamed photos/DSCF0000.tif>photos/DSCF0004.tif photos/DSCF0004.tif>photos/DSCF0007.jpg photos/DSCF0007.jpg>photos/DSCF0000.tif
+    asked: changed by another program
+    opened photos
+3 wrong
+4 right
+5 right
+      7 Photoshop
+     15 album
+      6 asked: changed by another program
+      8 card
+     13 copy
+     29 edited
+      8 folder moved
+     47 opened
+    679 photos looked at
+     15 rated
+     23 renamed
+     28 snapshot
+6 sequences, 1 went wrong: 3

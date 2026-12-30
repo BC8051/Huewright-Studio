@@ -1,0 +1,236 @@
+{
+ "1x1.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "1x1.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "1x1_16.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "9x1.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "9x1.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "9x1_16.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "1x9.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "1x9.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "1x9_16.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "9x6.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "9x6.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "9x6_16.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "2x2.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "2x2.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "2x2_16.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "300x3.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "300x3.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "300x3_16.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "17x31.png": {
+  "count": 81,
+  "message": "",
+  "faults": [
+   [
+    "warning",
+    "invalid value encountered in add",
+    "eyes.py:476 < eyes.py:753 < eyes.py:900",
+    ""
+   ],
+   [
+    "warning",
+    "invalid value encountered in add",
+    "eyes.py:476 < eyes.py:753 < eyes.py:900",
+    ""
+   ],
+   [
+    "warning",
+    "invalid value encountered in add",
+    "eyes.py:476 < eyes.py:757 < eyes.py:900",
+    ""
+   ],
+   [
+    "warning",
+    "invalid value encountered in add",
+    "eyes.py:476 < eyes.py:762 < eyes.py:900",
+    ""
+   ],
+   [
+    "warning",
+    "invalid value encountered in add",
+    "eyes.py:476 < eyes.py:762 < eyes.py:900",
+    ""
+   ],
+   [
+    "warning",
+    "invalid value encountered in add",
+    "eyes.py:476 < eyes.py:762 < eyes.py:900",
+    ""
+   ]
+  ]
+ },
+ "17x31.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "17x31_16.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "8000x120.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "40x9000.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "20000x60.png": {
+  "count": 81,
+  "message": "",
+  "faults": [
+   [
+    "warning",
+    "invalid value encountered in add",
+    "eyes.py:476 < eyes.py:762 < eyes.py:900",
+    ""
+   ]
+  ]
+ },
+ "grey8.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "grey8.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "grey16.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "grey16.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "alpha8.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "alpha16.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "alpha16.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "grey_alpha.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "palette.png": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "cmyk.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "black.jpg": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "white.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "float.tif": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ },
+ "webp.webp": {
+  "count": 81,
+  "message": "",
+  "faults": []
+ }
+}

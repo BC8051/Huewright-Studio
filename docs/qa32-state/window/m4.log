@@ -1,0 +1,31 @@
+seed 1 step 0 button: 0 s, 220 MB
+DESTROYED
+  File "/tmp/qaw/m4.py", line 10, in <module>
+    sys.argv=['walk','1','57']; walk.main()
+  File "/home/claude/work/qa-window/benchmarks/integration32/walk.py", line 550, in main
+    getattr(walk, name)()
+  File "/home/claude/work/qa-window/benchmarks/integration32/walk.py", line 235, in menu
+    action.trigger()
+  File "/home/claude/work/qa-window/tone_relay/desktop.py", line 2958, in <lambda>
+    ('貼上客戶的選片…', '', lambda: self.client_proof.take()),
+  File "/home/claude/work/qa-window/tone_relay/client_proof_dialog.py", line 482, in take
+    accepted = exec_localized(dialog) == QDialog.DialogCode.Accepted
+  File "/home/claude/work/qa-window/tone_relay/i18n.py", line 197, in exec_localized
+    return dialog.exec(*args)
+  File "/home/claude/work/qa-window/tone_relay/desktop.py", line 7496, in event
+    return super().event(event)
+  File "/tmp/qaw/m4.py", line 7, in <lambda>
+    w.groups.menu.destroyed.connect(lambda *_: (print('DESTROYED'), traceback.print_stack(file=sys.stdout)))
+seed 1 step 50 button: 11 s, 421 MB
+steps {'button': 12, 'slider': 8, 'context': 4, 'key': 8, 'choose': 4, 'combo': 2, 'reference': 2, 'canvas': 3, 'paste': 2, 'single': 3, 'page': 1, 'rows': 2, 'folder': 1, 'menu': 2, 'undo': 3}
+  asked 1 x 'FactsPanel: '
+  asked 1 x 'QColorDialog: 文字顏色'
+  asked 2 x 'QDialog: 匯出浮水印'
+  asked 2 x 'QMessageBox: 無法開啟這張照片 | 「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）'
+  asked 1 x 'ReturnDialog: 貼上客戶的選片'
+  asked 2 x 'SimpleExportDialog: 匯出'
+  asked 1 x 'ToolSearch: 修圖工具搜尋'
+  asked 4 x 'menu'
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+  alert ('無法開啟這張照片', '「G_broken.jpg」無法讀取：檔案不完整、已損壞，或是不支援的格式。（Truncated File Read）')
+seed 1: 57 steps, 12 s, 0 faults, 2 pictures made again, 24 records read again, memory [220, 421]

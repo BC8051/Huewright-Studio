@@ -1,0 +1,59 @@
+seed 7 (along):
+Traceback (most recent call last):
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 76, in runTest
+    self.check(w)
+  File "/home/claude/work/qa-records/benchmarks/integration32/wander_window.py", line 225, in check
+    self.assertEqual((tidy(shown), tidy(stored), kept, inside.get(file, set())),
+AssertionError: Tuples differ: ({0: [40 chars]g=0)), 1: (0.0, CatalogMark(rating=0, tag='', [117 chars]et()) != ({0: [40 chars]g=0))}, {0: (-1.2, CatalogMark(rating=0, tag='[19 chars]et())
+
+First differing element 0:
+{0: ([31 chars]='', flag=0)), 1: (0.0, CatalogMark(rating=0, tag='', flag=0))}
+{0: ([31 chars]='', flag=0))}
+
+- ({0: (-1.2, CatalogMark(rating=0, tag='', flag=0)),
++ ({0: (-1.2, CatalogMark(rating=0, tag='', flag=0))},
+?                                                   +
+
+-   1: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+-  {0: (-1.2, CatalogMark(rating=0, tag='', flag=0)),
++  {0: (-1.2, CatalogMark(rating=0, tag='', flag=0))},
+?                                                   +
+
+-   1: (0.0, CatalogMark(rating=0, tag='', flag=0))},
+   {},
+   set()) : DSCF0009.jpg, photo 7
+
+opened photos
+    album DSCF0007.jpg
+    edited DSCF0008.jpg -1.2
+    snapshot DSCF0002.tif s3
+    opened other
+    snapshot P0.tif s5
+    rated P1.tif 4
+    album P0.tif
+    folder moved photos F1
+    renamed other/P0.tif>other/P1.tif other/P1.tif>other/P0.tif
+    renamed F1/DSCF0000.tif>F1/DSCF0001.tif F1/DSCF0001.tif>F1/DSCF0002.tif F1/DSCF0002.tif>F1/DSCF0003.tif F1/DSCF0003.tif>F1/DSCF0004.tif F1/DSCF0004.tif>F1/DSCF0000.tif
+    opened F1
+    edited DSCF0004.tif -2.79
+    edited DSCF0000.tif -0.2
+    snapshot DSCF0004.tif s14
+    copy DSCF0009.jpg 1
+    opened other
+    album P0.tif
+    renamed F1/DSCF0007.jpg>other/M005.jpg
+    renamed F1/DSCF0008.jpg>F1/DSCF0009.jpg F1/DSCF0009.jpg>F1/DSCF0008.jpg
+    asked: changed by another program
+    opened F1
+7 wrong
+      3 album
+      1 asked: changed by another program
+      1 copy
+      3 edited
+      1 folder moved
+      5 opened
+     46 photos looked at
+      1 rated
+      4 renamed
+      3 snapshot
+1 sequences, 1 went wrong: 7

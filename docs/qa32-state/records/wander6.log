@@ -1,0 +1,82 @@
+seed 155, 79 steps: AssertionError: ('N012.JPG', 7, 'shown', {0: (0.0, CatalogMark(rating=0, tag='', flag=0))}, {0: (0.0, CatalogMark(rating=0, tag='', flag=0)), 1: (-0.591, CatalogMark(rating=4, tag='t7-19', flag=1))})
+    thrown away DSCF0002.RAF 1
+    put back DSCF0001.RAF 1
+    opened B7
+    edited P2.RAF 0 1.633
+    snapshot P2.RAF 0 s43 0.799
+    edited P2.RAF 0 3.232
+    opened A
+    edited DSCF0000.RAF 0 0.117
+    rule DSCF0003.ORI 3.411
+    copy DSCF0001.ORI 2 -2.366
+    renamed DSCF0000.JPG N012.JPG
+    thrown away DSCF0001.ORF 3
+    exchanged DSCF0003.ORI DSCF0001.ORI
+    opened B7
+    snapshot DSCF0001.RAF 0 s53 2.293
+    rated P2.RAF 0 t11-54
+    rule P2.RAF 2.87
+    snapshot P2.RAF 0 s56 -3.869
+    opened A
+    edited P1.RAF 0 -2.658
+    card A
+    opened B7
+    album DSCF0001.RAF 0
+    edited DSCF0001.RAF 0 3.565
+    opened A
+    snapshot 20231114_r_002.ORF 0 s64 1.549
+    album P0.RAF 0
+    moved DSCF0001.RAF A DSCF0001.RAF
+    exchanged DSCF0003.JPG N012.JPG
+    moved P2.RAF A P2.RAF
+    opened B7
+    opened A
+    copy DSCF0000.RAF 1 3.83
+    snapshot N012.JPG 1 s72 1.031
+    rule DSCF0003.ORF 2.124
+    snapshot DSCF0003.ORF 0 s74 2.495
+    edited DSCF0003.ORF 0 -2.638
+    card B7
+    moved N012.JPG B7 N012.JPG
+    opened B7
+seed 177, 75 steps: AssertionError: ('DSCF0000.JPG', 7, 'shown', {0: (0.0, CatalogMark(rating=0, tag='', flag=0))}, {0: (0.0, CatalogMark(rating=0, tag='', flag=0)), 1: (2.01, CatalogMark(rating=5, tag='t7-23', flag=-1))})
+    edited P2.RAF 0 3.688
+    snapshot 20231114_r_003.ORI 0 s36 -2.924
+    snapshot P2.RAF 0 s37 -3.545
+    opened A
+    edited DSCF0003.JPG 0 -0.261
+    snapshot 20231114_r_001.RAF 0 s40 -0.858
+    album DSCF0002.RAF 0
+    snapshot 20231114_r_001.RAF 0 s42 -1.449
+    rated DSCF0002.RAF 0 t5-43
+    thrown away 20231114_r_002.ORF 17
+    opened B2
+    rule 20231114_r_003.ORI 1.361
+    edited 20231114_r_003.ORI 0 -1.008
+    album 20231114_r_003.ORI 0
+    opened A
+    edited DSCF0003.ORI 0 0.764
+    snapshot DSCF0001.ORF 1 s51 0.062
+    copy DSCF0001.ORI 1 3.637
+    rule DSCF0000.RAF 0.071
+    exchanged 20231114_r_001.RAF DSCF0000.RAF DSCF0002.RAF
+    renamed 20231114_r_001.RAF N009.RAF
+    Photoshop P1.RAF P1-編輯.tif
+    opened A
+    snapshot DSCF0001.ORF 0 s58 0.907
+    copy DSCF0003.ORF 1 -0.074
+    rule DSCF0001.ORF 0.485
+    opened B2
+    album 20231114_r_003.ORI 0
+    edited P0.RAF 0 0.936
+    edited P1-編輯.tif 0 -0.698
+    album P1.RAF 0
+    rated P2.RAF 0 t11-66
+    copy P0.RAF 1 -0.966
+    folder moved A A13
+    folder moved A13 A14
+    moved DSCF0003.JPG B2 DSCF0003.JPG
+    opened B2
+    rated 20231114_r_003.ORI 0 t18-72
+    edited 20231114_r_003.ORI 0 1.93
+    opened A14

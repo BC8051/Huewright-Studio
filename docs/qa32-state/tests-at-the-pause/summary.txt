@@ -1,0 +1,7 @@
+test_qa32_window rc=0 13s OK
+test_seams32 rc=0 18s OK
+test_qa32_pixels rc=0 33s OK
+test_qa32_records rc=0 39s OK
+test_seams32 rc=0 13s OK
+test_seams32 rc=0 12s OK
+ALLDONE

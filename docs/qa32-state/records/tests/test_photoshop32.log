@@ -1,0 +1,46 @@
+.......<tifffile.TiffPages @8> invalid offset to first page 8
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @130> invalid value offset 196')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @166> invalid value offset 204')
+<tifffile.TiffPages @8> invalid offset to first page 8
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 282 @118> invalid value offset 200')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @130> invalid value offset 208')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @166> invalid value offset 216')
+<tifffile.TiffPages @8> invalid offset to first page 8
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @130> invalid value offset 196')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @166> invalid value offset 204')
+<tifffile.TiffPages @8> invalid offset to first page 8
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 282 @82> invalid value offset 200')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @94> invalid value offset 208')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @130> invalid value offset 216')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 324 @166> invalid value offset 228')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 325 @178> invalid value offset 276')
+<tifffile.TiffPage 0 @8> missing data offset tag
+<tifffile.TiffPages @8> invalid offset to first page 8
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 273 @70> invalid value offset 188')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 279 @106> invalid value offset 260')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 282 @118> invalid value offset 296')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 283 @130> invalid value offset 304')
+<TiffTag.fromfile> raised TiffFileError('<tifffile.TiffTag 305 @166> invalid value offset 312')
+<tifffile.TiffPage 0 @8> missing data offset tag
+<tifffile.TiffPage 0 @8> incorrect StripByteCounts count (1 != 18)
+<tifffile.TiffPage 0 @8> incorrect StripOffsets count (0 != 18)
+...This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+.This plugin does not support propagateSizeHints()
+interface thread held for 1.0 s (before: PhotoshopTrip._hand_over.work | 正在解碼原尺寸影像…; after: idle | 已在 Photoshop 開啟「IMG_0-編輯.tif」，儲存後會自動加入清單)
+........
+----------------------------------------------------------------------
+Ran 31 tests in 36.236s
+
+OK
