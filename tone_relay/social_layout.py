@@ -257,11 +257,15 @@ def pair_plan(width, height, pair, long_edge=0):
     between, edge = round(gap * scale), round(margin * scale)
     if ratio is None:                               # the sheet is what the pictures take: no line of paper is left over
         size = [max(1, round(width * scale)), max(1, round(height * scale))]
-        over = [size[0] * many + 2 * edge - long_edge, size[1] * down + 2 * edge - long_edge] if long_edge else [0, 0]
-        along = 0 if pair.beside else 1             # (the way the two follow each other; rounding may ask for a pixel or two more)
-        between = max(0, min(between, -over[along])) if long_edge else between
-        for way, count in enumerate((many, down)):
-            size[way] = max(1, size[way] - max(0, -(-over[way] // count)))
+        if scale < 1.:                              # (and its long side is what was asked for, to the pixel)
+            along, long = 0 if pair.beside else 1, 0 if whole[0] >= whole[1] else 1
+            for way in range(2):
+                room, count = long_edge - 2 * edge, 2 if way == along else 1
+                taken = between if way == along else 0
+                if way == long or count * size[way] + taken > room:
+                    size[way] = max(1, (room - taken) // count)
+            if long == along and between:           # what two equal pictures leave over is between them
+                between = max(0, long_edge - 2 * edge - 2 * size[along])
         wide, high = size
     else:
         room = sheet[0] - 2 * edge - (between if pair.beside else 0), sheet[1] - 2 * edge - (0 if pair.beside else between)

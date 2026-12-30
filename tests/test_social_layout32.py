@@ -181,10 +181,14 @@ class BeforeAndAfter(unittest.TestCase):
             if edge:
                 self.assertLessEqual(max(wide, high), edge, what)
                 self.assertGreaterEqual(max(wide, high), min(edge, max(width, height)) - 3, what)
+                if max(layout.pair_plan(width, height, pair)[0]) > edge:        # the long side is what was asked for; two equal
+                    apart = second[0] - first[0] - first[2] if beside else second[1] - first[1] - first[3]      # ones cannot fill
+                    self.assertGreaterEqual(max(wide, high), edge - (not apart), what)                          # an odd number
             if ratio == layout.PHOTO and not margin:
                 self.assertEqual((first[0], first[1]), (0, 0), what)
                 self.assertEqual((second[0] + second[2], second[1] + second[3]), (wide, high), what)     # no line of paper at the end
             self.assertLessEqual(abs(first[2] - first[3] * width / height), 1.5 * max(1, width / height), what)
+        self.assertEqual(layout.pair_plan(6000, 4000, Pair(False), 2048), ((1525, 2048), ((0, 0, 1525, 1016), (0, 1032, 1525, 1016))))
 
 
 if __name__ == '__main__':
