@@ -7329,6 +7329,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.redo_history.clear()
         self._mark_saved(change.shot for change in changes)
         self._sync_history()
+        self._follow_lens(changes)
         self._reload_changed_development(changes)
 
     def _reload_changed_development(self, changes):

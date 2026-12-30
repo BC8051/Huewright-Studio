@@ -141,3 +141,19 @@ A lens is found by the name in the photo: exactly (but for the way f-numbers, sp
 only one with these focal lengths, this speed and the same beginning. Focal length and speed alone ("50mm F1.4") name a lens only when one
 fits the mount. Not found here: XF23mmF2.8 R WR and the Tamron 17-70 mm for X. A lens that is not found is chosen from a list.
 The size of the sensor comes from the camera list; a crop mode is seen from the pixels per millimetre.
+
+## What lies on the photo goes along
+
+Masks, strokes, repairs, lights, the picked film base, the guide lines and the crop are fractions of the developed frame, and a
+correction of the distortion moves the picture in it. Up to 3.1 they stayed where they were. Now a change of the lens correction, of its
+source, of the manual distortion, or a paste that changes one of these, takes them along (`lens_move.py`), in the same step of the history:
+both corrections are rules of the distance from the centre, so the way from the old picture to the new one is one too.
+
+- The files are read on a worker. The crop keeps its proportions; a repair's stored mask is drawn again; brush sizes stay.
+- What is pasted in the same step lies where it lay on the photo it is from.
+- A same-scene match is refused with the reason as before, when the develop it was made with has changed; it has to be made again.
+- A record that is read moves nothing.
+
+Pieces of real photos without the correction, looked for in the developed picture with it (1500 px wide; how far they had moved at most, and
+how far beside the worked out place they were, median): S1II 44.7 / 0.52 px, OM-3 37.8 / 0.46, X-T5 15.2 / 0.36, R8 12.0 / 0.30, Z50II 10.3 /
+0.28. The place is found to a whole pixel, so this is the measure's own step.

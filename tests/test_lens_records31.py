@@ -459,7 +459,7 @@ class Developing(Files):
                     self.assertIsNone(photo.lens)
                 else:
                     read.assert_called_once_with(path, mode, LEGACY.lens_known)
-                    self.assertEqual(photo.lens, fake_info(path))
+                    self.assertEqual(photo.lens, replace(fake_info(path), applied=False))       # (it read nothing)
 
     def test_a_jpeg_has_nothing_to_say(self):
         path = self.root / 'photo.JPG'
@@ -646,7 +646,7 @@ class Panel(Window):
             self.w._select_language(code)
             self.assertEqual(tuple(combo.itemText(index) for index in range(combo.count())), names)
             tip = combo.toolTip()
-            for word in ('Fujifilm', 'Sony', 'Nikon Z', 'Panasonic', 'Canon', names[1], names[2]):
+            for word in ('Fujifilm', 'Sony', 'Nikon Z', 'Panasonic', 'Canon', names[1]):
                 self.assertIn(word, tip)
             self.assertNotIn('X-T6', tip)
             self.assertNotIn('RAF', tip)

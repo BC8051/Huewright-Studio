@@ -1,12 +1,14 @@
 """編輯 › 細節 › 鏡頭校正: the window's side of the lens corrections (3.2; what they do: lens_profile, lens_makers, lens_sources,
 lens_manual)."""
 from dataclasses import replace
+import logging
 from pathlib import Path
 
 from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout
 
-from . import file_dialogs, lens_sources
-
+from . import file_dialogs, frame_change, lens_move, lens_sources
+from .crop import FULL
+from .edit_state import EditSettings
 from .geometry import redistort
 from .i18n import set_text, set_tooltip, tr
 from .lens_manual import Held
@@ -15,10 +17,11 @@ from .lens_notes import sentence, source
 from .raw_engine import LEGACY, SHADE_FIELDS
 from .widgets import Knob, label
 
+_LOG = logging.getLogger(__name__)
 MODES = (('校正暗角與變形', 'embedded'), ('全部套用（含相機關閉的）', 'always'), ('只修暗角', 'vignetting'), ('不校正', 'off'))
 # (field of RawOptions, name, lowest, highest, plain, what the tip says)
 MANUAL = (('distortion', '手動變形', -100, 100, 0, '拉直或彎曲整張照片，任何照片都可以用。和「裁切與幾何」裡的「變形」是同一個設定。'
-                                                  '已放在照片上的遮罩、筆刷與打光不會跟著移動。'),
+                                                  '已放在照片上的遮罩、筆刷、修補、打光與裁切會跟著移動。'),
           ('vignetting', '手動暗角', -100, 100, 0, '補亮或壓暗照片的四周，任何照片都可以用。用在沒有鏡頭資料的鏡頭。亮部接近白色時會減弱，不會變成一片白。'),
           ('vignetting_midpoint', '暗角中點', 0, 100, 50, '手動暗角從多靠近中央的地方開始。數值越小，影響的範圍越大。'))
 
@@ -39,7 +42,7 @@ class LensCorrection:
                                      '支援 Fujifilm、Sony、Nikon Z 與 Panasonic；Canon（CR3）和 Olympus／OM System 的資料，'
                                      '只有和相機 JPEG 比對過的鏡頭會自動套用。'
                                      '在相機裡關閉的校正不會套用，要套用請選「全部套用（含相機關閉的）」。'
-                                     '校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。'
+                                     '校正變形會移動畫面內容，已放在照片上的遮罩、筆刷、修補、打光與裁切會跟著移動。'
                                      '檔案沒有可以讀取的資料時沒有作用。')
         row = QHBoxLayout()
         row.addWidget(label('鏡頭校正'))
@@ -204,6 +207,56 @@ class LensCorrection:
         name, path = shot.raw.lens_profile if on else '', shot.path
         self._job(lambda _: lens_sources.remember(path, name), lambda _, error: error and self._alert('無法記住', error), busy=False,
                   writes_file=True)
+
+    def _follow_lens(self, changes):
+        """A step of the history was recorded. Where it moved the picture in its frame (the lens correction, the manual distortion), the
+        masks, strokes, lights and the crop go along (`lens_move`): worked out on a worker, and part of the same step."""
+        for change in changes:
+            shot, was, now = change.shot, change.before.get('raw'), change.after.get('raw')
+            if now is None or not lens_move.matters(was, now):
+                continue
+            state = EditSettings.from_edit(shot)
+            pending = self.canvas.crop_edit if shot is self.current else None           # (drawn with the crop tool, not taken yet)
+            if not frame_change.placed(state) and pending in (None, FULL):
+                continue
+            # (what came in the same step, from another photo or with an undone crop, says where it is by itself)
+            left = [name for name in change.after if name != 'optics']
+            if 'optics' in change.after and lens_move.places(change.before['optics']) != lens_move.places(change.after['optics']):
+                left.append('optics')
+            size, path = shot.photo.size if shot.photo is not None else None, shot.path
+            self._job(lambda _, state=state, was=was, now=now, size=size, path=path, left=tuple(left):
+                      lens_move.follow(state, path, was, now, size, left),
+                      lambda result, error, change=change, state=state, left=tuple(left): self._lens_followed(change, state, left, result, error),
+                      busy=False)
+
+    def _lens_followed(self, change, state, left, result, error):
+        shot = change.shot
+        if error or result[0] is None or not self._is_listed(shot):
+            if error:
+                _LOG.warning('what lies on %s stays where it was in the frame: %s', shot.path.name, error)
+            return
+        bend, places = result
+        done = any(change is one for entry in self.undo_history for one in entry.changes)      # (or it was undone in these milliseconds)
+        for name, value in places.items():
+            if done and getattr(shot, name) is not getattr(state, name):        # (changed since)
+                value = lens_move.moved(EditSettings.from_edit(shot), bend, left).get(name, getattr(shot, name))
+            change.before.setdefault(name, getattr(state, name))
+            change.after[name] = value
+            if done:
+                setattr(shot, name, value)
+        if not done:
+            return
+        pending = self.canvas.crop_edit if shot is self.current else None
+        if pending is not None:
+            pending = bend.crop(pending, shot.geometry)
+        if places:
+            self._mark_saved((shot,))
+        if shot is self.current:
+            self._sync()
+            if pending is not None:
+                self.canvas.edit_crop(pending)
+            if shot.photo is not None:
+                self._queue_preview(1)
 
     def _note_lens(self, shot):
         """The photo was developed: what was found for its lens belongs to it from now on, so that it keeps its picture."""

@@ -64,6 +64,16 @@ class Change:
     def long(self):
         return max(self.was) / max(self.now)
 
+    # (for each other kind of change: `lens_move.Bend`)
+    def runs(self, points, reach):
+        return _runs(points, self, reach)
+
+    def selection(self, selection):
+        return _selection(selection, self)
+
+    def crop(self, crop, shape):
+        return _crop(crop, shape, self)
+
 
 def turned(was, now, flip):
     """The `Change` for a sensor frame of `was` (width, height) of which `now` is left at the top left, seen as LibRaw
@@ -222,10 +232,10 @@ def _stroke(stroke, change):
     """The stroke in the new frame: none, one, or several (`_runs`). A clone copies from as far away as before."""
     first = change.point(stroke.points[0]) if stroke.points else None
     if stroke.selection is not None:            # a repair: its mask says where it is, the point is only its handle
-        selection = _selection(stroke.selection, change)
+        selection = change.selection(stroke.selection)
         runs = [[first]] if first is not None and selection.mask().any() else []
     else:
-        selection, runs = None, _runs(stroke.points, change, stroke.radius * min(change.was)) if first is not None else []
+        selection, runs = None, change.runs(stroke.points, stroke.radius * min(change.was)) if first is not None else []
     found = []
     for run in runs:
         points, source = tuple(_within(point) for point in run), None
@@ -239,7 +249,7 @@ def _stroke(stroke, change):
 
 def _lens(lens, change):
     strokes = tuple(replace(item, points=tuple(_within(point) for point in run), size=min(item.size * change.short, 1.))
-                    for item in lens.strokes for run in _runs(item.points, change, item.size / 2 * min(change.was)))
+                    for item in lens.strokes for run in change.runs(item.points, item.size / 2 * min(change.was)))
     x0, y0, x1, y1 = lens.region
     region = (*_within(change.point((x0, y0))), *_within(change.point((x1, y1))))
     return replace(lens, strokes=strokes, region=region if lens.region != type(lens)().region else lens.region)
@@ -344,7 +354,7 @@ def moved(state, change):
         strokes=tuple(part for stroke in state.strokes for part in _stroke(stroke, change)),
         negative=replace(negative, sample=_within(change.point(negative.sample))) if negative.sample is not None else negative,
         geometry=replace(shape, guides=guides) if shape.guides else shape,
-        crop=_crop(state.crop, shape, change))
+        crop=change.crop(state.crop, shape))
 
 
 def placed(state):
