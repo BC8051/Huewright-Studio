@@ -793,7 +793,7 @@ class OriginalsAreCheckedByTheBatch(Window):
         for shot in w.photos:
             shot.match_p1 = {'status': 'same-scene-paired', 'route_version': same_scene.ROUTE_VERSION,
                              'cube': {'sha256': ''}, 'source_file': '', 'decode': ''}
-            shot.match = SimpleNamespace(lut=None)
+            shot.match = SimpleNamespace(lut=None, parts=())
         readers, given = [], []
 
         def batch(photos, *_, **__):

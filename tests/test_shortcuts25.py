@@ -221,7 +221,7 @@ class Window(unittest.TestCase):
         w._save_catalog()
         self.wait(lambda: not w.pending_saves and not w.jobs and not w.thumbnail_running, 'jobs')
         w.close()
-        self.wait(lambda: not w.isVisible(), 'close')
+        self.wait(lambda: w.closed, 'close')             # (hidden is not closed: the last edit is stored after that)
         w.deleteLater()
 
     def key(self, name):

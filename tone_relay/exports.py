@@ -30,10 +30,10 @@ from .edit_state import EditSettings
 from .export_metadata import embed_export_metadata, read_metadata
 from .raw_engine import LEGACY
 from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, render_color, resize_photo, resolve_render_depth
-from . import colour_spaces, light_scene, relight2
+from . import colour_spaces, light_scene, relight2, scene_effects, sky
 from .lr_profile import creative_profile, make_look, photo_xmp
 from .output_finish import EncodingOptions, Sharpening, Watermark, finish_output
-from .retouch import Retouch, analyze as analyze_people, analyze_pose, needs_method, render_retouch
+from .retouch import Retouch, analyze as analyze_people, analyze_pose, on_the_window, render_retouch
 
 ADOBE_DOWNLOAD = 'https://helpx.adobe.com/camera-raw/desktop/dng-and-file-formats/adobe-dng-converter.html'
 RAW_COMPRESSION = (1, 7, 8, 32946, 52546)
@@ -669,19 +669,20 @@ def export_targets(source, targets, cube, optics=Optics(), retouch=Retouch(),
                     outcome.files.append(dng)
         if work.left('rendered'):
             effective = state.film.apply_optics(optics) if state is not None else optics
+            effective = scene_effects.facing(effective, settings.geometry)
+            skied = effective.sky.active or effective.scene_effects.active
             lit = relight2.active(effective)
             scene = None
             # 3.1: a photo that was never opened is analysed on the frame the window would show, so that the file has the
-            # marks the photo gets once it is opened. (The first retouching method did it on the full-size frame and
-            # keeps every pixel; reshaping alone names no method, `needs_method`. 眼白血絲 has none either and is newer than both.)
-            unseen = analysis is None and (retouch.method >= 2 and needs_method(retouch, ()) or retouch.eye_veins > 0)
+            # marks the photo gets once it is opened.
+            unseen = analysis is None and on_the_window(retouch)
             regional = state is not None and state.match is not None and bool(state.match_regions)
             if editable and settings.negative.mode == 'off':
                 image = base
             else:
                 if editable:
                     del base
-                if (lit or unseen or regional) and light_frame is None and source.suffix.lower() in RAW_EXTS:
+                if (lit or unseen or regional or skied) and light_frame is None and source.suffix.lower() in RAW_EXTS:
                     # (before the full-size develop, whose working frames would lie in memory beside this one's)
                     light_frame = light_scene.frame(source, None, settings.raw, settings.negative)
                 progress('正在解碼原尺寸影像…')
@@ -697,7 +698,7 @@ def export_targets(source, targets, cube, optics=Optics(), retouch=Retouch(),
                 if image is None:
                     image = load_photo(source, raw_options=settings.raw, negative=settings.negative,
                                        progress=decode_progress).image
-            if lit or unseen or regional:
+            if lit or unseen or regional or skied:
                 light_frame = light_scene.frame(source, image, settings.raw, settings.negative, light_frame)
             if unseen:
                 progress('正在分析人物（每張照片一次，約數秒）…')
@@ -732,6 +733,17 @@ def export_targets(source, targets, cube, optics=Optics(), retouch=Retouch(),
                 # would look like the finished photo.
                 raise ValueError('這張照片的 AI 打光需要深度模型。請先在模型庫安裝 Depth Anything V2 Small，'
                                  '或關閉打光後再匯出。') from error
+            new_sky = effects = None
+            on = dict(made=image, own={}) if v2_analysis is not None else {}
+            if effective.scene_effects.active:
+                effects = scene_effects.plan(light_frame, effective.scene_effects, retouch, tuple(strokes), analysis,
+                                             progress=lambda text, *_: progress(text), **on)
+            if effective.sky.active:
+                # (raises where the picture or the model is missing: a file with the old sky would look like the finished photo)
+                new_sky = sky.plan(light_frame, effective.sky, retouch, tuple(strokes), analysis, progress=lambda text, *_: progress(text),
+                                   **on)
+                if not new_sky.area.found:
+                    progress(sky.NO_SKY)
             lens_maps = None
             if effective.lens.active:
                 from .lens_analysis import analyze
@@ -757,7 +769,7 @@ def export_targets(source, targets, cube, optics=Optics(), retouch=Retouch(),
                     match_region.on_photo(light_frame, retouch, tuple(strokes), analysis, progress=lambda text, *_: progress(text)),
                     match_region.cubes(state.match, state.match_regions, *settings_of_cube, film=state.film), laid)
             image = render_color(image, laid, effective, workers=render_workers, depth=depth, guard=guard, light_scene=scene,
-                                 parts=parts,
+                                 parts=parts, sky=new_sky, effects=effects,
                                  lens_maps=lens_maps, lens_progress=lambda i, n: progress(f'鏡頭模糊 · CPU {i}/{n}'),
                                  rays_progress=progress)
             if state is not None:

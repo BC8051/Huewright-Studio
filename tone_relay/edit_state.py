@@ -17,8 +17,8 @@ import zlib
 
 import numpy as np
 
-from . import (albums, camera_updates, cameras, denoise_order, frame_change, glow2, lens_checked, lens_curves, mask_grade, open_rules, photo_copies,
-               photo_prints, snapshots)
+from . import (albums, camera_updates, cameras, denoise_order, eye_look, frame_change, glow2, lens_checked, lens_curves, mask_grade, one_person,
+               open_rules, photo_copies, photo_prints, snapshots)
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -35,12 +35,14 @@ from .creative_rays import decode_rays
 from .portrait_v2.studio import decode as decode_v2
 from .raw_engine import COLOUR_FIELDS, LEGACY, LENS_CORRECTIONS, LOOKS, RAW_METHODS, RawOptions
 from .reshape import Reshape
+from .sky import decode as decode_sky, encode as encode_sky
+from .scene_effects import decode as decode_effects, encode as encode_effects
 from .relight import RELIGHT_LIMITS, _bounded, decode_studio_lighting
-from .retouch import METHOD as RETOUCH_METHOD, Retouch, Stroke, needs_method
+from .retouch import EYE_LOOK, METHOD as RETOUCH_METHOD, Retouch, Stroke, needs_method
 from .removal import decode_selection
 from .same_scene import decode_digest, load_record
 from .content_guard import ContentGuard, decode as decode_guard, encode as encode_guard
-from .match_region import PARTS as MATCH_PARTS, PartFit, clean as clean_regions
+from .match_region import PARTS as MATCH_PARTS, PartFit, clean as clean_regions, who as who_of
 from .scene_match import SceneStyle
 
 MAX_STATE = 12 * 1024 * 1024
@@ -323,6 +325,8 @@ def _load_grade(data):
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
 # lighting 2: the lamps of version 2 (relight2.py)
 # eye_veins 1: 眼白血絲 (eye_veins.py); an earlier build leaves them
+# face_form 1: 臉部立體 (face_form.py); an earlier build leaves it out
+# eye_look 1: 眼影, 眼線, 睫毛, 虹膜顏色 (eye_look.py); an earlier build leaves them out
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
 # glow 2: glow, halation, bloom and black mist of version 2 (glow2.py); an earlier build shows its own
 # selections 2: AI selections found before the noise reduction (denoise_order.py); an earlier build finds them after it in the file
@@ -330,8 +334,11 @@ def _load_grade(data):
 # lens_profile 1: lens numbers that are not the file's (lens_sources.py); an earlier build does not correct the lens then
 # camera_colours 1: colours from a downloaded data file (camera_updates.py); an earlier build has those it knows
 # match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
+# people 1: settings of single persons, or a match on one person (one_person.py); an earlier build leaves them out, and lays
+#   that match on everybody
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
-            'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1, 'lens_profile': 1, 'camera_colours': 1}
+            'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1, 'lens_profile': 1, 'camera_colours': 1,
+            'people': 1, 'face_form': 1, 'sky': 1, 'scene_effects': 1, 'eye_look': 1}
 
 
 def feature_levels(state):
@@ -363,6 +370,16 @@ def feature_levels(state):
         levels['lens_profile'] = 1
     if state.raw.camera_colours:
         levels['camera_colours'] = 1
+    if state.optics.sky.active:
+        levels['sky'] = 1
+    if state.optics.scene_effects.active:
+        levels['scene_effects'] = 1
+    if state.portrait.face_form:
+        levels['face_form'] = 1
+    if eye_look.used(state.portrait):
+        levels['eye_look'] = 1
+    if one_person.places(state.portrait) or state.match is not None and who_of(state.match_regions) is not None:
+        levels['people'] = 1
     return levels
 
 
@@ -393,8 +410,15 @@ def _pack_portrait(portrait, strokes):
     packed = asdict(portrait)
     if portrait.method <= 1 or not needs_method(portrait, strokes):
         del packed['method']
-    if not portrait.eye_veins:
-        del packed['eye_veins']
+    for name in ('eye_veins', 'face_form'):
+        if not getattr(portrait, name):
+            del packed[name]
+    for name, default in EYE_LOOK.items():
+        if getattr(portrait, name) == default:
+            del packed[name]
+    for holder in (packed, packed['shape'], packed['v2']):
+        if not holder['people']:
+            del holder['people']
     return packed
 
 
@@ -426,6 +450,14 @@ def _pack_optics(optics):
     for name in ('light_model', 'light_ambient', 'glow_model', 'denoise_order'):
         if data[name] == getattr(Optics(), name):
             del data[name]
+    if optics.sky.active:
+        data['sky'] = encode_sky(optics.sky)
+    else:
+        del data['sky']
+    if optics.scene_effects.active:
+        data['scene_effects'] = encode_effects(optics.scene_effects)
+    else:
+        del data['scene_effects']
     for mask in data['masks']:
         for name in MASK_ADDED:
             if mask[name] == MASK_ADDED[name]:
@@ -551,10 +583,14 @@ def decode_state(encoded, notes=None, path=None):
                     for s in data.get('strokes', ())[:2000] if s['kind'] in
                     ('ai_remove', 'heal', 'clone', 'dodge', 'burn', 'teeth', 'pupil', 'liquify', 'hair_keep', 'region'))
     lens_blur, rays = decode_lens(optics.get('lens')), decode_rays(optics.get('rays'))
-    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method', 'eye_veins')), v2=decode_v2(portrait.get('v2')),
+    retouch = Retouch(**_fields(Retouch, portrait, ('shape', 'v2', 'method', 'eye_veins', 'face_form', 'people', *EYE_LOOK)), v2=decode_v2(portrait.get('v2')),
                       eye_veins=_bounded(portrait.get('eye_veins'), 0., (0., 1.)),
-                      shape=Reshape(**_fields(Reshape, shape, ('protect_clothes',)),
-                                    protect_clothes=bool(shape.get('protect_clothes', True))))
+                      face_form=_bounded(portrait.get('face_form'), 0., (0., 1.)),
+                      **{name: _bounded(portrait.get(name), default, (0., 1.)) for name, default in EYE_LOOK.items()},
+                      people=tuple(item for item in one_person.stored(portrait.get('people'), one_person.LOCAL) if item[1]),
+                      shape=Reshape(**_fields(Reshape, shape, ('protect_clothes', 'people')),
+                                    protect_clothes=bool(shape.get('protect_clothes', True)),
+                                    people=one_person.stored(shape.get('people'), one_person.face_names(), -1.)))
     retouch = _load_method(portrait, retouch, strokes)
     # A record made before the develop corrected the lens (2.5.0-dev.1 and earlier) says nothing about it. What it
     # placed on the photo (masks, strokes, lights, the sampled film base) and what it set for features that read
@@ -567,8 +603,8 @@ def decode_state(encoded, notes=None, path=None):
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
                                          'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail',
-                                         'light_model', 'light_ambient', 'glow_model', 'denoise_order'), optics_limits),
-               lens=lens_blur, rays=rays,
+                                         'light_model', 'light_ambient', 'glow_model', 'denoise_order', 'sky', 'scene_effects'), optics_limits),
+               lens=lens_blur, rays=rays, sky=decode_sky(optics.get('sky')), scene_effects=decode_effects(optics.get('scene_effects')),
                # A record from before the detail setting: its denoised photo stays as it was (0); a photo that
                # never used the denoise has the default, so that it does not count as edited.
                denoise_detail=_number(optics.get('denoise_detail', 0. if optics.get('denoise') else Optics().denoise_detail), 0, 1),

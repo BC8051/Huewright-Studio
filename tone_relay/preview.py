@@ -5,7 +5,7 @@ import logging
 from weakref import ref
 
 from .buffers import owned_rgb16
-from . import content_guard, denoise_order, light_scene, match_region, relight2
+from . import content_guard, denoise_order, light_scene, match_region, relight2, scene_effects, sky
 from .color import build_cube
 from .color_gpu import accelerator
 from .denoise import denoise_key, denoise_rgb
@@ -87,6 +87,8 @@ class PreviewRenderer:
         self.live_base = None       # (BaseFrame, side, resized image) used by the drag preview
         self.live_found_on = None   # (that image, the same of `BaseFrame.found_on`), made when it is asked for
         self.live_maps = None       # (frame, resize_photo(frame, 1100)) for region frames of that base
+        self.sky_plan = None        # sky.Plan of the last settled render: with the frames it has laid the sky on
+        self.effect_plan = None     # scene_effects.Plan, the same
 
     def _lens_cache(self, alignment):
         # Bound the working set independently of the editor's thumbnail cache.
@@ -150,6 +152,53 @@ class PreviewRenderer:
             report('人像 V2 · 無法套用：{error}'.format(error=str(error)[:80]))
             return self.adjusted
 
+    def _sky(self, edit, portrait, strokes, analysis, light_frame, skipped, report):
+        """The `sky.Plan` of this photo, or None (the photo is shown with its own sky and `skipped` says why). Kept with the AI
+        selections of the frame, so that a second render of the same frame lays the sky no second time."""
+        try:
+            if portrait.v2.active:
+                # (its frame is made here and nowhere else: the sky is looked for on it)
+                plan = sky.plan(None, edit, portrait, strokes, analysis, progress=report, made=self.adjusted, own=self.ai_cache)
+            else:
+                frame = self.origin if light_frame is None else light_frame()
+                made = (self.adjusted if frame is self.working and max(frame.shape[:2]) <= light_scene.SIDE
+                        and not self.repairs_skipped else None)
+                plan = sky.plan(frame, edit, portrait, tuple(strokes), analysis, strict=False, progress=report, made=made,
+                                known=self.ai_cache)
+        except CancelledError:
+            raise
+        except Exception as error:          # noqa: BLE001 - the photo is shown with its own sky
+            _LOG.warning('Another sky skipped: %s', error)
+            skipped['sky'] = str(error)
+            return None
+        held = self.sky_plan
+        if held is not None and held.area is plan.area and held.picture is plan.picture:
+            plan = held.of(edit) or plan
+        self.sky_plan = plan
+        return plan
+
+    def _effects(self, edit, portrait, strokes, analysis, light_frame, skipped, report):
+        """The `scene_effects.Plan` of this photo, or None (`skipped` says why), as `_sky`."""
+        try:
+            if portrait.v2.active:
+                plan = scene_effects.plan(None, edit, portrait, strokes, analysis, progress=report, made=self.adjusted, own=self.ai_cache)
+            else:
+                frame = self.origin if light_frame is None else light_frame()
+                made = (self.adjusted if frame is self.working and max(frame.shape[:2]) <= light_scene.SIDE
+                        and not self.repairs_skipped else None)
+                plan = scene_effects.plan(frame, edit, portrait, tuple(strokes), analysis, strict=False, progress=report, made=made)
+        except CancelledError:
+            raise
+        except Exception as error:          # noqa: BLE001 - the photo is shown without them
+            _LOG.warning('Scene effects skipped: %s', error)
+            skipped['scene_effects'] = str(error)
+            return None
+        held = self.effect_plan
+        if held is not None and held.scene is plan.scene:
+            plan = held.of(edit)
+        self.effect_plan = plan
+        return plan
+
     def render(self, source, color, optics, portrait, strokes, analysis, film=None, cached_ai=None, *,
                frame_shape=None, progress=None, lens_view=False, lens_path=None, origin=None,
                base=None, side=None, workers=1, pre=None, region=None, light_frame=None):
@@ -177,6 +226,7 @@ class PreviewRenderer:
             self.portrait_settings = None
             self.hair_analysis = None
             self.hair_plan = None
+            self.sky_plan = self.effect_plan = None
         elif self.live and not based and self.working is None:
             self.working = resize_photo(source, 520)
             self.portrait_settings = None
@@ -330,10 +380,31 @@ class PreviewRenderer:
                 rays_inputs = creative_rays.analysis_inputs(self.adjusted, self.ai_cache, gpu=accelerator.enabled,
                                                             progress=report)
                 mattes['_rays_aux'] = rays_inputs
-                if self.rays_final or creative_rays.prepared(self.adjusted, effective.rays, *rays_inputs):
-                    rays_quality = 'final'
-                else:
-                    mattes['_rays_waiting'] = self.adjusted, effective.rays, rays_inputs
+        new_sky = None
+        if effective.sky.active:
+            if self.live:
+                held = mattes.get('_sky')           # (never a model inside a drag)
+                new_sky = held.of(effective.sky) if held is not None else None
+            elif not lens_view:
+                new_sky = self._sky(effective.sky, portrait, strokes, analysis, light_frame, skipped, report)
+                mattes['_sky'] = new_sky
+                if new_sky is not None and not new_sky.area.found:
+                    mattes['_sky_note'] = sky.NO_SKY
+        effects = None
+        if effective.scene_effects.active:
+            if self.live:
+                held = mattes.get('_effects')
+                effects = held.of(effective.scene_effects) if held is not None else None
+            elif not lens_view:
+                effects = self._effects(effective.scene_effects, portrait, strokes, analysis, light_frame, skipped, report)
+                mattes['_effects'] = effects
+        if effective.rays.active and not self.live:
+            # (the frame `render_color` takes the light from: with a new sky the one that has it, which its plan keeps)
+            bright = self.adjusted if new_sky is None else new_sky.lay(adjusted)
+            if self.rays_final or creative_rays.prepared(bright, effective.rays, *rays_inputs):
+                rays_quality = 'final'
+            else:
+                mattes['_rays_waiting'] = bright, effective.rays, rays_inputs
         parts = None
         if self.part_cubes:
             found = mattes.get('_match_parts')
@@ -401,7 +472,7 @@ class PreviewRenderer:
             maps_source = self.live_maps[1]
         pixels = render_color(adjusted, self.cube, effective, use_gpu=self.gpu and not self.live, workers=workers,
                               region=region if based else None, maps_source=maps_source,
-                              ai_mattes=mattes, guard=guard_plan, parts=parts,
+                              ai_mattes=mattes, guard=guard_plan, parts=parts, sky=new_sky, effects=effects,
                               depth=depth, light_scene=scene, frame_shape=frame_shape or source.shape[:2],
                               lens_maps=lens_maps, lens_live=self.live, lens_view=lens_view,
                               lens_progress=lambda i, n: report('鏡頭模糊 · CPU', i, n),

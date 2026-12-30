@@ -53,6 +53,8 @@ TOOLS = (
     Tool('rays', '創意光束', '光束', 'beams 創意光束 rays tyndall volumetric god rays light beam 丁達爾 丁达尔 光束 體積光 体积光 '
          '创意光束 色溫 色温 色輪 色轮 霧氣 雾气 吸附 snap'),
     Tool('optical', '光學效果', '光學', 'optics 光學效果 光学效果 bloom diffusion 輝光 辉光 擴散 扩散'),
+    Tool('scene_effects', '場景特效', '光學', 'effects particles petals sakura snow sparks rain 花瓣 櫻花 樱花 雪 下雪 火花 火星 雨 下雨 特效 场景特效'),
+    Tool('sky', '換天空', '光學', 'sky replace replacement clouds sunset 天空 换天空 雲 云 夕陽 夕阳 晚霞'),
     Tool('people', '移除路人', '移除', 'remove 移除與修復 移除与修复 people remove person distraction 人物 路人 移除路人'),
     Tool('brush', 'AI 污點移除', '移除', 'remove 移除與修復 移除与修复 spot blemish dust repair 污点 去污 汙點 修補 修补'),
     Tool('box', '框選物件', '移除', 'remove 移除與修復 移除与修复 object box rectangle 框选物件 移除物件 移除物体'),

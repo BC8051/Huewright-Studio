@@ -30,6 +30,8 @@ from .color import (GradeWheel, apply_cube, as_float, channel_max, channel_min, 
 from .color_gpu import accelerator
 from .depth import depth_map, ready as depth_ready
 from .optical_diffusion import apply_diffusion, diffusion_field
+from .sky import SkyEdit, sky_progress
+from .scene_effects import EffectEdit
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
@@ -628,13 +630,17 @@ class Optics:
     # Whether the AI selections are found before the noise reduction (2) or, in the file, after it as up to 3.1.0 (1):
     # denoise_order.py, with the rules by which a photo gets one or the other. Not written while it is 1.
     denoise_order: int = 1
+    # 3.2: another sky (sky.py). Not in a record while there is none.
+    sky: SkyEdit = SkyEdit()
+    # 3.2: petals, snow, sparks or rain (scene_effects.py). Not in a record while there are none.
+    scene_effects: EffectEdit = EffectEdit()
 
     @property
     def active(self):
         return bool(self.glow or self.halation or self.vignette or self.texture or self.clarity
                     or self.dehaze or self.grain or self.denoise or self.bloom or self.relight
                     or self.lens.active or self.diffusion_amount or studio_active(self) or self.rays.active
-                    or relight2.active(self)
+                    or relight2.active(self) or self.sky.active or self.scene_effects.active
                     or any(mask.active for mask in self.masks))
 
 _SHAFT_SUBJECT = LightMask('subject', (0., 0.), (1., 1.), exposure=0.)
@@ -1538,7 +1544,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                  depth=_AUTO_DEPTH, frame_shape=None, progress=None, lens_maps=None, lens_live=False,
                  lens_view=False, lens_progress=None, guard=None, rays_inputs=None, rays_quality='final',
                  rays_live=False, rays_progress=None, region=None, maps_source=None, light_scene=_AUTO_DEPTH, parts=None,
-                 rays_source=None):
+                 rays_source=None, sky=None, effects=None):
     # `region` (x0, y0, x1, y1): return only that part of the result (2.5 drag preview of a zoomed-in view).
     # The maps of the spatial effects still come from the whole frame and the rows are processed in the full
     # frame's bands, so the part equals the same pixels of the full render to within one 16-bit code (BLAS and
@@ -1547,6 +1553,11 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     # between frames.
     # `guard`: optional content_guard.GuardPlan. It withdraws only the reference match layer
     # inside protected regions; without it this function is unchanged.
+    # `sky`: the sky.Plan of the photo, for an edit with another sky. It is laid here, after the noise reduction and before
+    # everything else, so that beams, blur, glow, masks and colours see it; what the networks find comes from the frame
+    # before it. An edit with a sky and no plan is drawn without it (the caller has said why).
+    # `effects`: the scene_effects.Plan, as `sky`. Laid after the beams and the lens blur (its pieces have a focus of their own)
+    # and before everything that has to do with colour, glow and film.
     # `parts`: optional match_region.RegionPlan: the reference match on parts of the person only. `cube` is then the
     # edit without the match.
     # Match the settled preview. Derive independent masks and illumination
@@ -1585,6 +1596,19 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     if (optics.lens.active or (lens_view and optics.lens.enabled)) and lens_maps is None:
         from .lens_analysis import analyze
         lens_maps = analyze(image, optics.lens, gpu=use_gpu and accelerator.enabled)
+    lit_source = rays_source
+    if optics.sky.active and not lens_view:
+        if sky is not None:
+            if ai_mattes is None:
+                ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
+            if depth is _AUTO_DEPTH:
+                depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
+            if rays_on and rays_inputs is None:
+                from . import creative_rays
+                rays_inputs = creative_rays.analysis_inputs(rays_source, gpu=use_gpu and accelerator.enabled, progress=rays_progress)
+            image = rays_source = sky.lay(image, sky_progress(rays_progress))
+            maps_source = maps_source if maps_source is None else sky.lay(maps_source)
+        optics = replace(optics, sky=SkyEdit())
     if rays_on:
         image = _apply_rays(image, rays_source, optics.rays, rays_inputs, rays_quality, rays_live, use_gpu,
                             rays_progress)
@@ -1596,6 +1620,15 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         if lens_view:
             return image
         optics = replace(optics, lens=LensBlur())
+    if optics.scene_effects.active:
+        if effects is not None:
+            if ai_mattes is None:
+                ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
+            if depth is _AUTO_DEPTH:
+                depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
+            image = effects.lay(image)
+            maps_source = maps_source if maps_source is None else effects.lay(maps_source)
+        optics = replace(optics, scene_effects=EffectEdit())
     if region is not None:
         x0, y0, x1, y1 = region
         if not (0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h):
@@ -1631,7 +1664,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
         # this function sees an edit without lamps.
         if light_scene is _AUTO_DEPTH or light_scene is None:
             from . import light_scene as scenes
-            light_scene = scenes.resolve(resize_photo(rays_source, scenes.SIDE), optics,
+            light_scene = scenes.resolve(resize_photo(lit_source, scenes.SIDE), optics,
                                          gpu=use_gpu and accelerator.enabled, strict=True)
         lamps = relight2.fields(light_scene, optics, frame_shape or (h, w), live=rays_live)
     optics = relight2.without_lamps(optics)

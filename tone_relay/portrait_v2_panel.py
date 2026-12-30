@@ -81,7 +81,7 @@ class PortraitV2Panel(QWidget):
         w = self.editor
         if w.syncing or w.current is None or w.current.photo is None:
             return False
-        portrait = replace(w.current.portrait, v2=edit)
+        portrait = w._kept(replace(w._seen(), v2=edit))
         if w._change_photo(title, knob=knob, portrait=portrait):
             self.display(edit)
             w._queue_preview()
@@ -100,6 +100,7 @@ class PortraitV2Panel(QWidget):
         self.edit = edit
         self.apply.setChecked(edit.enabled)
         self.scope.setCurrentIndex(0 if edit.scope == 'main' else 1)
+        self.scope.setEnabled(self.editor._person() is None)        # (3.2: else the sliders are for the person chosen on top)
         values = dict(edit.values)
         for key, knob in self.knobs.items():
             knob.set_value(round(values.get(key, 0.) * 100))
@@ -129,7 +130,7 @@ class PortraitV2Panel(QWidget):
                 knob.setEnabled(True)
                 set_tooltip(knob, '雙擊滑桿恢復預設值')
             return
-        reasons = found.availability(self.edit.scope)
+        reasons = found.availability(self.edit.scope, self.editor._person())
         people = len([p for p in found.photo.people if not p.background])
         note = tr('偵測到 {n} 位人物。停用的滑桿表示這張照片量不到該部位。').format(n=people)
         if getattr(self.editor, 'v2_repairing', False):

@@ -26,7 +26,7 @@ from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSiz
 from PySide6.QtGui import QColor, QCursor, QIcon, QImage, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QMenu, QPushButton, QScrollBar, QStyle, QWidget
 
-from . import eyes, photo_grid
+from . import eyes, photo_grid, touchpad
 from .edit_state import file_signature
 from .photo_copies import file_of
 from .geometry import Geometry, apply_pixels
@@ -369,6 +369,7 @@ class EyeView(QWidget):
         self.drag = None                # ('pan' or 'map', ...) while the mouse is held
         self.face_box = self.map_box = QRect()
         self.wheel = 0
+        self.spread = 1.                # how far two fingers were spread since the last step
         self.lines = '', ''             # the caption as drawn (and read out)
 
     # what is shown
@@ -698,11 +699,22 @@ class EyeView(QWidget):
             self.eyes.feed()
 
     def wheelEvent(self, event):
+        slid = touchpad.slide(event)
+        if slid is not None:
+            self._slide(slid)
+            event.accept()
+            return
         self.wheel += event.angleDelta().y()
         if abs(self.wheel) >= 120:
             self.zoom_step(self.wheel, event.position())
             self.wheel = 0
         event.accept()
+
+    def _slide(self, step):
+        """Two fingers on a touchpad take the picture along (touchpad.py)."""
+        if self.centre is not None and self.drag is None:
+            per = self.devicePixelRatioF() / self.zoom
+            self.move_to(self.centre[0] - step.x() * per, self.centre[1] - step.y() * per)
 
     def contextMenuEvent(self, event):
         if self.shot is not None:
@@ -717,6 +729,14 @@ class EyeView(QWidget):
     def event(self, event):
         if event.type() == QEvent.Type.DevicePixelRatioChange:
             self.eyes.feed()
+        elif touchpad.owned(event):         # there are three sizes: the fingers go from one to the next
+            spread = touchpad.pinch(self, event)
+            self.spread = self.spread * spread[0] if spread is not None else 1.
+            if not 1 / touchpad.STEP < self.spread < touchpad.STEP:
+                self.zoom_step(1 if self.spread > 1 else -1, spread[1])
+                self.spread = 1.
+            event.accept()
+            return True
         return super().event(event)
 
 

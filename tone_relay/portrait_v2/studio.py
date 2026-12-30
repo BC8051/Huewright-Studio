@@ -67,10 +67,26 @@ class PortraitV2:
     enabled: bool = False
     values: tuple = ()
     scope: str = 'main'          # 'main' or 'all'
+    # 3.2: ((place, values), ...): persons with values of their own, whatever the scope (one_person.py). Not written into a
+    # record while it is empty.
+    people: tuple = ()
 
     @property
     def active(self):
-        return bool(research_enabled() and self.enabled and any(v for _, v in self.values))
+        return bool(research_enabled() and self.enabled and any(v for values in (self.values, *(own for _, own in self.people))
+                                                                for _, v in values))
+
+    def seen(self, place, main):
+        """The edit as it is for the person at a place. `main`: he is the main person."""
+        own = dict(self.people).get(place, self.values if main or self.scope == 'all' else ())
+        return replace(self, values=own)
+
+    def kept(self, place, shown, main):
+        """This edit with the values of `shown` as those of the person at a place."""
+        people = {**dict(self.people), place: shown.values}
+        if shown.values == (self.values if main or self.scope == 'all' else ()):
+            del people[place]
+        return replace(self, enabled=shown.enabled, people=tuple(sorted(people.items())))
 
     def get(self, name, default=0.):
         return dict(self.values).get(name, default)
@@ -90,7 +106,8 @@ def known_controls():
 
 def encode(edit):
     return {'schema': SCHEMA, 'enabled': bool(edit.enabled), 'scope': edit.scope,
-            'values': [[k, float(v)] for k, v in edit.values]}
+            'values': [[k, float(v)] for k, v in edit.values],
+            **({'people': [[list(place), [[k, float(v)] for k, v in own]] for place, own in edit.people]} if edit.people else {})}
 
 
 def decode(data):
@@ -107,7 +124,10 @@ def decode(data):
                 if v == v:
                     values[name] = min(max(v, 0. if name in skin else -1.), 1.)
         scope = data.get('scope') if data.get('scope') in ('main', 'all') else 'main'
-        return PortraitV2(bool(data.get('enabled', False)), tuple(sorted(values.items())), scope)
+        from ..one_person import stored
+        people = tuple((place, tuple((name, max(v, 0.) if name in skin else v) for name, v in own))
+                       for place, own in stored(data.get('people'), names, -1.))
+        return PortraitV2(bool(data.get('enabled', False)), tuple(sorted(values.items())), scope, people)
     except (ValueError, TypeError, AttributeError) as error:
         _LOG.warning('Portrait V2 record ignored: %s', error)
         return PortraitV2()
@@ -171,10 +191,35 @@ class Analysis:
         main = [p for p in people if not p.background] or list(people)
         return main if scope == 'all' else main[:1]
 
-    def availability(self, scope='main'):
-        """control -> reason it is disabled ('' = usable) for the people the sliders act on."""
+    def standing(self, places):
+        """{place: the person who stands there}, for places in fractions of the frame: the nearest face, else the body the
+        place lies on. Each person answers to one place."""
+        height, width = self.work.shape[:2]
+        pairs = []
+        for place in places:
+            x, y = place[0] * width, place[1] * height
+            for person in self.photo.people:
+                away = None
+                if person.face is not None:
+                    low, high = person.face.mesh[:, :2].min(axis=0), person.face.mesh[:, :2].max(axis=0)
+                    middle, size = (low + high) / 2, np.maximum(high - low, 1)
+                    away = float(np.hypot((x - middle[0]) / size[0], (y - middle[1]) / size[1]))
+                if (away is None or away >= .6) and person.mask is not None:
+                    x0, y0, x1, y1 = person.window
+                    on = x0 <= x < x1 and y0 <= y < y1 and person.mask[int(y - y0), int(x - x0)] >= .5
+                    away = .59 if on else None
+                if away is not None and away < .6:
+                    pairs.append((away, place, person))
+        found = {}
+        for _, place, person in sorted(pairs, key=lambda pair: pair[0]):
+            if place not in found and not any(person is other for other in found.values()):
+                found[place] = person
+        return found
+
+    def availability(self, scope='main', place=None):
+        """control -> reason it is disabled ('' = usable) for the people the sliders act on; `place`: for the person there."""
         from . import body_reshape
-        people = self.targets(scope)
+        people = self.targets(scope) if place is None else list(self.standing((place,)).values())
         out = {}
         if not people:
             return {name: '沒有偵測到人物' for name in known_controls()}
@@ -301,7 +346,9 @@ def _people(analysis, edit, scale):
     """A private copy of the analysed photo, at this frame's scale, with the edit on the target people."""
     from . import body_reshape, face_reshape
     photo = replace(analysis.photo, scale=scale)
-    targets = {id(p) for p in analysis.targets(edit.scope)}
+    targets = {id(p): edit.values for p in analysis.targets(edit.scope)}
+    own = dict(edit.people)
+    targets.update((id(p), own[place]) for place, p in analysis.standing(own).items())
     people = []
     face_names = {n for n, _ in face_controls()}
     for p in analysis.photo.people:
@@ -309,7 +356,7 @@ def _people(analysis, edit, scale):
         q.reshape, q.body, q.retouch = {}, {}, {}
         q.corrections, q.protect = dict(p.corrections), dict(p.protect)
         if id(p) in targets:
-            values = dict(edit.values)
+            values = dict(targets[id(p)])
             if q.face is not None and q.face.source == 'mesh':
                 params = face_reshape.default_params()
                 for name in face_names & values.keys():

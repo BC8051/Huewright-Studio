@@ -14,6 +14,7 @@ from dataclasses import replace
 import os
 from pathlib import Path
 import sqlite3
+import sys
 from time import time_ns
 
 import numpy as np
@@ -159,6 +160,11 @@ def clashes(window):
     return [(key, titles) for key, titles in owners.items() if len(titles) > 1]
 
 
+# What two fingers on a touchpad do (touchpad.py). Elsewhere than on a Mac a slide cannot be told from the wheel.
+TOUCHPAD = '觸控板：兩指開合可放大或縮小照片。'
+TOUCHPAD_MAC = '觸控板：兩指開合可放大或縮小照片，兩指滑動可移動放大後的照片。按住 ⌘ 滑動也能縮放（妙控滑鼠適用）。'
+
+
 class ShortcutsDialog(QDialog):
     def __init__(self, window):
         super().__init__(window)
@@ -181,6 +187,7 @@ class ShortcutsDialog(QDialog):
         table.resizeColumnToContents(2)
         # Wide enough for the longest command (the rows cannot be widened by the user: the command has what is left over).
         self.resize(max(560, sum(table.sizeHintForColumn(column) for column in range(3)) + 60), 640)
+        layout.addWidget(label(TOUCHPAD_MAC if sys.platform == 'darwin' else TOUCHPAD, 'Meta', True))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)
         buttons.button(QDialogButtonBox.StandardButton.Close).setText('關閉')

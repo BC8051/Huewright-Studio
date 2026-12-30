@@ -13,7 +13,7 @@ from dataclasses import fields, replace
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QPushButton,
                                QVBoxLayout)
 
-from . import denoise_order, glow2, lens_checked
+from . import denoise_order, glow2, lens_checked, match_region, one_person, scene_effects, sky
 from .color import Color
 from .edit_state import EditSettings
 from .frame_change import placed
@@ -36,6 +36,8 @@ GROUPS = (
     ('portrait', '人像修飾', True),
     ('lens_blur', '鏡頭模糊', True),
     ('rays', '創意光束', True),
+    ('sky', '換天空', False),
+    ('scene_effects', '場景特效', False),
     ('crop', '裁切', False),
     ('geometry', '幾何', False),
     ('lighting', '打光（重新打光、棚燈、光束）', False),
@@ -64,6 +66,8 @@ OPTICS = {
     'masks': ('masks',),
     'lens_blur': ('lens',),
     'rays': ('rays',),
+    'sky': ('sky',),
+    'scene_effects': ('scene_effects',),
 }
 RAW = {
     'white_balance': ('wb_kelvin',),
@@ -115,12 +119,18 @@ def chosen(source, target, groups):
         result['raw'] = replace(result['raw'], lens_known=lens_checked.NOW if chosen_one else target.raw.lens_known,
                                 lens_profile=own.lens_profile, lens_numbers=own.lens_numbers)
     if 'portrait' in groups:
-        result['portrait'] = portrait_for(source.portrait, source if 'strokes' in groups else target)
+        result['portrait'] = one_person.on_another(portrait_for(source.portrait, source if 'strokes' in groups else target), target.portrait)
+    if 'match' in groups:
+        result['match_regions'] = match_region.at(source.match_regions, None)       # (3.2: that one person is not on this photo)
     if groups & {'effects', 'film'}:
         optics = result.get('optics', target.optics)
         glowing = glow2.pasted(source, target, optics, result.get('film', target.film), 'effects' in groups, 'film' in groups)
         if glowing is not optics:
             result['optics'] = glowing
+    if 'sky' in groups:
+        result['optics'] = sky.on_another(result.get('optics', target.optics), target.optics)
+    if 'scene_effects' in groups:
+        result['optics'] = scene_effects.on_another(result.get('optics', target.optics), target.optics)
     if 'optics' in result:
         result['optics'] = denoise_order.pasted(source.optics, target.optics, result['optics'], 'detail' in groups)
     return result
@@ -130,7 +140,8 @@ def portrait_for(portrait, target):
     """3.1: another photo's portrait settings, with the strokes of `target`. Healed spots are drawn with the method in the
     portrait settings beside them (`Retouch.method`): settings that need none themselves (nothing is retouched, or only
     reshaped) leave it as it is there, or the spots of a photo of 3.0.1 would change without being asked for. A retouch
-    takes its own along."""
+    takes its own along. 3.2: what is for single persons stays with the photo they are on (`one_person.on_another`)."""
+    portrait = one_person.on_another(portrait, target.portrait)
     if needs_method(portrait, ()):
         return portrait
     return replace(portrait, method=target.portrait.method if needs_method(portrait, target.strokes) else RETOUCH_METHOD)

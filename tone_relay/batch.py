@@ -11,6 +11,7 @@ import numpy as np
 from .crop import FULL as CROP_FULL
 from .geometry import Geometry
 from .color import Color, Match, build_cube, fit_match
+from .colour_template import ForBatch
 from .edit_state import EditSettings
 from .exports import Formats, OUTPUT_SUFFIXES, export_photo, export_targets, photo_stem, planned_tails
 from .film import Film
@@ -66,7 +67,7 @@ class SameSceneBatch:
 
 @dataclass(frozen=True)
 class BatchReference:
-    pixels: np.ndarray | CubeLook | SceneSample
+    pixels: np.ndarray | CubeLook | SceneSample | ForBatch      # (ForBatch: 角色色彩範本)
     mode: str
     anchor: BatchPhoto
     tone: float
@@ -105,6 +106,7 @@ def _plan_matcher(reference, size):
 
     def on_parts(photo):
         found = match_region.on_photo(photo.preview, photo.portrait, photo.strokes, photo.analysis, strict=False)
+        found = found.of(match_region.who(photo.match_regions))
         return match_region.fit(match_whole(photo), found, where, reference.mode)
     if reference.mode == 'aligned':         # (one calibration, from the anchor, as for the whole photo)
         match = on_parts(replace(reference.anchor, preview=_pixels(reference.anchor, size)))
@@ -114,6 +116,8 @@ def _plan_matcher(reference, size):
 def _plan_whole(reference, size):
     if reference is None:
         return None
+    if isinstance(reference.pixels, ForBatch):
+        return reference.pixels.match
     if isinstance(reference.pixels, CubeLook):
         match = Match(lut=reference.pixels)
         return lambda _photo: match
@@ -225,7 +229,7 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
         report('分析參考色調…' if match_photo else '準備匯出照片…')
         result = BatchResult(photo)
         try:
-            regions = photo.match_regions if ref is None else ref.anchor.match_regions
+            regions = photo.match_regions if ref is None else match_region.for_photo(ref.anchor.match_regions, photo.match_regions)
             if regions and photo.preview is None:
                 photo = replace(photo, preview=_pixels(photo, preview_side))     # (one frame: the parts are found on it once)
             record, cleared = photo.match_p1, False
@@ -247,6 +251,8 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
                 fit = match_photo(photo) if match_photo is not None else None
                 if fit is not None:
                     record = None
+                    if isinstance(ref.pixels, ForBatch):
+                        regions = ref.pixels.regions_of(photo)
             settings = ref if ref is not None else photo
             tone, chroma, protect = result.strength or (settings.tone, settings.chroma, settings.protect)
             refitted = fit is not None or cleared
