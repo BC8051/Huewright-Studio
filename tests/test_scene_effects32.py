@@ -480,6 +480,17 @@ class Window(unittest.TestCase):
         self.assertFalse(self.window.current.optics.scene_effects.face)
         self.settled()
 
+    def test_the_panel_follows_the_language(self):
+        window, panel = self.window, self.window.effects_panel
+        panel.kinds.group.button(2).click()
+        self.settled()
+        for language, kinds, other in (('en', ['None', 'Petals', 'Snow', 'Sparks', 'Rain'], 'Rearrange'),
+                                       ('zh-Hans', ['无', '花瓣', '雪', '火花', '雨'], '换一种排列'),
+                                       ('zh-Hant', ['無', '花瓣', '雪', '火花', '雨'], '換一種排列')):
+            window._select_language(language)
+            self.assertEqual([button.text() for button in panel.kinds.group.buttons()], kinds)
+            self.assertEqual(panel.other.text(), other)
+
     def test_the_panel_says_when_near_and_far_are_not_known(self):
         panel = self.window.effects_panel
         for how, says in (('subject', '沒有安裝深度模型'), ('none', '分不出人物和背景'), ('depth', '')):

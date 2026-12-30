@@ -604,6 +604,25 @@ class Window(unittest.TestCase):
         self.assertIsNone(window.canvas.people)
         self.assertFalse(panel.escape())
 
+    def test_what_is_said_about_the_gaps_follows_the_language(self):
+        window, panel = self.window, self.window.sky_panel
+        gaps = tuple((round(.01 + .03 * i, 5), .95) for i in range(sky_gaps.MOST))
+        window._change_photo('換天空', optics=replace(window.current.optics, sky=replace(self.known.kept.edit(), gaps=gaps[:2])))
+        window._sync()
+        window._queue_preview(1)
+        self.settled()
+        self.assertEqual(panel.clear.text(), '清除補上的地方（2）')
+        for language, clear, full in (('en', 'Clear Added Places (2)', 'Up to 24 places can be added.'),
+                                      ('zh-Hans', '清除补上的地方（2）', '最多补 24 个地方。'), ('zh-Hant', '清除補上的地方（2）', '最多補 24 個地方。')):
+            window._select_language(language)
+            self.assertEqual(panel.clear.text(), clear)
+            said = []
+            many = replace(window.current.optics.sky, gaps=gaps)
+            with mock.patch.object(window, '_message', lambda text: said.append(i18n.tr(text))), \
+                    mock.patch.object(panel, '_edit', return_value=many):
+                panel.point((.5, .2))
+            self.assertEqual(said, [full])
+
     def test_a_turn_of_the_photo_keeps_the_sky_upright(self):
         window = self.window
         window.sky_panel.add_file(self.known.sky_file)
