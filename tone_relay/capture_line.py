@@ -174,7 +174,7 @@ class CaptureLine(QWidget):
         between them take no more than `room` pixels."""
         self.sample.ensurePolished()
         font, room = QFont(self.sample.font()), max(0, room - 3 * CLOSEST)
-        usual = QFontInfo(font).pixelSize()
+        usual = pixels(font)
         for size in range(usual, min(usual, SMALLEST) - 1, -1):
             if size != usual:
                 font.setPixelSize(size)
@@ -261,6 +261,12 @@ class CaptureLine(QWidget):
         if event.type() == event.Type.LayoutRequest:    # (a label has another size: its font came after the widget's own)
             self._place()
         return done
+
+
+def pixels(font):
+    """How large the letters are. Where there is no font at all (the test hosts with Windows) Qt draws boxes and says -1 for them."""
+    size = QFontInfo(font).pixelSize()
+    return size if size > 0 else font.pixelSize()
 
 
 AS_A_LABEL = QRect(0, 0, 2000, 2000)        # what QLabel measures its text in (qlabel.cpp, sizeForWidth): the same rounding
