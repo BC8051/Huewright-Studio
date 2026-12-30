@@ -95,7 +95,8 @@ class _Rows(QAbstractTableModel):
         self.beginResetModel()
         self.rows, self.wanted = list(rows), wanted
         # (All photos of a card are below DCIM: that says nothing, and the names are long.)
-        self.top = source / 'DCIM' if all(source / 'DCIM' in row.item.path.parents for row in self.rows) else source
+        below = str(source / 'DCIM' / 'x')[:-1]
+        self.top = source / 'DCIM' if all(str(row.item.path).startswith(below) for row in self.rows) else source
         self.states, self.over = {} if states is None else states, states is not None
         self.shown = [at for at in range(len(self.rows)) if self._fits(at)]
         self.endResetModel()
