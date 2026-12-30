@@ -146,6 +146,17 @@ class Paint(unittest.TestCase):
                 self.assertLess(changed(covered, done)[core].mean(), .03)
                 self.assertGreater(changed(covered, done)[(np.abs(u) < .3) & (v < -.2) & (v > -.34) & ~(cv2.dilate(np.uint8(there), np.ones((15, 15), np.uint8)) > 0)].mean(), .95)
 
+    def test_the_fold_of_the_lid_is_skin(self):
+        image, analysis, (u, v, inside, *_) = drawn()
+        fold = (np.abs(v - np.interp(u, K.X, analysis.found['eye_look'][1].eyes[0].upper) + .09) < .012) & (np.abs(u) < .4)
+        rgb = srgb_to_linear(as_float(image))
+        rgb[fold] *= np.float32((.42, .34, .30))
+        image = to_u16(linear_to_srgb(rgb))
+        done = painted(image, analysis, eye_shadow=1., eye_shadow_colour=K.packed((.1, .3, .8)))
+        part = fold & (np.abs(u) < .25)
+        first, second = (srgb_to_linear(as_float(picture))[part].mean(0) for picture in (image, done))
+        self.assertLess((second[0] / second[2]) / (first[0] / first[2]), .35)
+
     def test_the_iris_gets_a_colour_and_keeps_the_rest(self):
         image, analysis, (u, v, inside, ring, away, glint) = drawn()
         blue = painted(image, analysis, iris_tint=1., iris_colour=K.packed((.3, .5, .9)))
