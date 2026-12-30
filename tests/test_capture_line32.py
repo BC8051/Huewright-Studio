@@ -18,7 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image  # noqa: E402
 from PySide6.QtCore import QItemSelectionModel, QSettings  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtGui import QFont, QFontInfo  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
 from test_capture_info32 import ASCII, SHORT, SHOT, jpeg_of, tiff  # noqa: E402
 from tone_relay import capture_info, capture_line  # noqa: E402
@@ -48,17 +49,26 @@ class Case(unittest.TestCase):
         self.assertTrue(true())
 
     def shown(self, line):
-        """(the first line, the second) as they stand on screen."""
-        first = (line.nothing.text(),) if line.nothing.isVisibleTo(line) else tuple(cell.text() for cell in line.cells)
-        return first, (line.names.text(), line.bias.text())
+        """(the first line, the second): the whole texts. What is drawn is that, or the beginning of it with the whole in the tip:
+        how much fits is up to the host's fonts, which are three times as wide on one as on another."""
+        first, second = line.said()
+        drawn = (line.nothing,) if line.nothing.isVisibleTo(line) else line.cells
+        self.assertEqual(len(drawn), len(first))
+        for control, whole in (*zip(drawn, first), (line.names, second[0]), (line.bias, second[1])):
+            if control.text() != whole:
+                self.assertTrue(whole.startswith(control.text().removesuffix('…')) and control is not line.bias, (control.text(), whole))
+                self.assertEqual(control.toolTip(), whole.replace('<', '‹'))
+            else:
+                self.assertEqual(control.toolTip(), '')
+        return first, second
 
 
 class Line(Case):
     def setUp(self):
         super().setUp()
-        former = self.app.styleSheet()
+        former, font = self.app.styleSheet(), self.app.font()
         self.app.setStyleSheet(STYLE + WORKSPACE_STYLE)
-        self.addCleanup(self.app.setStyleSheet, former)
+        self.addCleanup(lambda: (self.app.setFont(font), self.app.setStyleSheet(former)))
         self.addCleanup(set_language, DEFAULT_LANGUAGE)
         self.line = capture_line.CaptureLine()
         self.addCleanup(self.line.deleteLater)
@@ -93,45 +103,126 @@ class Line(Case):
             self.assertEqual(self.show_info(EMPTY)[0], (text,))
             self.assertEqual(self.line.accessibleName(), text)
 
+    def fits(self, *what):
+        """Nothing is drawn outside of its place, no place lies over another, and all are inside of the widget."""
+        line = self.line
+        boxes = [cell.geometry() for cell in line.cells]
+        controls = (*line.cells, *(control for control in (line.names, line.bias, line.nothing) if control.isVisibleTo(line)))
+        for control in controls:
+            if control.text():
+                self.assertGreaterEqual(control.width(), control.sizeHint().width(), (*what, control.text()))
+                self.assertGreaterEqual(control.height(), control.sizeHint().height(), (*what, control.text()))
+                self.assertTrue(line.rect().contains(control.geometry()), (*what, control.text(), control.geometry()))
+        for left, right in zip(boxes, boxes[1:]):
+            self.assertLess(left.right(), right.left(), what)
+        if line.bias.text():
+            self.assertLess(line.names.geometry().right(), max(line.bias.geometry().left(), 1), what)
+        self.assertLess(max(control.geometry().bottom() for control in (*line.cells, line.nothing)), line.names.geometry().top(), what)
+
+    def host(self, spacing=100, style=''):
+        """Letters as another host has them: that wide (per cent), and with that style on top."""
+        font = QFont(self.plain)
+        font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, spacing)
+        self.app.setFont(font)
+        self.app.setStyleSheet(STYLE + WORKSPACE_STYLE + style)
+        self.app.processEvents()
+
     def test_nothing_is_cut_but_the_names(self):
-        """The longest values there are, from the narrowest panel to the widest, in three languages."""
+        """The longest values there are, from the narrowest panel to the widest, in three languages, with the letters of this
+        host, with very wide ones (Windows without a screen: the values lay over one another), and where the message is lower or
+        higher than the values (macOS: they were cut)."""
         long = CaptureInfo('NIKON CORPORATION', 'NIKON Z 6_3', 'NIKKOR Z 180-600mm f/5.6-6.3 VR with a longer name', False, 102400, 600.,
                            .95, 1 / 32000, 1 / 3)
-        for language, _ in LANGUAGES:
-            set_language(language)
-            localize(self.line)
-            for info in (long, XT5, CaptureInfo('A', 'B', None, None, 3276800, 1200., .95, 1 / 32000, -10 / 3), CaptureInfo(iso=100, shutter=30.)):
-                for width in range(248, 641, 14):
-                    self.line.resize(width, self.line.sizeHint().height())
+        infos = long, XT5, CaptureInfo('A', 'B', None, None, 3276800, 1200., .95, 1 / 32000, -10 / 3), CaptureInfo(iso=100, shutter=30.), EMPTY
+        self.plain = self.app.font()
+        for spacing, style, step in ((100, '', 14), (130, '', 56), (180, '', 56), (300, '', 56), (100, 'QLabel#Muted { font-size: 7px; }', 98),
+                                     (100, 'QLabel#Muted { font-size: 22px; }', 98), (100, 'QLabel { font-size: 21px; } QLabel#Meta { font-size: 19px; }', 98)):
+            self.host(spacing, style)
+            for language, _ in LANGUAGES:
+                set_language(language)
+                localize(self.line)
+                self.line.retranslate()
+                for info in infos:
+                    for width in range(248, 641, step):
+                        self.line.resize(width, self.line.sizeHint().height())
+                        self.show_info(info)
+                        self.fits(spacing, style, language, width)
+                        cut = [cell.text() for cell, whole in zip(self.line.cells, self.line.values) if cell.text() != whole]
+                        if cut:                                 # only when the smallest letters are too large
+                            self.assertEqual(self.line.letters or 0, capture_line.SMALLEST, (spacing, style, width, cut))
+
+    def test_the_values_get_smaller_before_they_are_cut(self):
+        self.plain = self.app.font()
+        self.host()
+        self.show_info(XT5)
+        usual = sum(self.line._fit(10 ** 4)[2]) + 3 * capture_line.CLOSEST
+        seen = []
+        for width in range(usual, 0, -4):                       # as narrow as it takes, whatever the font
+            self.line.resize(width, self.line.sizeHint().height())
+            self.fits(width)
+            sizes = {QFontInfo(cell.font()).pixelSize() for cell in self.line.cells}
+            self.assertEqual(len(sizes), 1)                     # (all four alike)
+            seen.append((*sizes, any(cell.text() != whole for cell, whole in zip(self.line.cells, self.line.values))))
+        self.assertFalse(seen[0][1])
+        self.assertEqual(seen, sorted(seen, key=lambda one: (one[1], -one[0])))
+        self.assertEqual({size for size, _ in seen}, set(range(capture_line.SMALLEST, seen[0][0] + 1)))
+        self.assertEqual({size for size, cut in seen if cut}, {capture_line.SMALLEST})
+        self.assertEqual(self.shown(self.line)[0], ('ISO 125', '18 mm', 'f/4', '1/160 s'))
+        self.line.resize(usual, self.line.height())             # and back
+        self.assertEqual((self.line.letters, [cell.text() for cell in self.line.cells]), (None, ['ISO 125', '18 mm', 'f/4', '1/160 s']))
+
+    def test_the_layout_hears_of_another_height(self):
+        """In a panel: the line stands as high as it wants to be after another language and another font, both ways."""
+        panel = QWidget()
+        self.addCleanup(panel.deleteLater)
+        layout = QVBoxLayout(panel)
+        layout.addWidget(self.line)
+        layout.addWidget(QLabel('below'), 1)
+        panel.resize(300, 300)
+        panel.show()
+        self.plain = self.app.font()
+        self.show_info(XT5)
+        heights = set()
+        for style in ('', 'QLabel#Muted { font-size: 7px; }', 'QLabel#Muted { font-size: 24px; }', 'QLabel#Meta { font-size: 20px; }', ''):
+            self.host(100, style)
+            for language in ('zh-Hant', 'en', 'zh-Hans', 'en', 'zh-Hant'):
+                set_language(language)
+                localize(self.line)
+                self.line.retranslate()
+                self.app.processEvents()
+                self.assertEqual(self.line.height(), self.line.sizeHint().height(), (style, language))
+                self.fits(style, language)
+                heights.add(self.line.height())
+                for info in (EMPTY, XT5):                       # (the height does not change from photo to photo)
                     self.show_info(info)
-                    boxes = [cell.geometry() for cell in self.line.cells]
-                    for cell, box in zip(self.line.cells, boxes):
-                        self.assertGreaterEqual(box.width(), cell.sizeHint().width(), (language, width, cell.text()))
-                        self.assertGreaterEqual(box.height(), cell.sizeHint().height())
-                        self.assertTrue(self.line.rect().contains(box), (language, width, cell.text()))
-                    for left, right in zip(boxes, boxes[1:]):
-                        self.assertLessEqual(left.right(), right.left(), (language, width))
-                    bias, names = self.line.bias, self.line.names
-                    self.assertGreaterEqual(bias.width(), bias.sizeHint().width() if bias.text() else 0)
-                    self.assertGreaterEqual(names.width(), names.sizeHint().width(), (language, width, names.text()))
-                    self.assertLess(names.geometry().right(), max(bias.geometry().left(), 1) if bias.text() else width)
-                    self.assertGreaterEqual(names.height(), names.fontMetrics().height())
+                    self.app.processEvents()
+                    self.assertEqual(self.line.height(), max(self.line.height(), self.line.sizeHint().height()))
+        self.assertGreater(len(heights), 1)
 
     def test_the_four_stand_evenly_and_still(self):
+        other = CaptureInfo('FUJIFILM', 'X-T5', None, False, 6400, 200., 11., 1 / 8000)
+        self.line.resize(3000, self.line.height())
+        widest = 0
+        for info in (XT5, other):
+            self.show_info(info)
+            widest = max(widest, *self.line._fit(3000)[2])
+        quarter = widest + capture_line.CLOSEST
+        self.line.resize(4 * quarter, self.line.height())
         self.show_info(XT5)
         middles = [cell.geometry().center().x() for cell in self.line.cells]
-        self.assertTrue(all(abs(b - a - 75) <= 1 for a, b in zip(middles, middles[1:])), middles)
-        self.show_info(CaptureInfo('FUJIFILM', 'X-T5', None, False, 6400, 200., 11., 1 / 8000))
+        self.assertTrue(all(abs(b - a - quarter) <= 1 for a, b in zip(middles, middles[1:])), middles)
+        self.show_info(other)
         self.assertEqual(middles, [cell.geometry().center().x() for cell in self.line.cells])
 
     def test_names_that_are_too_long_are_cut_and_stand_whole_in_the_tip(self):
         info = CaptureInfo('SONY', 'ILCE-7RM5', 'E 28-200mm F2.8-5.6 <b>A071</b> with much more to say', False, 100, 28., 4., .01, 1.)
         first, (names, bias) = self.show_info(info)
-        self.assertTrue(names.endswith('…'))
+        self.assertEqual(names, 'SONY ILCE-7RM5 · E 28-200mm F2.8-5.6 <b>A071</b> with much more to say')
+        self.assertTrue(self.line.names.text().endswith('…'))
         self.assertEqual(bias, '+1 EV')                                                          # never the bias
         self.assertEqual(self.line.names.toolTip(), 'SONY ILCE-7RM5 · E 28-200mm F2.8-5.6 ‹b>A071‹/b> with much more to say')
-        self.line.resize(900, self.line.height())
-        self.assertFalse(self.line.names.text().endswith('…'))
+        self.line.resize(4000, self.line.height())
+        self.assertEqual(self.line.names.text(), names)
         self.assertEqual(self.line.names.toolTip(), '')
 
 
@@ -362,12 +453,13 @@ class Window(Case):
         self.addCleanup(w._select_language, DEFAULT_LANGUAGE)
         w._show_edit_panel()
         w.resize(1030, 670)
-        for language, _ in LANGUAGES:
+        for language in ('zh-Hant', 'en', 'zh-Hans', 'zh-Hant'):         # (to letters that are higher, and to lower ones)
             w._select_language(language)
             self.app.processEvents()
             line = w.capture_line
             self.assertGreaterEqual(line.width(), 248, language)                    # (the widths `Line` goes through)
-            self.assertLessEqual(line.mapTo(w, line.rect().topRight()).x(), w.width())
+            # (as wide as the histogram; with letters three times as wide the whole panel is wider than its place)
+            self.assertLessEqual(line.geometry().right(), w.scopes.geometry().right(), language)
             self.assertGreaterEqual(line.height(), line.sizeHint().height())
 
 
