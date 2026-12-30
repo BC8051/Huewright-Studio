@@ -48,11 +48,12 @@ class Window(versions32.Window):
             self.w.list.selectAll()
             self.w._sync_photo_menu()
 
-    def made(self, kind, wait=True):
+    def made(self, kind, wait=True, prepare=lambda dialog: None):
         shots = self.w._selected_photos() if kind is CollageWindow else [self.w.current]
         dialog = kind(self.w, self.w._sheet_entries(shots), self.out, self.settings)
         self.addCleanup(dialog.deleteLater)
         self.addCleanup(dialog.reject)
+        prepare(dialog)
         dialog.show()
         if wait:
             self.computed(dialog)
@@ -420,8 +421,7 @@ class Both(Window):
         for language, _ in LANGUAGES:
             self.w._select_language(language)
             for kind in (CollageWindow, PairWindow):
-                dialog = self.made(kind, wait=False)
-                localize(dialog)
+                dialog = self.made(kind, wait=False, prepare=localize)      # (as `exec_localized` does it: then it is shown)
                 dialog.resize(dialog.minimumSize())
                 self.app.processEvents()
                 scroll = dialog.findChildren(QScrollArea)[0]

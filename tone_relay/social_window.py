@@ -23,7 +23,7 @@ import numpy as np
 
 from . import file_dialogs, social_export, social_layout
 from .export_presets import encoding_for
-from .export_versions import KINDS, RATIOS, Colour, Share, _pick
+from .export_versions import KINDS, RATIOS, Colour, Share, _pick, wide_enough
 from .exports import Formats, Target, photo_stem, planned_tails
 from .file_names import NameRule, Part, Subject, stem as safe_name
 from .i18n import current_language, exec_localized, set_text, set_tooltip, tr
@@ -232,7 +232,7 @@ class SheetWindow(QDialog):
         shell.addLayout(self.left, 1)
         side = QWidget()
         side.setObjectName('ExportSide')
-        side.setFixedWidth(400)
+        self.side = side
         column = QVBoxLayout(side)
         column.setContentsMargins(14, 14, 10, 12)
         head = QHBoxLayout()
@@ -246,7 +246,7 @@ class SheetWindow(QDialog):
         head.addWidget(cancel)
         head.addWidget(self.go)
         column.addLayout(head)
-        scroll = QScrollArea()
+        self.scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         body = QWidget()
@@ -310,6 +310,10 @@ class SheetWindow(QDialog):
         self.reader.arrived.connect(self._arrived)
         self._sync()
         self.reader.start()
+
+    def showEvent(self, event):
+        wide_enough(self.side, self.scroll, 400)
+        super().showEvent(event)
 
     # ---- for each window ----
     MARGIN = 0.

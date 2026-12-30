@@ -41,6 +41,7 @@ TYPES = (('JPG', 'jpeg', '_Rendered.jpg'), ('TIFF · 16-bit', 'tiff', '_Rendered
 SIZES = (('原始尺寸', 0), ('長邊 4096 px', 4096), ('長邊 2560 px', 2560), ('長邊 2048 px', 2048), ('自訂…', -1))
 AMOUNTS = (('低', 35), ('標準', 60), ('高', 85))
 PREVIEW_SIDE = 1200
+SIDE = 372                  # pixels: the width of the settings, where the letters are not wider than usual
 
 
 def interface(settings):
@@ -160,7 +161,8 @@ class SimpleExportDialog(QDialog):
 
         side = QWidget()
         side.setObjectName('ExportSide')
-        side.setFixedWidth(372)
+        side.setFixedWidth(SIDE)
+        self.side = side
         column = QVBoxLayout(side)
         column.setContentsMargins(14, 14, 16, 12)
         column.setSpacing(10)
@@ -330,6 +332,10 @@ class SimpleExportDialog(QDialog):
         self.folder.textChanged.connect(lambda _: self.panel.ticked() and self._sync())
         self.marks = {}                                 # of the versions with a watermark of their own: its controls
         self._sync()
+
+    def showEvent(self, event):
+        self.side.setFixedWidth(max(SIDE, self.side.layout().minimumSize().width()))
+        super().showEvent(event)
 
     # --- small parts
 

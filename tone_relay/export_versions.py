@@ -199,6 +199,14 @@ class Colour(QWidget):
         self.changed.emit()
 
 
+def wide_enough(side, scroll, least):
+    """The settings beside a picture are `least` pixels wide, or as wide as their longest row in the language and the letters
+    there are: these rows cannot be scrolled sideways, and were cut on a computer with wider ones."""
+    margins, bar = side.layout().contentsMargins(), scroll.verticalScrollBar().sizeHint().width()
+    rows = scroll.widget().minimumSizeHint().width() + bar + 2 * scroll.frameWidth() + margins.left() + margins.right()
+    side.setFixedWidth(max(least, rows, side.layout().minimumSize().width()))
+
+
 # ---- the name of a file ------------------------------------------------------------------------------------------------------
 
 class _PartRow(QWidget):
@@ -402,7 +410,7 @@ class VersionEditor(QDialog):
         shell.addLayout(left, 1)
         side = QWidget()
         side.setObjectName('ExportSide')
-        side.setFixedWidth(452)
+        self.side = side
         column = QVBoxLayout(side)
         column.setContentsMargins(14, 14, 10, 12)
         head = QHBoxLayout()
@@ -416,7 +424,7 @@ class VersionEditor(QDialog):
         head.addWidget(cancel)
         head.addWidget(self.done_button)
         column.addLayout(head)
-        scroll = QScrollArea()
+        self.scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         body = QWidget()
@@ -498,6 +506,10 @@ class VersionEditor(QDialog):
         self.mark.toggled.connect(self._mark_toggled)
         self.rule.changed.connect(self._sync)
         self._sync()
+
+    def showEvent(self, event):
+        wide_enough(self.side, self.scroll, 452)
+        super().showEvent(event)
 
     # ---- small parts ----
     def _row(self, title, *controls):
@@ -691,6 +703,10 @@ class VersionPanel(QWidget):
         self.list.itemDoubleClicked.connect(lambda _: self._edit())
         self.list.model().rowsMoved.connect(self._moved)
         self._sync()
+
+    def showEvent(self, event):
+        self.setFixedWidth(max(PANEL, self.layout().minimumSize().width()))     # (its three buttons, in the language there is)
+        super().showEvent(event)
 
     # ---- the list and what it shows ----
     def _fill(self, ticked, row=0):
