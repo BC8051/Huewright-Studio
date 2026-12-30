@@ -74,3 +74,13 @@ host the four values lay over one another. The height now comes from the letters
   start. With AI noise reduction the window also solved the light on another frame than the file; it no longer does.
 - **2-4.** R = G = B in every pixel, in both engines. Made after the DNG standard and tried on files written for the test; no file of a camera was at hand, so the program says 可以嘗試開啟 and
   names no camera. The sixteen RAW samples here, five develops each: 80 pictures, SHA-256 as in 3.1.0.
+
+## The hosts
+
+| run | commit | ubuntu-24.04 | windows-2022 | macos-15-intel | macos-15 |
+| --- | --- | --- | --- | --- | --- |
+| 52708940566 | e212724 | passed | 2 tests | 1 test | passed |
+| 52729052820 | 9c9e4dc | passed | passed | passed | no machine was given; asked for again |
+
+The two on Windows: that host has no fonts, Qt says -1 for the size of its letters, and the values were cut where they should have become smaller. It can be had on
+Linux with `FONTCONFIG_FILE` pointing to a configuration without fonts (found by room 2). The one on the Intel Mac: a test read the status line after another note had come.
