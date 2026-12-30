@@ -56,6 +56,7 @@ from . import cameras, copy_settings, shortcuts
 from . import glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
 from .eye_view import Eyes
+from .capture_line import CaptureLine
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
@@ -67,7 +68,7 @@ from .export_simple import TAKE_REFERENCE, TAKE_REFERENCE_TIP, SimpleExportDialo
 from .failures import UnsupportedRaw, describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
-from .grade_choices import HueSwatches, MaskThumbnails, mask_type_icon
+from .grade_choices import HueSwatches, MaskThumbnails, mask_shape, mask_type_icon
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import file_dialogs, former_name, one_window, scene
 from .sidecar import Names, Row, find, unseen
@@ -860,6 +861,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         self.pending_spot = None
         self.spot_message = ''
         self.busy_jobs = set()
+        self.grade_tints = []               # the last overlays over the photo (_grade_tint)
         self.photos = []
         self.display_paths = ()
         self.photo_index = {}
@@ -1663,6 +1665,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         self.scopes = ColorScopes()
         self.scope_picker.currentIndexChanged.connect(lambda: self.scopes.set_mode(self.scope_picker.currentData()))
         controls.addWidget(self.scopes)
+        self.capture_line = CaptureLine()                   # 3.2: how the photo was taken
+        controls.addWidget(self.capture_line)
         next_line = QHBoxLayout()
         self.clipping_toggle = QCheckBox('亮暗溢位')
         set_tooltip(self.clipping_toggle, '藍色顯示純黑像素，紅色顯示達到上限的色彩通道。')
@@ -3348,6 +3352,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         self.removal.retranslate()
         self.lens_panel.refresh_backend()
         self.quick_look.retranslate()
+        self.capture_line.retranslate()
         for shot in self.photo_index.values():
             if number_of(shot.path):
                 self._mark_label(shot)
@@ -4696,6 +4701,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         self.clip_readout.clear()
         shot = self.photos[row] if 0 <= row < len(self.photos) else None
         self.current = shot
+        self.capture_line.show_row(self.photos, row)
         self.clone_point = None
         self.display_warp = None
         self.display_hair = None
@@ -6870,18 +6876,21 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         self.canvas.light_outline = None
         self.canvas.grade_overlay = QPixmap()
         if self.pages.currentIndex() != 1 or self.current is None or self.current.photo is None:
+            self.grade_tints = []
             self.canvas.update()
             return
         image = self.current.photo.image
         h, w = image.shape[:2]
         tab = self.fine_tabs.currentIndex()
-        opacity = None
+        covers = None               # (what it depends on: values, and objects that must be the same ones; how it is made)
         if (tab == 2 and self.color_tools.currentIndex() == 3 and self.show_point_range.isChecked()
                 and (point := self._active_point_color()) is not None):
-            small = resize_photo(image, 750)
-            opacity = cv2.resize(point_color_mask(rgb_to_lab(as_float(small)), point), (w, h))
-            if self.display_warp is not None:
-                opacity = self.display_warp.apply(opacity)
+            warp = self.display_warp
+
+            def in_range():
+                opacity = cv2.resize(point_color_mask(rgb_to_lab(as_float(resize_photo(image, 750))), point), (w, h))
+                return opacity if warp is None else warp.apply(opacity)
+            covers = ('point', point), (image, warp), in_range
         if tab == 4:
             self._refresh_light_thumbnails()
         if tab == 4 and (mask := self._active_light_mask()) is not None:
@@ -6904,22 +6913,38 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
                                       '精細模型無法執行（可能是記憶體不足），目前是較粗略的選取。' if coarse else
                                       '這張照片未辨識到此區域' if mask.is_ai and not np.any(matte > .50) else '')
             if self.show_light_range.isChecked() and (matte is not None or not mask.is_ai):
-                primary, secondary = self._light_matte_inputs(mask)
-                opacity = mask.coverage((h, w), matte=primary, operand=secondary)
+                def coverage():
+                    primary, secondary = self._light_matte_inputs(mask)
+                    return mask.coverage((h, w), matte=primary, operand=secondary)
+                covers = (('light', mask_shape(mask)), tuple(self.display_ai_mattes.get(kind) for kind in mask.ai_kinds),
+                          coverage)
         else:
             self.light_status.clear()
-        warning = self.clipping_toggle.isChecked() and self.preview_pixels is not None
-        if opacity is not None or warning:
-            rgba = np.zeros((h, w, 4), np.uint8)
-            if opacity is not None:
-                rgba[..., :3] = (52, 211, 178)
-                rgba[..., 3] = (np.clip(opacity, 0, 1) * 130).astype(np.uint8)
-            if warning:
-                rgba[np.all(self.preview_pixels == 0, axis=2)] = (71, 113, 255, 195)
-                rgba[np.any(self.preview_pixels == 65535, axis=2)] = (255, 64, 65, 190)
-            surface = QImage(rgba.data, w, h, rgba.strides[0], QImage.Format.Format_RGBA8888)
-            self.canvas.grade_overlay = QPixmap.fromImage(surface.copy())
+        warning = self.preview_pixels if self.clipping_toggle.isChecked() else None
+        if covers is not None or warning is not None:
+            self.canvas.grade_overlay = self._grade_tint((h, w), covers, warning)
         self.canvas.update()
+
+    def _grade_tint(self, size, covers, warning):
+        """The overlay of `_refresh_grade_overlay`. 3.2: one press of B asked for it seven times, for the same mask six
+        times (.16 s of .2 s in which the window stood still): the last two are kept, by what they show."""
+        what, of, opacity = covers or (None, (), None)
+        key, of = (size, what, None if warning is None else self.last_preview), (*of, warning)
+        held = next((held for held in self.grade_tints if held[0] == key and len(held[1]) == len(of)
+                     and all(one is other for one, other in zip(held[1], of))), None)
+        if held is None:
+            h, w = size
+            colour = np.array((0, 0, 0, 0) if opacity is None else (52, 211, 178, 0), np.uint8).view(np.uint32)[0]
+            rgba = np.full((h, w), colour, np.uint32).view(np.uint8).reshape(h, w, 4)
+            if opacity is not None:
+                rgba[..., 3] = (np.clip(opacity(), 0, 1) * 130).astype(np.uint8)
+            if warning is not None:
+                rgba[np.all(warning == 0, axis=2)] = (71, 113, 255, 195)
+                rgba[np.any(warning == 65535, axis=2)] = (255, 64, 65, 190)
+            surface = QImage(rgba.data, w, h, rgba.strides[0], QImage.Format.Format_RGBA8888)
+            held = key, of, QPixmap.fromImage(surface.copy())
+        self.grade_tints = [held, *(other for other in self.grade_tints if other is not held)][:2]
+        return held[2]
 
     def _request_detection(self, *, body=False, force=False):
         shot = self.current

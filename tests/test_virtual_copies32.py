@@ -650,6 +650,23 @@ class Window(unittest.TestCase):
             record, _ = w.eyes._look(copy.path, 0, None, False, None, None, False, lambda: False)
         self.assertEqual(record.state, 'bare')
 
+    def test_a_copy_was_taken_as_its_photo_was(self):
+        """The line under the histogram (3.1.1) and the information of key I read the file of the photo."""
+        exif = Image.Exif()
+        exif[271], exif[272] = 'FUJIFILM', 'X-T5'
+        exif.get_ifd(0x8769).update({34855: 640, 33437: 2.8, 33434: 1 / 250, 37386: 35.})
+        Image.open(self.b).save(self.photos / 'd.jpg', quality=90, exif=exif)
+        w = self.window()
+        d = w.photo_index[self.photos / 'd.jpg']
+        copy = self.copy(w, d)
+        self.assertEqual(number_of(copy.path), 1)
+        line = lambda: [cell.text() for cell in w.capture_line.cells]       # noqa: E731
+        self.wait(lambda: line()[0] == 'ISO 640', 'the numbers of the photo, for its copy')
+        self.assertIn('X-T5', w.capture_line.names.text())
+        of_copy = line()
+        self.select(w, d)
+        self.wait(lambda: line() == of_copy, 'the same for the photo')
+
     def test_renamed_and_moved(self):
         w = self.window()
         self.edit(w, w.photo_index[self.a], .3)
