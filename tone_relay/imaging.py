@@ -33,8 +33,8 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import glow2, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
-from .raw_develop import _embedded_preview, develop_camera_raw, note_time
+from . import denoise_order, glow2, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
+from .raw_develop import _embedded_preview, develop_camera_raw, note_time, three_channels
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
 from .cameras import CameraRaw
@@ -44,9 +44,13 @@ from .film_negative import Negative, invert_negative
 # UniqueCameraModel of our own linear DNG files. Files exported before the 2.5 rename carry the former name.
 LINEAR_DNG_MODELS = ('Huewright Linear sRGB', 'ToneRelay Linear sRGB')
 RAW_EXTS = frozenset((
-    '.raf .arw .sr2 .srf .crw .cr2 .cr3 .nef .nrw .dng .orf .rw2 .pef .srw '
+    '.raf .arw .sr2 .srf .crw .cr2 .cr3 .nef .nrw .dng .orf .ori .rw2 .pef .srw '
     '.raw .rwl .3fr .fff .iiq .mos .x3f .dcr .kdc .mrw .erf .mef .gpr'
 ).split())
+# RAW files whose settings are not in NAME.xmp: those of a DNG are inside it, and an .ORI (the single frame an Olympus or
+# OM camera writes beside its high resolution shot NAME.ORF) is no photo to Adobe's programs, for which NAME.xmp is the
+# .ORF's. Theirs are in NAME.DNG.xmp and NAME.ORI.xmp (sidecar.py).
+FULL_NAME_XMP = frozenset(('.dng', '.ori'))
 HEIF_EXTS = frozenset(('.heic', '.heif', '.hif'))
 PHOTO_EXTS = RAW_EXTS | HEIF_EXTS | frozenset('.jpg .jpeg .tif .tiff .png .webp'.split())
 # Pillow refuses a picture of more than twice this many pixels as an attack; its default (179 MP) refused the JPEGs
@@ -617,6 +621,9 @@ class Optics:
     # Version of glow, halation, bloom and black mist: 1 is the one of 3.0.1 and before, 2 is glow2.py (which also holds the
     # rules by which a photo gets one or the other). Not written while it is 1, for the same reason.
     glow_model: int = 1
+    # Whether the AI selections are found before the noise reduction (2) or, in the file, after it as up to 3.1.0 (1):
+    # denoise_order.py, with the rules by which a photo gets one or the other. Not written while it is 1.
+    denoise_order: int = 1
 
     @property
     def active(self):
@@ -1144,11 +1151,11 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
                 raise raw_denoise.ModelMissing(raw_denoise.MISSING)
             ai_denoise = 0.
             raw_denoise.note_skipped()          # (`Photo.ai_missing`: the window says so and develops again later)
-        ai_key = (raw_denoise.cache_key(lens_source, half=bool(preview_side), hot_pixels=round(float(hot_pixels), 4),
-                                        gains=None if wb_gains is None else [round(float(v), 6) for v in wb_gains],
-                                        passes=0 if preview_side else xtrans_passes(), clean=raw_clean.enabled(),
-                                        # (only where there is one, so that every other photo keeps its results)
-                                        **({'camera': has.values} if (has := getattr(raw, 'calibration', None)) and has.replaces else {}))
+        ai_key = (raw_denoise.names(lens_source, raw, half=bool(preview_side), hot_pixels=round(float(hot_pixels), 4),
+                                    gains=None if wb_gains is None else [round(float(v), 6) for v in wb_gains],
+                                    passes=0 if preview_side else xtrans_passes(), clean=raw_clean.enabled(),
+                                    # (only where there is one, so that every other photo keeps its results)
+                                    **({'camera': has.values} if (has := getattr(raw, 'calibration', None)) and has.replaces else {}))
                   if ai_denoise > 0 and lens_source else None)
         image = develop_camera_raw(raw, bool(preview_side), baseline_ev, wb_gains=wb_gains, colour_noise=colour_noise,
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
@@ -1165,7 +1172,7 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
                                     output_bps=16, half_size=bool(preview_side),
                                     gamma=(2.4, 12.92), output_color=rawpy.ColorSpace.sRGB,
                                     **demosaic_options(raw, half_size=bool(preview_side)))
-        image = owned_rgb16(image, force=True)
+        image = owned_rgb16(three_channels(image) if image.shape[2] == 1 else image, force=True)
     return image, (w, h) if preview_side else (image.shape[1], image.shape[0])
 
 
@@ -1268,7 +1275,7 @@ def _read_studio_raw(path, preview_side, options, negative, progress):
     with _unpacked_raw(path) as raw:
         pattern = raw.raw_pattern if is_dng else None
         if pattern is None or pattern.shape != (6, 6) or np.any(pattern):
-            camera_raw = not is_dng or pattern is not None
+            camera_raw = not is_dng or pattern is not None or cameras.one_colour(raw)
             wb, gains = _raw_wb_settings(raw, path, options, camera_raw)
             return (*_develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options, negative, progress, wb_gains=gains), wb)
     # LibRaw can replace a valid DNG X-Trans pattern with an empty RAF pattern
@@ -1378,7 +1385,8 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
         used = cameras.take_used()
         if used.unsure and is_raw and negative.mode == 'off':
             _check_unpacked(path, image, used)
-        if preview_side is None and is_raw and raw_options.wb_kelvin and (wb is None or not wb.adjustable):
+        # (A colour temperature pasted onto a photo of a black and white sensor has nothing to change there.)
+        if preview_side is None and is_raw and raw_options.wb_kelvin and not used.mono and (wb is None or not wb.adjustable):
             raise ValueError('指定的 RAW 色溫無法套用；請先重設白平衡再匯出。')
     else:
         if suffix in ('.tif', '.tiff'):
@@ -1528,10 +1536,9 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
     rays_on = optics.rays.active and not lens_view
     if region is not None and (rays_on or optics.lens.active or lens_view or optics.denoise):
         raise ValueError('region rendering covers the colour and effect tiles only')
-    if (ai_mattes is None and optics.denoise and not lens_view
-            and any(mask.active and mask_grade.added(mask) for mask in optics.masks)):
-        # The window finds what an AI mask selects before the noise reduction, the file of 3.0.1 after it: a few pixels at
-        # the edge, which finished photos keep. With 紋理 or 清晰度 in the mask they show, and no photo before 3.1 has those.
+    if ai_mattes is None and optics.denoise and not lens_view and denoise_order.first(optics):
+        # What an AI mask selects is found before the noise reduction. The file of 3.1.0 found it after it, a few pixels at the
+        # edge, which photos finished with it keep (denoise_order.py).
         ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
     if (optics.lens.active or rays_on) and not lens_view:
         # Masks and depth for the later stages come from the unprocessed frame, never the lit/blurred one.

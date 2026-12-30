@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSp
                                QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QScrollBar, QSizePolicy, QSlider,
                                QVBoxLayout, QWidget)
 
-from . import color_native
+from . import color_native, touchpad
 from .buffers import owned_rgb16
 from .geometry import Geometry, drag_crop, unit_matrix
 from .i18n import tr
@@ -114,7 +114,9 @@ def thumbnail_icon(values, max_side=None):
     if 0 < min(w, h) < least:
         pix = pix.scaled(QSize(max(w, least), max(h, least)), Qt.AspectRatioMode.IgnoreAspectRatio,
                          Qt.TransformationMode.SmoothTransformation)
-    return QIcon(pix)
+    icon = QIcon(pix)
+    icon.addPixmap(pix, QIcon.Mode.Selected)    # 3.2: the same picture (Qt dyes it blue for a selected photo otherwise)
+    return icon
 
 
 def photo_image(values):
@@ -209,9 +211,16 @@ class ResetSlider(QSlider):
             super().mouseDoubleClickEvent(event)
 
 
+_columns = {}           # (font, style sheet) of the application -> the width of the value column with them
+
+
 class Knob(QWidget):
     changed = Signal()
-    VALUE_WIDTH = 58        # every slider's value column: tracks in one panel start and end at the same place
+    # Every slider's value column has one width: tracks in one panel start and end at the same place. 3.2: it is what the
+    # longest values need in the font of this system (58 px cut 「-4.00 EV」 where the letters are wider than Segoe UI's).
+    VALUE_WIDTH = 58        # and never less than this
+    LONGEST = '-4.00 EV', '15000 K', '-100.00'          # (tests/test_value_column32.py asks every slider there is)
+    AROUND = 14             # border, padding and margins of the field (12), and a pixel of air on each side
 
     def __init__(self, name, minimum, maximum, default=0, divisor=1, suffix=''):
         super().__init__()
@@ -236,7 +245,7 @@ class Knob(QWidget):
         self.box.setSuffix(suffix)
         self.box.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
         self.box.setKeyboardTracking(False)
-        self.box.setFixedWidth(self.VALUE_WIDTH)
+        self.box.setFixedWidth(self.value_width())
         self.box.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.box.installEventFilter(self)
         self.box.lineEdit().installEventFilter(self)
@@ -276,6 +285,17 @@ class Knob(QWidget):
                 event.ignore()
                 return True
         return super().eventFilter(watched, event)
+
+    @classmethod
+    def value_width(cls):
+        app = QApplication.instance()
+        key = app.font().key(), app.styleSheet()
+        if key not in _columns:
+            field = QDoubleSpinBox()
+            field.ensurePolished()          # (the style sheet has the size of its letters)
+            advance = field.fontMetrics().horizontalAdvance
+            _columns[key] = max(cls.VALUE_WIDTH, cls.AROUND + max(map(advance, cls.LONGEST)))
+        return _columns[key]
 
     def _from_slider(self, value):
         with QSignalBlocker(self.box):
@@ -1523,6 +1543,13 @@ class Canvas(QWidget):
                 and event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace)):
             event.accept()
             return True
+        if touchpad.owned(event):
+            spread = touchpad.pinch(self, event)
+            if spread is not None and not self.before.isNull() and self.drag_kind is None and not (
+                    self.light_gizmo is not None and self.light_gizmo.drag):
+                self.zoom_to(self.zoom * spread[0], spread[1])
+            event.accept()
+            return True
         if event.type() == QEvent.Type.DevicePixelRatioChange:
             # The window was moved to a screen of another scale (or the scale was changed): no resize comes with it.
             # 100 % was 50 % or 200 % from then on, and the photo stayed as coarse as the former screen needed.
@@ -1554,9 +1581,25 @@ class Canvas(QWidget):
             return
         if self.before.isNull():
             return
+        slid = touchpad.slide(event)
+        if slid is not None:
+            self._slide(slid)
+            event.accept()
+            return
         change = 1.19 ** (event.angleDelta().y() / 120)
         self.zoom_to(self.zoom * change, event.position())
         event.accept()
+
+    def _slide(self, step):
+        """Two fingers on a touchpad take the photo along, as far as its edges. (Not while the mouse holds something.)"""
+        if self.drag_kind is not None or self.crop_drag is not None:
+            return
+        frame, (x0, y0, x1, y1) = self.frame_rect(), self._window()
+        pan = QPointF(touchpad.held_back(self.pan.x(), step.x(), (x1 - x0) * frame.width(), self.width()),
+                      touchpad.held_back(self.pan.y(), step.y(), (y1 - y0) * frame.height(), self.height()))
+        if pan != self.pan:
+            self.pan = pan
+            self.update()
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():

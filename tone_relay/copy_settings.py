@@ -13,7 +13,7 @@ from dataclasses import fields, replace
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QPushButton,
                                QVBoxLayout)
 
-from . import glow2, match_region, one_person
+from . import denoise_order, glow2, match_region, one_person
 from .color import Color
 from .edit_state import EditSettings
 from .frame_change import placed
@@ -58,7 +58,7 @@ OPTICS = {
                 'texture', 'clarity', 'dehaze', 'grain', 'grain_size', 'bloom', 'bloom_threshold', 'bloom_knee',
                 'bloom_radius', 'diffusion_mode', 'diffusion_amount', 'diffusion_radius', 'diffusion_scope',
                 'glow_model'),
-    'detail': ('denoise', 'denoise_detail'),
+    'detail': ('denoise', 'denoise_detail', 'denoise_order'),
     'lighting': ('relight', 'relight_x', 'relight_y', 'relight_radius', 'relight_distance', 'relight_warmth',
                  'relight_shadows', 'studio_lights', 'light_shafts', 'light_model', 'light_ambient'),
     'masks': ('masks',),
@@ -97,7 +97,8 @@ def chosen(source, target, groups):
     """The settings `target` (an EditSettings) gets when `groups` of `source` are pasted onto it: {name: value}
     for the settings of EditSettings that change hands. With every group it is `source.changes()`, save the lens
     correction where the target keeps its own (`_keeps_lens`). The method of a retouch: `portrait_for`; the version of
-    glow, which effects and film look share: `glow2.pasted`."""
+    glow, which effects and film look share: `glow2.pasted`; the order of noise reduction and AI selections:
+    `denoise_order.pasted`."""
     groups = frozenset(groups)
     unknown = groups - set(IDS)
     if unknown:
@@ -115,6 +116,8 @@ def chosen(source, target, groups):
         glowing = glow2.pasted(source, target, optics, result.get('film', target.film), 'effects' in groups, 'film' in groups)
         if glowing is not optics:
             result['optics'] = glowing
+    if 'optics' in result:
+        result['optics'] = denoise_order.pasted(source.optics, target.optics, result['optics'], 'detail' in groups)
     return result
 
 
@@ -176,10 +179,11 @@ def modified(settings, plain=None):
     changed = set()
     for name, _, table in PARTS:
         mine, theirs = getattr(settings, name), getattr(plain, name)
-        # (The version of glow says nothing alone: it is there for a glow slider, or for a film look, which is not 效果.)
+        # (The version of glow says nothing alone: it is there for a glow slider, or for a film look, which is not 效果. Nor does
+        # the order of the noise reduction.)
         changed.update(group for group, names in table.items()
                        if not all(_same(getattr(mine, field), getattr(theirs, field)) for field in names
-                                  if field != 'glow_model'))
+                                  if field not in ('glow_model', 'denoise_order')))
     changed.update(group for group, names in WHOLE.items()
                    if not all(_same(getattr(settings, field), getattr(plain, field)) for field in names))
     if not (settings.portrait.in_use or plain.portrait.in_use):

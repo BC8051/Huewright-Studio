@@ -16,7 +16,7 @@ import zlib
 
 import numpy as np
 
-from . import cameras, frame_change, glow2, mask_grade, one_person
+from . import cameras, denoise_order, frame_change, glow2, mask_grade, one_person
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -323,11 +323,12 @@ def _load_grade(data):
 # eye_veins 1: 眼白血絲 (eye_veins.py); an earlier build leaves them
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
 # glow 2: glow, halation, bloom and black mist of version 2 (glow2.py); an earlier build shows its own
+# selections 2: AI selections found before the noise reduction (denoise_order.py); an earlier build finds them after it in the file
 # match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
 # people 1: settings of single persons, or a match on one person (one_person.py); an earlier build leaves them out, and lays
 #   that match on everybody
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
-            'eye_veins': 1, 'people': 1}
+            'eye_veins': 1, 'selections': denoise_order.VERSION, 'people': 1}
 
 
 def feature_levels(state):
@@ -347,6 +348,8 @@ def feature_levels(state):
         levels['look'] = 2
     if state.optics.glow_model != 1 and glow2.differs(state.optics, state.film):
         levels['glow'] = glow2.VERSION
+    if state.optics.denoise_order != 1 and denoise_order.mixes(state.optics):
+        levels['selections'] = denoise_order.VERSION
     if state.match is not None and state.match_regions:
         levels['match'] = 2
     if state.portrait.eye_veins:
@@ -409,7 +412,7 @@ def _pack_raw(raw):
 def _pack_optics(optics):
     data = asdict(optics)
     # (left out at their defaults: records, and the names of kept thumbnails taken from them, stay as they were)
-    for name in ('light_model', 'light_ambient', 'glow_model'):
+    for name in ('light_model', 'light_ambient', 'glow_model', 'denoise_order'):
         if data[name] == getattr(Optics(), name):
             del data[name]
     for mask in data['masks']:
@@ -551,7 +554,7 @@ def decode_state(encoded, notes=None, path=None):
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
                                          'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail',
-                                         'light_model', 'light_ambient', 'glow_model'), optics_limits),
+                                         'light_model', 'light_ambient', 'glow_model', 'denoise_order'), optics_limits),
                lens=lens_blur, rays=rays,
                # A record from before the detail setting: its denoised photo stays as it was (0); a photo that
                # never used the denoise has the default, so that it does not count as edited.
@@ -596,6 +599,8 @@ def decode_state(encoded, notes=None, path=None):
     )
     if _bounded(optics.get('glow_model'), 1, (1, 99)) >= glow2.VERSION and glow2.has_glow(state.optics, state.film):
         state = replace(state, optics=replace(state.optics, glow_model=glow2.VERSION))
+    if _bounded(optics.get('denoise_order'), 1, (1, 99)) >= denoise_order.VERSION and denoise_order.mixes(state.optics):
+        state = replace(state, optics=replace(state.optics, denoise_order=denoise_order.VERSION))
     made = _made(data)
     if made >= 2:
         kept = data.get('lens_kept') is True and state.raw.lens_correction == 'off'

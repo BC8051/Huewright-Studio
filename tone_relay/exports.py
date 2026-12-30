@@ -149,18 +149,30 @@ def embed_xmp_in_dng(file_path, build_packet):
         f.write(struct.pack(endian + 'I', root_offset))
         f.flush()
 
+def _raw_page(tif):
+    if 50706 not in tif.pages[0].tags:
+        raise ValueError('檔案缺少 DNG 標籤。')
+    candidates = list(tif.pages)
+    while candidates:
+        page = candidates.pop(0)
+        if page.photometric in (CFA, LINEAR_RAW) and not (page.subfiletype & 1):
+            return page
+        if page.pages is not None:
+            candidates.extend(page.pages)
+    raise ValueError('DNG 找不到主要 RAW 影像。')
+
+
 def raw_page(path):
     with tifffile.TiffFile(path) as tif:
-        if 50706 not in tif.pages[0].tags:
-            raise ValueError('檔案缺少 DNG 標籤。')
-        candidates = list(tif.pages)
-        while candidates:
-            page = candidates.pop(0)
-            if page.photometric in (CFA, LINEAR_RAW) and not (page.subfiletype & 1):
-                return int(page.photometric), int(page.compression), (page.imagewidth, page.imagelength)
-            if page.pages is not None:
-                candidates.extend(page.pages)
-    raise ValueError('DNG 找不到主要 RAW 影像。')
+        page = _raw_page(tif)
+        return int(page.photometric), int(page.compression), (page.imagewidth, page.imagelength)
+
+
+def _of_the_sensor(path):
+    """Whether a DNG has the picture as the sensor gave it: a mosaic, or one channel (a sensor without colour filters)."""
+    with tifffile.TiffFile(path) as tif:
+        page = _raw_page(tif)
+        return page.photometric == CFA or page.samplesperpixel == 1
 
 def find_adobe():
     choices = [os.environ.get('ADOBE_DNG_CONVERTER')]
@@ -204,7 +216,7 @@ def _verify_sensor(source, dest):
 
 def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
     if source.suffix.lower() == '.dng':
-        if raw_page(source)[0] != CFA:
+        if not _of_the_sensor(source):
             raise ValueError('來源已是線性 DNG。請選原尺寸線性 DNG 或 TIFF。')
         shutil.copyfile(source, dest)
         return
@@ -213,12 +225,18 @@ def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
     adobe = adobe_path or find_adobe()
     if not (converter or adobe):
         raise ValueError('未找到 DNGLab 或 Adobe DNG Converter。可在輸出視窗指定 Adobe DNG Converter。')
+    if source.suffix.lower() == '.ori':     # (an .ORF under a name the converters need not know)
+        with tempfile.TemporaryDirectory(prefix='.huewright-', dir=dest.parent, ignore_cleanup_errors=True) as folder:
+            named = Path(folder) / (source.stem + '.orf')
+            shutil.copyfile(source, named)
+            _camera_raw_copy(named, dest, embed_original, adobe_path)
+        return
     if converter:
         try:
             commands = [converter, 'convert', '-c', 'lossless', '--embed-raw',
                         str(bool(embed_original)).lower(), str(source), str(dest)]
-            photometric, compression, _ = _run_converter(commands, dest)
-            if photometric != CFA or compression not in RAW_COMPRESSION:
+            _, compression, _ = _run_converter(commands, dest)
+            if not _of_the_sensor(dest) or compression not in RAW_COMPRESSION:
                 raise ValueError('此檔未轉成感光元件拼色 DNG。')
             _verify_sensor(source, dest)
             return
@@ -233,8 +251,8 @@ def _camera_raw_copy(source, dest, embed_original, adobe_path=None):
             cli = [str(path), '-c', '-p1', '-d', str(dest.parent), '-o', dest.name]
             if embed_original:
                 cli.append('-e')
-            photo, compression, _ = _run_converter([*cli, str(source)], dest)
-            if photo != CFA or compression not in RAW_COMPRESSION:
+            _, compression, _ = _run_converter([*cli, str(source)], dest)
+            if not _of_the_sensor(dest) or compression not in RAW_COMPRESSION:
                 raise ValueError('此檔未轉成感光元件拼色 DNG。')
             _verify_sensor(source, dest)
             return
