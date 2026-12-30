@@ -822,6 +822,26 @@ def on_the_window(cfg):
                 or one_person.places(cfg))
 
 
+def look_first(cfg, analysis, shaded=False):
+    """Whether eyes, spots and the form of a face have to be looked for on the window's frame before the full-size one is retouched. What is
+    looked for is kept in the analysis by who asks first (`skin_steps._found`): in the window the preview, but in the file of a photo that
+    was never opened the full-size frame, which is developed or shaded otherwise. For photos with something of 3.2 (`shaded`: the manual
+    vignetting); a retouch of 3.1.0 keeps every pixel of such a file."""
+    if not (shaded and cfg.in_use or cfg.face_form or eye_look.used(cfg) or one_person.places(cfg)):
+        return False
+    asks = lambda name: getattr(cfg, name) or any(own == name and value for _, his in cfg.people for own, value in his)     # noqa: E731
+    names = {'face_form': asks('face_form'), 'eyes': asks('eye_veins'), 'eye_look': eye_look.used(cfg)}
+    if cfg.method >= 2:
+        names.update({'spots': asks('acne'), 'red eyes': asks('redeye'), ('specks', float(cfg.backdrop)): cfg.backdrop})
+    return any(wanted and (analysis is None or name not in analysis.found) for name, wanted in names.items())
+
+
+def look_on(frame, cfg, analysis):
+    """Let everything `look_first` is about be found on this frame. (By retouching it: so each step is asked as the preview asks it.)"""
+    render_retouch(frame, replace(cfg, flyaway=0., hair_search=0., hair_protect=0., hair_grain=0., hair_blend=0.), (), analysis,
+                   reshape=False, detect_pose=False)
+
+
 def has_retouch(cfg, strokes):
     active = replace(cfg, hair_search=0., hair_protect=0., hair_grain=0., hair_blend=0., v2=PortraitV2())
     return active.in_use or any(stroke.kind != 'hair_keep' for stroke in strokes)

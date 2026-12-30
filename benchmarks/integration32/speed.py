@@ -1,6 +1,6 @@
 """Is a plain edit as fast as with an earlier version?
 
-    python speed.py run <tree> <photo...>                              one line of JSON: seconds and processor seconds of each step
+    python speed.py run <tree> <photo...>                              one line of JSON: seconds and processor seconds of each step, peak memory
     python speed.py compare <earlier tree> <tree> <rounds> <photo...>  the two in turn, one process each; medians
 
 Processor seconds say more than the clock while other programs work beside this one."""
@@ -54,6 +54,11 @@ def run(tree, *photos):
         del native
         with TemporaryDirectory() as folder:
             timed(f'{name} export', lambda: export_photo(photo, folder, 'x', Formats(tiff=True, jpeg=True), build_cube(None, .65, .85, .4, state.grade), state.optics, Retouch(), (), None, state=state))
+    try:
+        import resource
+        found['peak of memory, MB'] = [resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1 << 20 if sys.platform == 'darwin' else 1024)] * 2
+    except ImportError:                 # (Windows)
+        pass
     print(json.dumps(found))
 
 

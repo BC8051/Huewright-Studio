@@ -30,7 +30,9 @@ from tone_relay.geometry import Geometry  # noqa: E402
 from tone_relay.imaging import Optics, load_photo, resize_photo  # noqa: E402
 from tone_relay.photo_copies import path_of  # noqa: E402
 from tone_relay.raw_engine import LEGACY  # noqa: E402
-from tone_relay.retouch import Retouch, analyze  # noqa: E402
+from tone_relay import eye_look  # noqa: E402
+from tone_relay.preview import PreviewRenderer  # noqa: E402
+from tone_relay.retouch import Retouch, analyze, analyze_pose  # noqa: E402
 
 
 def for_export(path, state):
@@ -108,6 +110,39 @@ class Shaded(Scene):
         state = EditSettings(optics=Optics(scene_effects=replace(scene_effects.start('snow'), amount=.7)), raw=raw)
         opened, unseen = self.file(state, light_frame=seen, developed=lambda: full), self.file(state)
         np.testing.assert_array_equal(opened, unseen)
+
+
+@MODELS
+class Looked(Scene):
+    """Eyes, spots and the form of a face are looked for once for a photo, by who asks first (`skin_steps._found`): in the window the
+    preview. For a photo nobody opened it was the full-size frame made smaller, which is the preview's frame to the last bit only while
+    nothing is laid on after the reduction; with the manual vignetting of room 1 the eyes of a batch's file lay elsewhere (seven of eight
+    random settings on two persons, up to 62 of 255)."""
+    def test_a_shaded_photo_nobody_opened_is_retouched_where_the_window_does_it(self):
+        one = cv2.resize(load_photo(PERSON).image, (1100, 1100), interpolation=cv2.INTER_CUBIC)       # (the portrait is 512 px)
+        tifffile.imwrite(self.photo, np.hstack((one, recoloured(one)[:, ::-1])), photometric='rgb')
+        raw = replace(LEGACY, vignetting=61.4, vignetting_midpoint=27.)
+        seen, full = load_photo(self.photo, light_scene.SIDE, raw_options=raw).image, load_photo(self.photo, raw_options=raw).image
+        people = one_person.of(analyze(seen), seen).persons
+        self.assertEqual(len(people), 2)
+        for mine in (dict(acne=.8), dict(face_form=.7), dict(eye_veins=.7, lips=.3)):
+            portrait = replace(Retouch(), smooth=.5, **mine)
+            place = people[1].place
+            portrait = one_person.kept(portrait, place, replace(one_person.seen(portrait, place), smooth=.9, blush=.5,
+                                                                **{name: .7 for name in eye_look.AMOUNTS}))
+            state = EditSettings(raw=raw, portrait=portrait)
+            unseen = self.file(state)
+            known = analyze(seen)
+            if portrait.needs_pose:
+                known = analyze_pose(seen, known)
+            PreviewRenderer(keep_going=True, scopes=False).render(seen, (None, 1, 1, 0, state.grade, None, ()), state.optics, portrait, (), known,
+                                                                  state.film, frame_shape=seen.shape[:2], lens_path=self.photo, origin=seen)
+            taken = []
+            cube, _ = as_edited(for_export(self.photo, state))
+            outcome, = export_targets(self.photo, (Target(None, '', Formats(tiff=True), take=lambda image: taken.append(image.copy())),), cube,
+                                      state.optics, portrait, (), known, state=state, light_frame=seen, developed=lambda: full)
+            self.assertIsNone(outcome.error)
+            np.testing.assert_array_equal(unseen, taken[0], list(mine))
 
 
 class Damaged(unittest.TestCase):
