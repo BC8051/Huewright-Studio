@@ -43,3 +43,10 @@ Also: `file_names.py`, names by a rule, for the export in several versions (3-2)
 ### B with several masks
 
 - 24 million pixels, ten masks, medians of ten on two cores: a new brush mask 241 → 22 ms, B again 69 → 12 ms, undo 74 → 31 ms (`benchmarks/masks32/mask_key.py`). The overlay is the same in every pixel.
+
+### Tests of the first batch
+
+- Nine new test modules (`tests/test_*32.py`). Those about old behaviour were run on the program of 3.1.0 first and failed there.
+- Stored edits: 14 random records, 70 results (record, thumbnail name, preview, drag frame, file) with this tree and with `v3.1.0`: 0 differ. The content guard: 64 planes and four exports, 0 pixels differ.
+- Not tried: an `.ORI` made by a camera; DNGLab or Adobe's converter with an `.ORI` (a stand-in was used); a real shutdown of Windows; logging out of macOS, where Qt may not send
+  `commitDataRequest` and the question would then come up.

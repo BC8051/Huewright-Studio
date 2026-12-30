@@ -2283,7 +2283,7 @@
       "Pentax DSLRs: the lens is a number, no name is shown",
       "no .ORI made by a camera was at hand"
     ],
-    "tests": "see docs/studio/FIXES-3.1.1.md",
+    "tests": "first batch: hosted run of qa-28.yml under way; stored edits against v3.1.0: 14 records, 70 results, 0 differ; see docs/studio/FIXES-3.1.1.md",
     "evidence": "docs/studio/FIXES-3.1.1.md, tests/test_*32.py, benchmarks/capture_info32, benchmarks/masks32"
   }
 }
