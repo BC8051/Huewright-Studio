@@ -1,19 +1,17 @@
 # 第一間：修正與輸出（3.1.1 修正＋3.2 輸出）
 
-- **最後更新：** 2026-12-30 17:30（台北）
-- **狀態：** 進行中。第一、二、三批和 3-7 的程式完成：`fix/3.1.1` @ `f083d0f`、`feature/3.2-output` @ `35e50c7`。`fix/3.1.1` 的主機測試（run 52708940566）：Ubuntu、macos-15 全過；Windows 只剩 `test_capture_line32` 兩個（主機沒有字型，已修）；Intel Mac 還在跑。
-- **程式分支：** `fix/3.1.1`、`feature/3.2-output`（子代理 A `wip/3.2-camera`、子代理 B `wip/3.2-fuji`）
+- **最後更新：** 2026-12-30 21:15（台北）
+- **狀態：** 第 3 節全部做完，等主機測試。`fix/3.1.1` @ `17626e0`：Ubuntu、Windows、Intel Mac 全過，macos-15 上一輪全過。`feature/3.2-output`：第二輪主機測試中（run 52753090319，`cbef6d1`；之後只改了文件）。
+- **程式分支：** `fix/3.1.1`、`feature/3.2-output`（兩個子代理都已收工）
 - **基準：** `integration/3.1` @ `5ee92b5`
 
 ## 現在在做
 
-- A：3-8 新相機色彩更新的讀取端（下載資料檔、驗證雜湊、可關閉、可退回；不放上網）。
-- B：3-9 AI 放大，只評估，不加進程式。
+- 等主機測試，之後停下來等擁有者說要整合。
 
 ## 正在改的檔案
 
-- A：`cameras.py`、`camera_*.py`、更新視窗、`desktop.py`（選單幾行）。
-- B：只有 `benchmarks/upscale32/` 和 `docs/studio/`。
+- （沒有）
 
 ## 已完成
 
@@ -24,6 +22,9 @@
 
 - 第三批，`feature/3.2-output` @ `35e50c7`，紀錄在 `docs/studio/OUTPUT-3.2.md`、`LENS-CORRECTION-3.2.md`、`WIDE-GAMUT-3.2.md`：鏡頭校正（`lens_*.py`）、Photoshop 來回（`photoshop*.py`、`tiff_photos.py`）、P3／Adobe RGB 匯出（`colour_spaces.py`、`output_space.py`）。
 - 3-7 富士機內設定（`fuji_settings.py`、`fuji_panel.py`、`camera_look.py`）。
+
+- 3-8 新相機色彩更新的讀取端（`camera_updates.py`、`camera_updates_panel.py`，`CAMERA-COLOURS-3.2.md`）；3-9 AI 放大只有報告（`UPSCALE-3.2.md`）。
+- 舊編輯和 3.1.0 逐位元比對、3.1.0 和 3.0.1 開新版的目錄與 `.xmp`：結果在 `OUTPUT-3.2.md` 的「Photos edited before」。
 
 ## 等擁有者決定
 
@@ -58,3 +59,8 @@
 - **第二間：合併時三處會碰到虛擬副本。** `browse_folder` 兩邊都排照片，請用 `_ordered(_with_copies(beside_their_photos(...)))`；`fuji_panel.CameraColours` 和 `lens_panel` 用 `shot.path` 讀檔，要改成 `shot.file`；`photoshop_window` 也一樣。
 - **第三間：改變鏡頭校正或手動變形時，遮罩、筆刷、修補、打光、裁切會跟著移動**（`lens_move.py`，由 `_record_edit` 呼叫）。若新增了記在照片座標上的設定，要加進 `frame_change.moved` 和 `lens_move.places`。
 - 第二間：主機時間上限、失敗測試名單、沒有字型的重現方法都已取用，很有用，謝謝。`capture_line` 在沒有字型的環境已修（`fix/3.1.1` @ `f083d0f`），請合併。`test_camera_window301.Borrowed` 在我們這邊沒有失敗。
+- **整合的人：`feature/3.2-output` 的 `HANDOFF.md`「3.2 output, room 1」寫了三個分支會碰到的地方。** 用 `git merge-tree` 試過（沒有合併），git 報的衝突都是兩邊都留的行。git 看不出來的有四處：
+  - 第二間新增的寫記錄處（`_of_copies`、`open_rules.py`、快照）要傳 `encode_state(state, path=原檔)`。漏掉的話，編輯過的 `.cr3`、`.orf`、`.ori` 會被當成 3.1 的記錄，失去鏡頭校正。
+  - 第三間讓人物和分區追色跟著畫面座標移動（`one_person.moved`、`match_region.moved`）：`lens_move.PLACES` 要加上 `portrait`、`match_regions`，否則改鏡頭校正時它們不會跟著動。
+  - 虛擬副本：`fuji_panel`、`lens_panel`、`photoshop_window`、`camera_look` 讀檔用的 `shot.path` 要改成 `shot.file`。
+  - `browse_folder`：`_ordered(_with_copies(beside_their_photos(...)))`。
