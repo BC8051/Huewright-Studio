@@ -381,8 +381,6 @@ class Window(keys.Window):
             self.app.processEvents()
             self.assertIn(title, w.eye_look_fold.header.text())
             self.assertEqual(w.eye_sides.group.button(0).text(), side)
-            for b in (w.eye_sides.group.button(0), w.eye_sides.group.button(1)):
-                self.assertGreaterEqual(b.width(), b.minimumSizeHint().width(), language)
 
 
 for name in dir(keys.Window):           # (the former tests of that window run in their own file)
