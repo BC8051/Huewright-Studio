@@ -1,11 +1,13 @@
 """Several versions of a photo in one export (3.2): `exports.export_targets`, `export_presets`, and the batch with them."""
 from concurrent.futures import CancelledError
 from dataclasses import replace
+import itertools
 import json
 import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from time import sleep
 import tracemalloc
 import unicodedata
 import unittest
@@ -18,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from tone_relay import export_presets, exports  # noqa: E402
+from tone_relay import batch, export_presets, exports  # noqa: E402
 from tone_relay.batch import BatchPhoto, process_batch  # noqa: E402
 from tone_relay.color import Color, build_cube  # noqa: E402
 from tone_relay.edit_state import EditSettings  # noqa: E402
@@ -204,6 +206,25 @@ class Batch(Folder):
             '.tif', '_02.tif', '_web.jpg', '_web_02.jpg', '_small.jpg', '_small_02.jpg')))
         self.assertIn('2/3 · IMG_1.jpg\n版本 2/3 · 社群 JPEG 2048 · 正在寫入 JPEG…', said)
 
+    def test_the_results_come_in_the_order_of_the_photos(self):
+        """The same file may be in the list more than once (a copy with an edit of its own): only the place tells them apart."""
+        exposures = [round(.1 * number, 1) for number in range(8)]
+        entries = [replace(self.entry(self.source), grade=Color(exposure=exposure)) for exposure in exposures]
+        real = batch.export_groups
+
+        def uneven(photo, *arguments, **options):           # (the first ones take longest: they end last)
+            sleep(.05 * (.8 - photo.grade.exposure))
+            return real(photo, *arguments, **options)
+        with patch.object(batch, 'export_groups', uneven):
+            for workers, options in itertools.product((1, 4), (dict(names=VersionNames(self.versions(*BUILT_IN[1:]))), dict(suffix='', formats=KINDS[1]))):
+                results = process_batch(entries, destination=self.out, workers=workers, **options)
+                self.assertEqual([result.photo.grade.exposure for result in results], exposures, (workers, options))
+                self.assertEqual([result.problems for result in results], [[]] * 8)
+                names = [[path.name for path in result.outputs] for result in results]
+                self.assertEqual(len({name for row in names for name in row}), sum(map(len, names)))
+                levels = [float(np.asarray(Image.open(result.outputs[0])).mean()) for result in results]
+                self.assertEqual(levels, sorted(levels), (workers, options))        # (each file is of its own entry)
+
     def test_one_preset_is_the_export_there_was(self):
         """The same file, by its bytes, and the same name as the batch of 3.1 with the same settings."""
         preset = Preset('k', 'one', 'jpeg', 200, 88, True, 'screen', 60)
@@ -234,12 +255,9 @@ class FileNames(Folder):
         plain = Version('a', KINDS[1], self.out)
         self.assertEqual(self.names(plain, replace(plain, name='b'), Version('c', KINDS[1], self.out, NameRule())), [['IMG_0007', 'IMG_0007_02', 'IMG_0007_03']])
         self.assertEqual(self.names(plain, Version('b', KINDS[0], self.out)), [['IMG_0007', 'IMG_0007']])          # (.jpg and .tif)
-        link = self.folder / 'other way in'
-        try:
-            link.symlink_to(self.out)
-        except OSError:
-            self.skipTest('no links here')
-        self.assertEqual(self.names(plain, replace(plain, folder=link)), [['IMG_0007', 'IMG_0007_02']])
+        again = self.out / '..' / self.out.name         # (the same folder, written another way; a link needs a right on Windows)
+        self.assertNotEqual(again, self.out)
+        self.assertEqual(self.names(plain, replace(plain, folder=again)), [['IMG_0007', 'IMG_0007_02']])
 
     def test_never_the_photo_itself(self):
         before = self.source.read_bytes()

@@ -145,6 +145,15 @@ def _why(error, folder):
     return describe(error)
 
 
+def as_edited(photo):
+    """(the colours as a cube, the settings) a photo is exported with when nothing but its own edit is asked for."""
+    cube = build_cube(photo.match, photo.tone, photo.chroma, photo.protect, photo.grade, film=photo.film)
+    return cube, EditSettings(photo.grade, photo.optics, photo.portrait, photo.strokes, photo.match, round(photo.tone * 100),
+                              round(photo.chroma * 100), round(photo.protect * 100), photo.match_mode, photo.fitted_mode, photo.film,
+                              photo.raw, photo.negative, photo.match_p1, photo.match_guard, photo.crop, photo.geometry, photo.lens_kept,
+                              photo.match_regions)
+
+
 def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progress, state, *, render_workers=1,
                   developed=None, targets=()):
     """`targets` (`exports.Target`): the versions of this photo, in place of the one that `folder`, `stem` and `formats` say. They

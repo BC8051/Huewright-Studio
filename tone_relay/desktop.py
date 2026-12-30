@@ -55,6 +55,7 @@ from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file
 from . import cameras, copy_settings, shortcuts
 from . import glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
+from .social_window import SocialSheets
 from .eye_view import Eyes
 from .capture_line import CaptureLine
 from .crop import crop_pixels
@@ -749,7 +750,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SocialSheets, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -2969,6 +2970,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                        self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
                        self.export_selected_action):
             photos.addAction(action)
+        self.social_actions = self._build_social_menu(photos)
         photos.addSeparator()
         self._build_moved_menu(photos)
         view_menu = self.menuBar().addMenu('檢視')
@@ -3929,6 +3931,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.remove_photo_action.setEnabled(idle and bool(selected))
         self.develop_action.setEnabled(idle and self.current is not None and self.current.photo is not None)
         self.export_selected_action.setEnabled(idle and bool(selected) and not self.matching)
+        self._sync_social_menu(selected, idle)
         self.save_sidecar_action.setEnabled(idle and any(is_camera_raw(shot.path) for shot in selected))
         self._sync_film_buttons()
 
@@ -3982,7 +3985,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         menu.addAction(self.tag_action)
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
                        self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
-                       self.export_selected_action):
+                       self.export_selected_action, *self.social_actions):
             menu.addAction(action)
         exec_localized(menu, view.viewport().mapToGlobal(position))
 

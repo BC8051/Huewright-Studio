@@ -9,18 +9,21 @@ from datetime import datetime
 
 from PIL import ImageCms
 from PySide6.QtCore import QSignalBlocker, QTimer, Qt, Signal
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QToolButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtGui import QColor, QIcon, QPixmap
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QColorDialog, QComboBox, QDialog, QFormLayout, QFrame, QHBoxLayout,
+                               QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from . import capture_info, export_presets, file_dialogs, file_names
-from .export_presets import BUILT_IN, Preset
+from .export_presets import BUILT_IN
 from .file_names import NameRule, Part
 from .i18n import exec_localized, localize, set_text, set_tooltip, tr
 from .output_dialog import OutputFinishControls
-from .output_finish import finish_output, resize_output
+from .output_finish import finish_output
+from .social_layout import PHOTO, WHITE, Frame, colour_name, frame_plan, framed
 from .widgets import label, photo_pixmap
 
+RATIOS = {PHOTO: '照片的比例', '4:5': '4:5 直式', '1:1': '1:1 方形', '9:16': '9:16 限時動態', '3:2': '3:2 橫式'}
 KINDS = {'jpeg': 'JPG', 'tiff': 'TIFF · 16-bit', 'png': 'PNG · 16-bit', 'webp': 'WebP', 'psd': 'PSD · 16-bit',
          'raw_dng': 'DNG · 保留 RAW ＋ Lightroom 描述檔'}
 MEDIA = {'none': '不銳利化', 'screen': '螢幕', 'matte': '霧面相紙', 'glossy': '亮面相紙'}
@@ -57,6 +60,11 @@ def in_words(preset):
         said.append(tr('輸出銳利化'))
     if preset.watermark is not None:
         said.append(tr('浮水印'))
+    if preset.frame is not None and preset.frame.active:
+        if preset.frame.ratio in RATIOS and preset.frame.ratio != PHOTO:
+            said.append(tr(RATIOS[preset.frame.ratio]))
+        if preset.frame.border:
+            said.append(tr(f'邊框 {100 * preset.frame.border:g}%'))
     return ' · '.join(said)
 
 
@@ -121,6 +129,82 @@ def _pick(entries, chosen=None):
         control.addItem(title, value)
     control.setCurrentIndex(max(0, control.findData(chosen)))
     return control
+
+
+class Share(QWidget):
+    """A slider for a share of the picture, with its number: 0 to 25 %, in halves."""
+    changed = Signal()
+
+    def __init__(self, title, share, most=25):
+        super().__init__()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.slider = QSlider(Qt.Orientation.Horizontal)
+        self.slider.setRange(0, 2 * most)
+        self.slider.setValue(round(200 * share))
+        self.slider.setAccessibleName(title)
+        self.first = self.slider.value(), share         # (a stored share between two steps stays while the slider does)
+        self.number = label('', 'Muted')
+        self.number.setMinimumWidth(42)
+        self.number.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self.slider, 1)
+        row.addWidget(self.number)
+        self.slider.valueChanged.connect(self._moved)
+        self._moved()
+
+    def _moved(self, *_):
+        self.number.setText(f'{100 * self.share():.3g}%')
+        self.changed.emit()
+
+    def share(self):
+        return self.first[1] if self.slider.value() == self.first[0] else self.slider.value() / 200
+
+
+class Colour(QWidget):
+    """White, black, or a colour of the user's own, for the paper round a photo."""
+    changed = Signal()
+
+    def __init__(self, title, name):
+        super().__init__()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.own = name if name not in (WHITE, '#000000') else '#e8e1d5'
+        self.picker = _pick((('純白', WHITE), ('純黑', '#000000'), ('自訂…', '')), name if name in (WHITE, '#000000') else '')
+        self.picker.setAccessibleName(title)
+        self.swatch = QPushButton()
+        self.swatch.setAccessibleName('選擇顏色')
+        self.swatch.setFixedSize(34, 28)
+        self.swatch.setAutoDefault(False)
+        self.swatch.clicked.connect(self._ask)
+        row.addWidget(self.picker, 1)
+        row.addWidget(self.swatch)
+        self.picker.activated.connect(lambda _: self._ask() if not self.picker.currentData() else None)
+        self.picker.currentIndexChanged.connect(self._sync)
+        self._sync()
+
+    def name(self):
+        return self.picker.currentData() or self.own
+
+    def _ask(self):
+        chosen = QColorDialog.getColor(QColor(self.name()), self, tr('底色'))
+        if chosen.isValid():
+            self.own = chosen.name()
+            self.picker.setCurrentIndex(self.picker.count() - 1)
+            self._sync()
+
+    def _sync(self, *_):
+        shown = QPixmap(18, 18)
+        shown.fill(QColor(self.name()))
+        self.swatch.setIcon(QIcon(shown))
+        self.changed.emit()
+
+
+def wide_enough(side, scroll, least):
+    """The settings beside a picture are `least` pixels wide, or as wide as their longest row in the language and the letters
+    there are: these rows cannot be scrolled sideways, and were cut on a computer with wider ones."""
+    margins, bar = side.layout().contentsMargins(), scroll.verticalScrollBar().sizeHint().width()
+    rows = scroll.widget().minimumSizeHint().width() + bar + 2 * scroll.frameWidth() + margins.left() + margins.right()
+    side.setFixedWidth(max(least, rows, side.layout().minimumSize().width()))
 
 
 # ---- the name of a file ------------------------------------------------------------------------------------------------------
@@ -326,7 +410,7 @@ class VersionEditor(QDialog):
         shell.addLayout(left, 1)
         side = QWidget()
         side.setObjectName('ExportSide')
-        side.setFixedWidth(452)
+        self.side = side
         column = QVBoxLayout(side)
         column.setContentsMargins(14, 14, 10, 12)
         head = QHBoxLayout()
@@ -340,7 +424,7 @@ class VersionEditor(QDialog):
         head.addWidget(cancel)
         head.addWidget(self.done_button)
         column.addLayout(head)
-        scroll = QScrollArea()
+        self.scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         body = QWidget()
@@ -386,6 +470,17 @@ class VersionEditor(QDialog):
         self.metadata = _pick((('保留拍攝與著作資料', True), ('不包含', False)), preset.metadata)
         self.metadata_label = self._row('中繼資料', self.metadata)
         rows.addRow(self._line())
+        frame = preset.frame or Frame()
+        ratios = [(title, ratio) for ratio, title in RATIOS.items() if ratio != '3:2']
+        if frame.ratio not in dict(map(reversed, ratios)):
+            ratios.append((frame.ratio, frame.ratio))           # (of a later version: kept as it is)
+        self.ratio = _pick(ratios, frame.ratio)
+        self.ratio_label = self._row('版面比例', self.ratio)
+        self.border = Share('邊框', frame.border)
+        self.border_label = self._row('邊框', self.border)
+        self.paper = Colour('底色', frame.colour)
+        self.paper_label = self._row('底色', self.paper)
+        rows.addRow(self._line())
         self.rule = RuleEditor(preset.rule)
         rows.addRow(label('檔名'), self.rule.way)
         rows.addRow(self.rule)                          # (its parts take the whole width: in English they need it)
@@ -400,8 +495,10 @@ class VersionEditor(QDialog):
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self._preview)
-        for control in (self.kind, self.dimensions, self.sharpen, self.amount, self.metadata, self.where):
+        for control in (self.kind, self.dimensions, self.sharpen, self.amount, self.metadata, self.where, self.ratio):
             control.currentIndexChanged.connect(self._sync)
+        for control in (self.border, self.paper):
+            control.changed.connect(self._sync)
         for control in (self.edge, self.quality):
             control.valueChanged.connect(self._sync)
         self.name.textChanged.connect(self._sync)
@@ -409,6 +506,10 @@ class VersionEditor(QDialog):
         self.mark.toggled.connect(self._mark_toggled)
         self.rule.changed.connect(self._sync)
         self._sync()
+
+    def showEvent(self, event):
+        wide_enough(self.side, self.scroll, 452)
+        super().showEvent(event)
 
     # ---- small parts ----
     def _row(self, title, *controls):
@@ -461,7 +562,11 @@ class VersionEditor(QDialog):
         mark = watermark_values(self.finish) if self.mark.isChecked() else None
         folder = '' if where == 'main' else self.folder.text().strip()
         name = self.name.text().strip()
-        return replace(self.preset, name=self.preset.name if name == shown_name(self.preset) else name, kind=self.kind.currentData(),
+        frame = replace(self.preset.frame or Frame(), border=self.border.share(), ratio=self.ratio.currentData(),
+                        colour=colour_name(self.paper.name()))
+        if not frame.active and self.preset.frame is None:
+            frame = None
+        return replace(self.preset, frame=frame, name=self.preset.name if name == shown_name(self.preset) else name, kind=self.kind.currentData(),
                        long_edge=self.edge.value() if chosen == -1 else chosen, quality=self.quality.value(),
                        metadata=bool(self.metadata.currentData()), sharpen=self.sharpen.currentData(), amount=self.amount.currentData(),
                        watermark=mark, folder=folder, rule=self.rule.rule())
@@ -469,8 +574,12 @@ class VersionEditor(QDialog):
     def _sync(self, *_):
         flat = self.kind.currentData() != 'raw_dng'
         lossy = self.kind.currentData() in ('jpeg', 'webp')
-        for control in (self.dimensions, self.edge, self.sharpen, self.mark, self.mark_settings, self.metadata, self.size_label, self.sharpen_label, self.metadata_label):
+        for control in (self.dimensions, self.edge, self.sharpen, self.mark, self.mark_settings, self.metadata, self.size_label,
+                        self.sharpen_label, self.metadata_label, self.ratio, self.ratio_label, self.border, self.border_label):
             control.setEnabled(flat)
+        paper = flat and (self.border.share() > 0 or self.ratio.currentData() != PHOTO)
+        self.paper.setEnabled(paper)
+        self.paper_label.setEnabled(paper)
         self.edge.setVisible(self.dimensions.currentData() == -1)
         self.quality.setEnabled(lossy)
         self.quality_label.setEnabled(lossy)
@@ -505,11 +614,16 @@ def show_version(preset, photo, folder, role, finish, picture, facts, example):
     if pixels is None:
         picture.clear()
     else:
+        mark = None
         if preset.flattened and preset.watermark is not None:
             try:
-                pixels = finish_output(pixels, 0, finish.watermark(preview=True))
+                mark = finish.watermark(preview=True)
             except (OSError, ValueError, ImageCms.PyCMSError):
                 pass                                    # said when it is saved, and when the export is started
+        if preset.flattened and preset.frame is not None and preset.frame.active:
+            pixels = framed(pixels, preset.frame, 0, mark)      # (the sheet grows, the photo stays: nothing is scaled, 5 ms and not 80)
+        elif mark is not None:
+            pixels = finish_output(pixels, 0, mark)
         picture.show_photo(photo_pixmap(pixels))
     size = output_size(preset, photo.size)
     set_text(facts, '' if size is None else f'{size[0]} × {size[1]} px · {size[0] * size[1] / 1e6:.1f} MP')
@@ -521,6 +635,8 @@ def output_size(preset, size):
         return None
     width, height = size
     edge = preset.long_edge if preset.flattened else 0
+    if preset.flattened and preset.frame is not None and preset.frame.active:
+        return frame_plan(width, height, preset.frame, edge)[0]
     if edge and edge < max(width, height):
         scale = edge / max(width, height)
         width, height = max(1, round(width * scale)), max(1, round(height * scale))
@@ -587,6 +703,10 @@ class VersionPanel(QWidget):
         self.list.itemDoubleClicked.connect(lambda _: self._edit())
         self.list.model().rowsMoved.connect(self._moved)
         self._sync()
+
+    def showEvent(self, event):
+        self.setFixedWidth(max(PANEL, self.layout().minimumSize().width()))     # (its three buttons, in the language there is)
+        super().showEvent(event)
 
     # ---- the list and what it shows ----
     def _fill(self, ticked, row=0):

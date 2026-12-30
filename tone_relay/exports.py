@@ -56,6 +56,7 @@ class Formats:
     sharpening: Sharpening = Sharpening()
     encoding: EncodingOptions = EncodingOptions()
     plain_names: bool = False       # 2.5 simple export: "DSCF0278.jpg" in place of "DSCF0278_Rendered.jpg"
+    frame: object = None            # 3.2: a border or a wider sheet round the photo (`social_layout.Frame`)
 
     @property
     def flattened(self):
@@ -462,11 +463,13 @@ def discard_unfinished():
 @dataclass(frozen=True)
 class Target:
     """One version of a photo that is to be written: where, under which name and as what. `name`: what the user calls the
-    version ('' where there is only one); the progress says it."""
-    destination: Path
+    version ('' where there is only one); the progress says it. `take`: a function that is given the finished full-size
+    picture, to read, in place of any file (a collage takes its photos this way)."""
+    destination: Path | None
     stem: str
     formats: Formats
     name: str = ''
+    take: object = None
 
 
 @dataclass(eq=False)
@@ -475,6 +478,7 @@ class Outcome:
     target: Target
     outputs: list = field(default_factory=list)
     error: Exception | None = None
+    done: bool = False
     stem: str = ''                  # what follows is of the export while it runs
     stage: Path | None = None       # the folder the files are made in
     files: list = field(default_factory=list)
@@ -523,6 +527,8 @@ class _Work:
 
     def __enter__(self):
         for outcome in self.outcomes:
+            if outcome.target.take is not None:
+                continue
             with self.on(outcome):
                 destination = Path(outcome.target.destination).resolve()
                 if not destination.is_dir():
@@ -540,7 +546,7 @@ class _Work:
 
     def left(self, wanted=None):
         """The versions that are neither finished nor given up; with `wanted`, those whose formats have it."""
-        return [outcome for outcome in self.outcomes if outcome.error is None and not outcome.outputs
+        return [outcome for outcome in self.outcomes if outcome.error is None and not outcome.done
                 and (wanted is None or getattr(outcome.target.formats, wanted))]
 
     def on(self, outcome):
@@ -555,6 +561,10 @@ class _Work:
 def export_photo(source, destination, stem, formats, cube, *arguments, **options):
     """One version of a photo: the files, or the error it failed with. For the arguments see `export_targets`."""
     outcome, = export_targets(source, (Target(destination, stem, formats),), cube, *arguments, **options)
+    return _delivered(outcome)
+
+
+def _delivered(outcome):
     error, outcome.error = outcome.error, None
     if error is None:
         return outcome.outputs
@@ -718,6 +728,10 @@ def export_targets(source, targets, cube, optics=Optics(), retouch=Retouch(),
                 return facts[source]
             for outcome in work.left('rendered'):
                 with work.on(outcome):
+                    if outcome.target.take is not None:
+                        outcome.target.take(image)
+                        outcome.done = True
+                        continue
                     _write_rendered(image, outcome, state, metadata, progress)
                     _finish(outcome, cube, progress)
         for outcome in work.left():
@@ -735,6 +749,17 @@ def _finish(outcome, cube, progress):
         raise ValueError('請至少勾選一種匯出格式。')
     progress('正在整理輸出檔案…')
     outcome.outputs = _publish(outcome.files, Path(outcome.target.destination).resolve())
+    outcome.done = True
+
+
+def export_picture(picture, target, progress=lambda _s: None):
+    """A picture that was put together already (a collage), as the files of one `Target`; nothing is known of a camera."""
+    with _Work((target,), progress) as work:
+        for outcome in work.left():
+            with work.on(outcome):
+                _write_rendered(picture, outcome, None, lambda: ({}, {}, {}), work.say)
+                _finish(outcome, None, work.say)
+    return _delivered(work.outcomes[0])
 
 
 def _write_rendered(image, outcome, state, metadata, progress):
@@ -748,7 +773,11 @@ def _write_rendered(image, outcome, state, metadata, progress):
         write_linear_dng(dng, image, rendered_packet(state))
         raw_page(dng)
         outputs.append(dng)
-    if formats.flattened and (formats.long_edge or formats.watermark is not None or formats.sharpening.active):
+    if formats.flattened and formats.frame is not None:
+        from . import social_layout
+        progress('正在處理輸出尺寸、銳化與浮水印…')
+        image = social_layout.framed(image, formats.frame, formats.long_edge, formats.watermark, sharpening=formats.sharpening)
+    elif formats.flattened and (formats.long_edge or formats.watermark is not None or formats.sharpening.active):
         progress('正在處理輸出尺寸、銳化與浮水印…')
         image = finish_output(image, formats.long_edge, formats.watermark, sharpening=formats.sharpening)
     exif, capture_tags = None, ()
