@@ -168,7 +168,7 @@ class Area:
         inner = cv2.erode((coarse > .96).astype(np.uint8), disc(3), borderValue=1) > 0
         grain = float(np.quantile(dark[inner], .75)) if inner.any() else 0.
         clear = inner & (dark < .03 + 2 * grain) & (pale < .06 + 2 * grain)
-        old = _spread(linear, clear.astype(np.float32), ((5 * unit, 1.), (18 * unit, .03), (90 * unit, 3e-4)))
+        old = _spread(linear, clear.astype(np.float32), ((2 * unit, 1.), (5 * unit, .15), (18 * unit, 5e-3), (90 * unit, 5e-5)))
         alike = np.abs(colours - linear_to_srgb(old)).max(-1) < .05 + grain
 
         # Sky that the selection left with the foreground (its cells are 10 px wide): a rim beside the edge, gaps between the
@@ -185,7 +185,14 @@ class Area:
         _, pieces = cv2.connectedComponents((rim | (coarse >= .5)).astype(np.uint8), connectivity=4)
         whole = np.unique(pieces[coarse >= .5])
         rim &= np.isin(pieces, whole[whole > 0])
+        # Trees the sky is seen through: where the network says so, the plant reaches into the sky, and sky is seen in it all
+        # around the place. (Bushes on the ground are plants as well, and grey ones lie on the line from a pale sky to the dark.)
         leafy = np.zeros((h, w), np.float32) if through is None else smoothstep(.45, .7, cv2.resize(through, (w, h), interpolation=cv2.INTER_LINEAR))
+        _, pieces = cv2.connectedComponents((leafy > .3).astype(np.uint8), connectivity=4)
+        whole = np.unique(pieces[(coarse >= .5) & (leafy > .3)])
+        leafy = leafy * np.isin(pieces, whole[whole > 0])
+        seen = cv2.GaussianBlur(((coarse >= .5) | alike).astype(np.float32), (0, 0), 16 * unit)
+        leafy = (leafy * smoothstep(.03, .12, seen) * (1 - smoothstep(160, 260, away))).astype(np.float32)
         rim |= narrow & (leafy > .5)                            # (between leaves it need not hang together with the rest)
         coarse = np.maximum(coarse, cv2.GaussianBlur(rim.astype(np.float32), (0, 0), .8 * unit))
 
@@ -213,7 +220,10 @@ class Area:
         most = np.maximum(cv2.GaussianBlur(most, (0, 0), 4 * unit) * held, near) * 1.15 + .01
         told = smoothstep(.07, .22, gap(near))                  # (where the two look alike the colour says nothing)
         share, _ = _project(linear, old, near)
-        lines = np.maximum(smoothstep(.05, .13, dark), smoothstep(.10, .22, pale)) * smoothstep(.10, .35, 1 - share)
+        # (more than the noise of this sky, and more than its stars)
+        stars = float(np.quantile(pale[inner], .9)) if inner.any() else 0.
+        lines = (np.maximum(smoothstep(.05 + 2 * grain, .13 + 2 * grain, dark), smoothstep(.10 + 2 * stars, .22 + 2 * stars, pale))
+                 * smoothstep(.10, .35, 1 - share))
         lines = cv2.dilate((lines * (coarse > .5)).astype(np.float32), disc(2))
         # A twig hangs together with the tree, a wire comes from the edge of the photo. Birds and the edges of clouds do
         # not: they go with the old sky.
@@ -241,7 +251,7 @@ class Area:
         # Far from any edge the selection is all or nothing, whatever the colour there.
         self.sure = _plane(np.where(within > 22, 1., np.where(away > 22, -1., 0.)))
         self.trust = _plane(trust)
-        self.solid = _plane(leafy * (1 - lines) * (coarse < .5))    # a tree, not its twigs: the wood has colours of its own
+        self.solid = _plane(smoothstep(0., .1, leafy) * (1 - lines) * (coarse < .5))    # a tree, not its twigs: the wood has colours of its own
         half = max(1, w // 2), max(1, h // 2)                   # (smooth as they are: a quarter of the memory)
         self.old, self.near, self.most = (tuple(map(_plane, cv2.split(cv2.resize(part.astype(np.float32), half, interpolation=cv2.INTER_AREA))))
                                           for part in (old, near, most))

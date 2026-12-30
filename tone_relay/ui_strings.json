@@ -2196,13 +2196,13 @@
     "左右": "Left / Right",
     "天空亮度": "Sky Light",
     "天空邊緣": "Sky Edge",
-    "前景跟著天空": "Match Light",
     "把新天空往上或往下移。": "Moves the new sky up or down.",
     "把新天空往左或往右移。放大後能移得更多。": "Moves the new sky left or right. It can move further once it is scaled up.",
     "放大新天空，雲會變大。": "Scales the new sky up: larger clouds.",
     "只改新天空的亮度。": "Changes the brightness of the new sky only.",
     "邊緣還看得到舊天空時往右拉；髮絲或樹枝被吃掉時往左拉。": "To the right when the old sky still shows along the edge; to the left when hair or branches are cut away.",
-    "前景的亮度和色溫往新天空靠多少。0 是前景完全不變。": "How far the foreground follows the brightness and warmth of the new sky. 0 leaves the foreground as it is."
+    "前景的亮度和色溫往新天空靠多少。0 是前景完全不變。": "How far the foreground follows the brightness and warmth of the new sky. 0 leaves the foreground as it is.",
+    "前景跟隨": "Match Light"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -4401,12 +4401,12 @@
     "左右": "左右",
     "天空亮度": "天空亮度",
     "天空邊緣": "天空边缘",
-    "前景跟著天空": "前景跟着天空",
     "把新天空往上或往下移。": "把新天空往上或往下移。",
     "把新天空往左或往右移。放大後能移得更多。": "把新天空往左或往右移。放大后能移得更多。",
     "放大新天空，雲會變大。": "放大新天空，云会变大。",
     "只改新天空的亮度。": "只改新天空的亮度。",
     "邊緣還看得到舊天空時往右拉；髮絲或樹枝被吃掉時往左拉。": "边缘还看得到旧天空时往右拉；发丝或树枝被吃掉时往左拉。",
-    "前景的亮度和色溫往新天空靠多少。0 是前景完全不變。": "前景的亮度和色温往新天空靠多少。0 是前景完全不变。"
+    "前景的亮度和色溫往新天空靠多少。0 是前景完全不變。": "前景的亮度和色温往新天空靠多少。0 是前景完全不变。",
+    "前景跟隨": "前景跟随"
   }
 }

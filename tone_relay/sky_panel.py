@@ -15,14 +15,14 @@ from .widgets import Knob, label
 TITLE = '換天空'
 OWN = '這張照片的天空'
 MODEL = '換天空需要先下載場景模型（EoMT Small），才找得到天空在哪裡。'
-# (field, title, slider min, slider max, value at rest, slider steps to one, suffix, hint)
+# (field, title, slider min, slider max, value at rest, divisor of the number shown, suffix, hint); a slider step is a hundredth
 KNOBS = (
-    ('height', '高低', -100, 100, 0, 100, '', '把新天空往上或往下移。'),
-    ('across', '左右', -100, 100, 0, 100, '', '把新天空往左或往右移。放大後能移得更多。'),
-    ('zoom', '縮放', 100, 300, 100, 100, '', '放大新天空，雲會變大。'),
+    ('height', '高低', -100, 100, 0, 1, '', '把新天空往上或往下移。'),
+    ('across', '左右', -100, 100, 0, 1, '', '把新天空往左或往右移。放大後能移得更多。'),
+    ('zoom', '縮放', 100, 300, 100, 1, '%', '放大新天空，雲會變大。'),
     ('light', '天空亮度', -200, 200, 0, 100, ' EV', '只改新天空的亮度。'),
-    ('edge', '天空邊緣', -100, 100, 0, 100, '', '邊緣還看得到舊天空時往右拉；髮絲或樹枝被吃掉時往左拉。'),
-    ('follow', '前景跟著天空', 0, 100, 50, 100, '', '前景的亮度和色溫往新天空靠多少。0 是前景完全不變。'),
+    ('edge', '天空邊緣', -100, 100, 0, 1, '', '邊緣還看得到舊天空時往右拉；髮絲或樹枝被吃掉時往左拉。'),
+    ('follow', '前景跟隨', 0, 100, 50, 1, '%', '前景的亮度和色溫往新天空靠多少。0 是前景完全不變。'),
 )
 PHOTOS = '*.jpg *.jpeg *.png *.tif *.tiff *.webp *.heic *.heif *.dng *.raf *.arw *.nef *.nrw *.cr2 *.cr3 *.crw *.orf *.rw2 *.pef *.srw *.3fr *.iiq'
 
@@ -48,8 +48,8 @@ class SkyPanel(Fold):
         for widget in (self.model_note, self.model_button, self.choice, self.add_button, self.note):
             self.addWidget(widget)
         self.knobs = {}
-        for name, title, low, high, rest, steps, suffix, tip in KNOBS:
-            knob = Knob(title, low, high, rest, steps, suffix)
+        for name, title, low, high, rest, divisor, suffix, tip in KNOBS:
+            knob = Knob(title, low, high, rest, divisor, suffix)
             knob.changed.connect(lambda name=name, knob=knob: self._moved(name, knob))
             knob.slider.sliderReleased.connect(editor._finish_drag_edit)
             for part in (knob.slider, knob):
@@ -173,7 +173,7 @@ class SkyPanel(Fold):
     def _moved(self, name, knob):
         edit = self._edit()
         if edit.active and not self.editor.syncing:
-            self._commit(f'換天空 · {knob.name}', replace(edit, **{name: knob.value / knob.divisor}), knob)
+            self._commit(f'換天空 · {knob.name}', replace(edit, **{name: knob.value / 100}), knob)
 
     def _mirror(self, on):
         edit = self._edit()
@@ -218,8 +218,8 @@ class SkyPanel(Fold):
         if self.choice.currentData() != edit.photo or self.choice.count() != 1 + len(self.skies) + (
                 bool(edit.photo) and all(one.photo != edit.photo for one in self.skies)):
             self._fill(edit.photo)
-        for name, _, _, _, _, steps, _, _ in KNOBS:
-            self.knobs[name].set_value(getattr(edit, name) * steps)
+        for name, knob in self.knobs.items():
+            knob.set_value(getattr(edit, name) * 100)
         with QSignalBlocker(self.mirrored):
             self.mirrored.setChecked(edit.mirrored)
         self._enable()
