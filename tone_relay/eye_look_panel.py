@@ -15,10 +15,10 @@ from .panel_widgets import Fold, Segmented
 from .widgets import label
 
 TITLE = '眼影、眼線、睫毛、虹膜'
-# (slider, its title, the colour beside it or None, the title of that)
-ROWS = (('eye_shadow', '眼影', 'eye_shadow_colour', '眼影顏色'), ('eye_shadow_size', '眼影範圍', None, ''),
-        ('eye_liner', '眼線', None, ''), ('eye_liner_length', '眼線長度', None, ''), ('eye_lashes', '睫毛', None, ''),
-        ('iris_tint', '虹膜顏色', 'iris_colour', '虹膜的顏色'))
+# (slider, its title, the colour beside it or None, (the title of that, what its button does))
+ROWS = (('eye_shadow', '眼影', 'eye_shadow_colour', ('眼影顏色', '選擇眼影顏色')), ('eye_shadow_size', '眼影範圍', None, None),
+        ('eye_liner', '眼線', None, None), ('eye_liner_length', '眼線長度', None, None), ('eye_lashes', '睫毛', None, None),
+        ('iris_tint', '虹膜顏色', 'iris_colour', ('虹膜的顏色', '選擇虹膜的顏色')))
 SIDES = '左邊的眼睛', '右邊的眼睛'
 SIDES_TIP = '照片上看到的左邊與右邊。按一下關掉那隻眼睛的眼影、眼線、睫毛和虹膜顏色。'
 SWATCH = 26
@@ -44,7 +44,7 @@ class EyeLooks:
         """`effects(layout, ((name, title),))` makes the slider of a retouch setting."""
         fold = self.eye_look_fold = Fold(TITLE, 'eye-look', self.settings, expanded=False, nested=True)
         self.eye_colours = {}
-        for name, title, colour, colour_title in ROWS:
+        for name, title, colour, texts in ROWS:
             row = QHBoxLayout()
             row.setSpacing(4)
             effects(row, ((name, title),))
@@ -55,9 +55,9 @@ class EyeLooks:
                 pick.setFixedSize(SWATCH, SWATCH)
                 pick.setIconSize(QSize(SWATCH, SWATCH))
                 pick.setAutoRaise(True)
-                pick.setAccessibleName(colour_title)
-                set_tooltip(pick, f'選擇{colour_title}')
-                pick.clicked.connect(lambda _, colour=colour, title=colour_title: self._pick_eye_colour(colour, title))
+                pick.setAccessibleName(texts[0])
+                set_tooltip(pick, texts[1])
+                pick.clicked.connect(lambda _, colour=colour, texts=texts: self._pick_eye_colour(colour, *texts))
                 row.addWidget(pick)
             fold.addLayout(row)
         for name in ('eye_shadow_size', 'eye_liner_length'):
@@ -92,10 +92,10 @@ class EyeLooks:
             self._request_detection()
             self._queue_preview()
 
-    def _pick_eye_colour(self, name, title):
+    def _pick_eye_colour(self, name, title, question):
         if self.current is None or self.current.photo is None:
             return
-        colour = QColorDialog.getColor(QColor.fromRgbF(*eye_look.unpacked(getattr(self._seen(), name))), self, tr(f'選擇{title}'))
+        colour = QColorDialog.getColor(QColor.fromRgbF(*eye_look.unpacked(getattr(self._seen(), name))), self, tr(question))
         if colour.isValid():
             self._change_eye_look(title, **{name: eye_look.packed((colour.redF(), colour.greenF(), colour.blueF()))})
 
