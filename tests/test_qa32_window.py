@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -163,6 +164,35 @@ class EscInTheViewOfTwoPhotos(Window):
             QTest.keyClick(w, Qt.Key.Key_Escape)
             self.assertFalse(w.compare.on)
             self.quiet(w)
+
+
+class ChosenInTheMenuOfAPhoto(Window):
+    """在 Photoshop 編輯, 拼圖, 修圖前後對照 and 設定標籤, chosen after a right click: they were gone for Python with that menu, and from then
+    on every change of the photo or of the selection ended in an error."""
+
+    def test_every_entry_can_be_chosen_and_the_window_goes_on(self):
+        for seed, name in enumerate(('a.jpg', 'b.jpg')):
+            self.photo(name, seed)
+        done, chosen = [], []
+        for name in ('_edit_in_photoshop', '_make_collage', '_make_pair', '_tag_photos'):
+            self.enterContext(patch.object(desktop.MainWindow, name, lambda _, name=name: done.append(name)))
+        w = self.window()
+        self.select(w, 'a.jpg', 'b.jpg')
+
+        def choose(menu):
+            action = next(action for action in menu.actions() if action.text() == chosen[-1].text())
+            self.assertTrue(action.isEnabled(), action.text())
+            QTest.mouseClick(menu, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, menu.actionGeometry(action).center())
+        self.in_menus(choose)
+        for action in (*w.social_actions, w.tag_action):
+            chosen.append(action)
+            count = len(done)
+            w.list.customContextMenuRequested.emit(w.list.visualItemRect(w.list.item(0)).center())
+            self.wait(lambda: len(done) > count, action.text())
+            self.later()
+            w._sync_photo_menu()
+            self.assertTrue(action.isEnabled())
+        self.assertEqual(done, ['_edit_in_photoshop', '_make_collage', '_make_pair', '_tag_photos'])
 
 
 if __name__ == '__main__':

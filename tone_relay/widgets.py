@@ -6,7 +6,7 @@ import math
 import cv2
 import numpy as np
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal, QSignalBlocker
-from PySide6.QtGui import (QColor, QColorSpace, QCursor, QIcon, QImage, QKeySequence, QMouseEvent, QPainter, QPen,
+from PySide6.QtGui import (QAction, QColor, QColorSpace, QCursor, QIcon, QImage, QKeySequence, QMouseEvent, QPainter, QPen,
                            QPixmap, QPolygonF, QTransform, QWheelEvent)
 from PySide6.QtWidgets import (QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox,
                                QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QScrollBar, QSizePolicy, QSlider,
@@ -80,6 +80,18 @@ QProgressBar { background: #24272a; border: 0; border-radius: 2px; height: 4px; 
 QProgressBar::chunk { background: #dfaa70; border-radius: 2px; }
 QToolTip { background: #2e3033; color: #f1ebe3; border: 1px solid #55565a; }
 '''
+
+def menu_action(menu, title, run):
+    """A new entry of `menu` that can stand in other menus as well, such as the one of a right click.
+
+    `menu.addAction(title, run)` gives PySide an action that goes, for Python, with any menu it was chosen in: after the first
+    choice in a menu for one right click every use of it here was an error ("Internal C++ object already deleted"), and with it
+    every change of the photo or of the selection."""
+    action = QAction(title, (menu.parentWidget() or menu).window())
+    action.triggered.connect(lambda _=False: run())
+    menu.addAction(action)
+    return action
+
 
 def label(text='', role='', wrap=False):
     widget = QLabel(text)

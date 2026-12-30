@@ -142,7 +142,7 @@ from .light_gizmo import LightGizmo
 from .studio_controls import StudioControls, entry_open
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
-from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, photo_image,
+from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, menu_action, photo_image,
                       photo_pixmap, reduced_image, release_button, thumbnail_icon)
 from .workspace_style import WORKSPACE_STYLE
 from .workspace import Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
@@ -2996,7 +2996,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         for rating in range(6):
             title = '清除評分' if not rating else f'★ {rating}'
             self.rating_menu.addAction(title, lambda checked=False, r=rating: self._set_photo_mark(rating=r))
-        self.tag_action = photos.addAction('設定標籤…', self._tag_photos)
+        self.tag_action = menu_action(photos, '設定標籤…', self._tag_photos)
         self.select_all_action = QAction('選取全部照片', self)
         self.select_all_action.setShortcuts(QKeySequence.StandardKey.SelectAll)
         self.select_all_action.triggered.connect(self.list.selectAll)

@@ -20,7 +20,7 @@ from .failures import describe
 from .i18n import current_language, exec_localized, set_text, set_tooltip, tr
 from .output_finish import EncodingOptions
 from .photo_copies import file_of
-from .widgets import label
+from .widgets import label, menu_action
 
 PROGRAM, TOLD = 'photoshop/program', 'photoshop/told'       # settings: the program the user chose ('': found by itself); that it was explained
 HANDED = Formats(tiff=True, plain_names=True, encoding=EncodingOptions(preserve_metadata=True))
@@ -104,7 +104,7 @@ class PhotoshopTrip:
         self.photoshop_watch = photoshop.Watch(self.photoshop_told)
         self.destroyed.connect(self.photoshop_watch.stop)
         self.photoshop_elsewhere = {}           # folder that cannot be written -> the one that was chosen for it, in this session
-        self.photoshop_action = menu.addAction('在 Photoshop 編輯…', self._edit_in_photoshop)
+        self.photoshop_action = menu_action(menu, '在 Photoshop 編輯…', self._edit_in_photoshop)
         return self.photoshop_action,
 
     def _sync_photoshop_menu(self, selected, idle):
