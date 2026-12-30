@@ -1,3 +1,9 @@
+# Three chat rooms after 3.1.0 (owner 2026-12-30 09:24, Tokyo)
+
+- Orders and who may change which file: project document `Huewright_待辦指令_3.2_三個聊天室_2026-12-30`; the faults in detail: `Huewright_待辦指令_3.1.1_錯誤修正_2026-12-30`.
+- Branches, all from `integration/3.1`: `fix/3.1.1` and then `feature/3.2-output` (room 1), `feature/3.2-library` (room 2), `feature/3.2-portrait` (room 3). `qa-28.yml` runs on a push to them; put `[skip ci]` into a checkpoint that needs no hosts.
+- Nobody merges another room's branch except `fix/3.1.1`. The integration is a step of its own, at the owner's word.
+
 # 3.1.0, Build 31000: published 2026-12-30 (tag v3.1.0 @ 7607cbe). New work starts from `integration/3.1`
 
 - Owner 23:48 (Tokyo): 「現在發佈v3.1吧」. Ledger `release_310`. Notes `docs/studio/RELEASE-3.1.0*.md`, workflow `release-31.yml` (push to `release/3.1.0` with the marker in the message; makes a draft, never publishes).
