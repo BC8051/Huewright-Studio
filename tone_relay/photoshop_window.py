@@ -15,12 +15,13 @@ from shiboken6 import isValid
 
 from . import file_dialogs, photoshop
 from .batch import as_edited
+from .beside import ASSETS
 from .exports import Formats, Target, _delivered, export_targets
 from .failures import describe
 from .i18n import current_language, exec_localized, set_text, set_tooltip, tr
 from .output_finish import EncodingOptions
 from .photo_copies import file_of
-from .widgets import label
+from .widgets import label, menu_action
 
 PROGRAM, TOLD = 'photoshop/program', 'photoshop/told'       # settings: the program the user chose ('': found by itself); that it was explained
 HANDED = Formats(tiff=True, plain_names=True, encoding=EncodingOptions(preserve_metadata=True))
@@ -104,7 +105,7 @@ class PhotoshopTrip:
         self.photoshop_watch = photoshop.Watch(self.photoshop_told)
         self.destroyed.connect(self.photoshop_watch.stop)
         self.photoshop_elsewhere = {}           # folder that cannot be written -> the one that was chosen for it, in this session
-        self.photoshop_action = menu.addAction('在 Photoshop 編輯…', self._edit_in_photoshop)
+        self.photoshop_action = menu_action(menu, '在 Photoshop 編輯…', self._edit_in_photoshop)
         return self.photoshop_action,
 
     def _sync_photoshop_menu(self, selected, idle):
@@ -122,9 +123,9 @@ class PhotoshopTrip:
         chosen, elsewhere = chosen_program(self.settings), dict(self.photoshop_elsewhere)
 
         def look(_):
-            """(the program, the folders of the photos that cannot be written)"""
+            """(the program, the folders of the photos that cannot be written; the sample photo lies among the program's own files)"""
             folders = dict.fromkeys(elsewhere.get(entry.photo.source.parent, entry.photo.source.parent) for entry in entries)
-            return chosen if chosen is not None and photoshop.usable(chosen) else photoshop.find(), [folder for folder in folders if not photoshop.writable(folder)]
+            return chosen if chosen is not None and photoshop.usable(chosen) else photoshop.find(), [folder for folder in folders if folder == ASSETS or not photoshop.writable(folder)]
 
         def looked(found, error):
             self.export_job = None
@@ -214,7 +215,7 @@ class PhotoshopTrip:
                 except CancelledError:
                     break
                 except Exception as error:      # noqa: BLE001 - one photo that cannot be computed: the others go on
-                    problems.append(f'{entry.name}\n{describe(error)}')
+                    problems.append((entry.name, describe(error)))
             if made and not abort.is_set():
                 for path, source in made:       # (before the program has them: it may be quick)
                     watch.add(path, source)
@@ -231,7 +232,7 @@ class PhotoshopTrip:
                 return
             made, problems = result or ((), ())
             if error or problems:
-                self._alert('無法在 Photoshop 編輯', error or '\n\n'.join(map(tr, problems)))
+                self._alert('無法在 Photoshop 編輯', error or '\n\n'.join(f'{name}\n{tr(why)}' for name, why in problems))
             if made and not error:
                 name = photoshop.title(program)
                 self._message(f'已在 {name} 開啟「{made[0][0].name}」，儲存後會自動加入清單' if len(made) == 1

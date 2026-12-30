@@ -84,7 +84,7 @@ class NarrowRows32Tests(unittest.TestCase):
         self.assertEqual(shown[-1], '兩張並排\ntwo photos')
 
     def test_every_sign_is_drawn_in_its_place(self):
-        self.assertEqual(len(SIGNS), 8)
+        self.assertEqual(len(SIGNS), 10)
         for sign in SIGNS:
             image = QImage(24, 24, QImage.Format.Format_RGB32)
             image.fill(0)

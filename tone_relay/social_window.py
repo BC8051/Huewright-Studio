@@ -29,7 +29,7 @@ from .file_names import NameRule, Part, Subject, stem as safe_name
 from .i18n import current_language, exec_localized, set_text, set_tooltip, tr
 from .output_finish import Watermark, apply_watermark
 from .social_layout import ARRANGEMENTS, FEWEST, MOST, PHOTO, SHEETS, Cell, Collage, Pair
-from .widgets import label, photo_image, thumbnail_icon
+from .widgets import label, menu_action, photo_image, thumbnail_icon
 
 PREVIEW_SIDE = 1200                 # pixels: each photo of the preview
 EDGES = 1350, 1920, 2048, 2560, 4096
@@ -637,8 +637,8 @@ class SocialSheets:
     """For `MainWindow`: the two commands, and the export they begin."""
 
     def _build_social_menu(self, menu):
-        self.collage_action = menu.addAction('拼圖…', self._make_collage)
-        self.pair_action = menu.addAction('修圖前後對照…', self._make_pair)
+        self.collage_action = menu_action(menu, '拼圖…', self._make_collage)
+        self.pair_action = menu_action(menu, '修圖前後對照…', self._make_pair)
         return self.collage_action, self.pair_action
 
     def _sync_social_menu(self, selected, idle):

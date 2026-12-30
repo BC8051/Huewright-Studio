@@ -93,7 +93,7 @@ from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, lis
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
 from .model_store import REGISTRY, configure_store
-from .narrow_rows import NarrowRow, SignButton, side_by_side
+from .narrow_rows import NarrowRow, SignButton, halves, side_by_side, whole
 from .output_dialog import OutputFinishControls, stored as stored_value
 from .portrait_pose import lower_leg_segments
 from . import live_view
@@ -142,7 +142,7 @@ from .light_gizmo import LightGizmo
 from .studio_controls import StudioControls, entry_open
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
-from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, photo_image,
+from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, menu_action, photo_image,
                       photo_pixmap, reduced_image, release_button, thumbnail_icon)
 from .workspace_style import WORKSPACE_STYLE
 from .workspace import Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
@@ -567,6 +567,7 @@ class BatchActivity(QDialog):
         layout.addWidget(self.detailed)
         layout.addWidget(self.bar)
         layout.addWidget(self.stop)
+        localize(self)                  # (shown, not asked with `exec_localized`)
 
     def _cancel(self):
         self.cancellation.set()
@@ -1307,8 +1308,12 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         tools.addWidget(self.photo_controls, 1)
         self.modes = QButtonGroup(self)
         self.modes.setExclusive(True)
-        for index, title in enumerate(('原圖', '比較', '效果')):
+        for index, (title, sign) in enumerate((('原圖', whole), ('比較', halves), ('效果', None))):
             b = button(title, role='Tab', checkable=True)
+            if sign is not None:                        # (3.2: a sign alone where the row is too narrow, below)
+                b = SignButton(title, sign)
+                b.setObjectName('Tab')
+                b.setCheckable(True)
             b.setContentsMargins(0, 0, 0, 0)
             self.modes.addButton(b, index)
             photo_tools.addWidget(b)
@@ -1325,6 +1330,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         native = button('100%', self.canvas.actual_size)
         set_tooltip(native, '每個原始像素對應一個螢幕像素')
         photo_tools.addWidget(native)
+        self.photo_controls_fit = NarrowRow(self.photo_controls, photo_tools, (self.modes.button(1), self.modes.button(0)))
         tools.addWidget(self.eyes.build_view_bar(), 1)      # (in its place while the single view shows the eye)
         tools.addWidget(self.compare.build_bar(), 1)
         workspace.addWidget(toolbar)
@@ -2991,7 +2997,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         for rating in range(6):
             title = '清除評分' if not rating else f'★ {rating}'
             self.rating_menu.addAction(title, lambda checked=False, r=rating: self._set_photo_mark(rating=r))
-        self.tag_action = photos.addAction('設定標籤…', self._tag_photos)
+        self.tag_action = menu_action(photos, '設定標籤…', self._tag_photos)
         self.select_all_action = QAction('選取全部照片', self)
         self.select_all_action.setShortcuts(QKeySequence.StandardKey.SelectAll)
         self.select_all_action.triggered.connect(self.list.selectAll)
@@ -4982,7 +4988,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             elif error:
                 self.load_failed.add(shot)
                 self.unsupported.pop(shot.path, None)
-                shot.entry.setToolTip(error)
+                shot.entry.setToolTip(tr(error))
                 if self.current is shot and not self.gallery_open:
                     if not self.eyes.single:
                         self.stage_stack.setCurrentIndex(0)
