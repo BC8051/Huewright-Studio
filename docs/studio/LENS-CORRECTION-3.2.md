@@ -83,3 +83,23 @@ already. Outer part of the frame (beyond 0.6 of half the diagonal), 手動暗角
 
 A held slider draws on the settled preview (`Held`, 10 ms of processor time at 1560 x 1040; mean 0.9 of 255 from the frame that is
 loaded when it is let go). 24 megapixels take 2.5 s for the file.
+
+## Numbers the photographer brings along: `.lcp`
+
+`lens_lcp.py` reads a profile in Adobe's format; `lens_curves.py` makes the tables of one photo of it (its focal length, aperture, size of
+the sensor); `lens_sources.py` decides which numbers are used. No profile comes with the program, and none is in the repository: the
+tests write their own. The reading was not tried on a real one, because there is none here. Refused, with a reason: more than 32 MB, no
+XML, a DOCTYPE or an entity, fisheye models. Left out: k4, k5 and the centre (not symmetrical), the lateral chromatic aberration.
+
+The order for a photo nobody has edited: what is remembered for the lens; numbers in the file that were checked; a profile that was
+imported and is for this lens; numbers in the file that were not checked (named, not applied). What the camera had switched off stays
+off. A source that was chosen for a photo is applied in any case.
+
+**An edited photo keeps its picture**, whatever is imported, remembered or thrown away later:
+
+- `RawOptions.lens_profile` says whose numbers, `lens_numbers` has them (64 numbers, under 500 characters). The develop always goes by
+  that text, so the picture is the same before it is stored and after, and on another computer.
+- `lens_settled`: the photo was edited; nothing is looked for. It is no setting (`compare=False`) and not stored: every edited record is
+  read as settled, but for one that got its edits by a paste and was never developed, which says `lens_open`.
+- Pasting takes a chosen source along, never the numbers: they are of another focal length.
+- 3.1.0 says of such a record that a newer version made it (`features: {lens_profile: 1}`) and does not correct the lens.

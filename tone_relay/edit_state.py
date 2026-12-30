@@ -16,7 +16,7 @@ import zlib
 
 import numpy as np
 
-from . import cameras, denoise_order, frame_change, glow2, lens_checked, mask_grade
+from . import cameras, denoise_order, frame_change, glow2, lens_checked, lens_curves, mask_grade
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -325,9 +325,10 @@ def _load_grade(data):
 # glow 2: glow, halation, bloom and black mist of version 2 (glow2.py); an earlier build shows its own
 # selections 2: AI selections found before the noise reduction (denoise_order.py); an earlier build finds them after it in the file
 # lens_manual 1: the manual vignetting of the loaded frame (lens_manual.py); an earlier build leaves it out
+# lens_profile 1: lens numbers that are not the file's (lens_sources.py); an earlier build does not correct the lens then
 # match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
-            'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1}
+            'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1, 'lens_profile': 1}
 
 
 def feature_levels(state):
@@ -355,6 +356,8 @@ def feature_levels(state):
         levels['eye_veins'] = 1
     if state.raw.vignetting:
         levels['lens_manual'] = 1
+    if state.raw.lens_profile not in ('', 'file'):
+        levels['lens_profile'] = 1
     return levels
 
 
@@ -406,6 +409,9 @@ def _pack_raw(raw):
         del packed['lens_known']
     if not raw.vignetting:
         del packed['vignetting'], packed['vignetting_midpoint']
+    for name in ('lens_profile', 'lens_numbers', 'lens_settled'):
+        if not packed[name] or name == 'lens_settled':
+            del packed[name]
     return packed
 
 
@@ -445,6 +451,8 @@ def encode_state(state, frame=True, path=None):
         settings['frame'] = frame_change.version_for(path)
         if state.lens_kept and state.raw.lens_correction == 'off':
             settings['lens_kept'] = True
+        if path is not None and frame_change.lens_is_open(state, path):
+            settings['lens_open'] = True
     payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
                          allow_nan=False, default=lambda value: value.item())
     return zlib.compress(payload.encode('utf-8'), 3)
@@ -586,7 +594,7 @@ def decode_state(encoded, notes=None, path=None):
                    else 'vignetting' if placed else 'embedded',
                    _number(develop.get('ai_denoise', 0.), 0, 1),
                    _number(develop.get('distortion', 0.), -100, 100),
-                   _number(develop.get('adaptive', 1.), 0, 2), lens_checked.NOW,
+                   _number(develop.get('adaptive', 1.), 0, 2), lens_checked.NOW, *_lens_choice(develop),
                    vignetting=_number(develop.get('vignetting', 0.), -100, 100),
                    vignetting_midpoint=_number(develop.get('vignetting_midpoint', 50.), 0, 100) if develop.get('vignetting') else 50.),
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
@@ -605,11 +613,20 @@ def decode_state(encoded, notes=None, path=None):
     made = _made(data)
     if made >= 2 and data.get('lens_kept') is True and state.raw.lens_correction == 'off':
         state = replace(state, lens_kept=True)
+    state = frame_change.settle_lens(state, data.get('lens_open') is True)
     if path is None:
         return state
     if made > 2:
         return frame_change.keep_list(state, path, _bounded(develop.get('lens_known'), made, (3, made)))
     return frame_change.keep_lens(state if made else frame_change.carry_over(state, path), path, made)
+
+
+def _lens_choice(develop):
+    """(lens_profile, lens_numbers) of a record (`lens_sources`); what cannot be read is as if it were not there."""
+    profile, numbers = develop.get('lens_profile', ''), develop.get('lens_numbers', '')
+    if not isinstance(profile, str) or len(profile) > 200:
+        return '', ''
+    return profile, numbers if profile and lens_curves.pack_is_known(numbers) else ''
 
 
 def _load_match_p1(data):

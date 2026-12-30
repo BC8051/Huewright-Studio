@@ -411,6 +411,7 @@ def decode_digest(raw, negative):
     # while it is the one those records were made with: the default look of 2.5 changes tone and colour, and a
     # match fitted to the former one says so and asks for a new analysis; back on the former look it holds again.
     # The lens correction likewise: it changes the frame the match was fitted to (vignetting, geometry).
+    del settings['lens_settled']
     for field in fields(raw):
         same = FORMER_SETTINGS.get(field.name, field.default)
         if field.name in (*DETAIL_FIELDS, *FRAME_FIELDS, *LOOK_FIELDS, *LENS_FIELDS, *SHADE_FIELDS) and settings.get(field.name) == same:

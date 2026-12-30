@@ -60,13 +60,19 @@ class LensInfo:
     """What a file says about its lens's corrections, for the window. `maker`: the camera's ('Sony', 'Nikon',
     'Panasonic', 'Fujifilm', 'Canon', 'Olympus'); `lens`: the lens's name or ''; `distortion`, `vignetting`: whether usable
     numbers are there and are not all zero; `off`: which of the two the photographer had switched off in the camera;
-    `unchecked` (3.2): which of them nobody has compared with the camera's JPEG for this lens (`lens_checked`)."""
+    `unchecked` (3.2): which of them nobody has compared with the camera's JPEG for this lens (`lens_checked`).
+    Numbers from elsewhere (`lens_sources`): `profile`, `numbers`: for RawOptions; `title`: what the profile is called; `chosen`:
+    whether the photographer named the source for this photo."""
     maker: str
     lens: str = ''
     distortion: bool = False
     vignetting: bool = False
     off: tuple = ()
     unchecked: tuple = ()
+    profile: str = ''
+    title: str = ''
+    numbers: str = ''
+    chosen: bool = False
 
 
 @dataclass(frozen=True)

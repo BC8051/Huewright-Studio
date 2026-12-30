@@ -1,16 +1,20 @@
-"""編輯 › 細節 › 鏡頭校正: the window's side of the lens corrections (3.2; what they do: lens_profile, lens_makers, lens_manual)."""
+"""編輯 › 細節 › 鏡頭校正: the window's side of the lens corrections (3.2; what they do: lens_profile, lens_makers, lens_sources,
+lens_manual)."""
 from dataclasses import replace
+from pathlib import Path
 
-from PySide6.QtWidgets import QComboBox, QHBoxLayout
+from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout
+
+from . import file_dialogs, lens_sources
 
 from .geometry import redistort
-from .i18n import set_text, set_tooltip
+from .i18n import set_text, set_tooltip, tr
 from .lens_manual import Held
-from .lens_notes import sentence
+from .lens_notes import sentence, source
 from .raw_engine import LEGACY, SHADE_FIELDS
 from .widgets import Knob, label
 
-MODES = (('內嵌資料（暗角與變形）', 'embedded'), ('內嵌資料（含相機關閉的）', 'always'), ('只修暗角', 'vignetting'), ('不校正', 'off'))
+MODES = (('校正暗角與變形', 'embedded'), ('全部套用（含相機關閉的）', 'always'), ('只修暗角', 'vignetting'), ('不校正', 'off'))
 # (field of RawOptions, name, lowest, highest, plain, what the tip says)
 MANUAL = (('distortion', '手動變形', -100, 100, 0, '拉直或彎曲整張照片，任何照片都可以用。和「裁切與幾何」裡的「變形」是同一個設定。'
                                                   '已放在照片上的遮罩、筆刷與打光不會跟著移動。'),
@@ -33,16 +37,33 @@ class LensCorrection:
         set_tooltip(self.lens_combo, '使用 RAW 檔內嵌的鏡頭資料：補回周邊減光，並把鏡頭的變形拉直。'
                                      '支援 Fujifilm、Sony、Nikon Z 與 Panasonic；Canon（CR3）和 Olympus／OM System 的資料，'
                                      '只有和相機 JPEG 比對過的鏡頭會自動套用。'
-                                     '在相機裡關閉的校正不會套用，要套用請選「內嵌資料（含相機關閉的）」。'
+                                     '在相機裡關閉的校正不會套用，要套用請選「全部套用（含相機關閉的）」。'
                                      '校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。'
                                      '檔案沒有可以讀取的資料時沒有作用。')
         row = QHBoxLayout()
         row.addWidget(label('鏡頭校正'))
         row.addWidget(self.lens_combo, 1)
         layout.addLayout(row)
+        self.lens_source = QComboBox()                  # 3.2: whose numbers (lens_sources)
+        self.lens_source.setMinimumContentsLength(12)
+        self.lens_source.activated.connect(self._lens_source_chosen)
+        set_tooltip(self.lens_source, '校正用的數值從哪裡來。「自動」依序用：你要這支鏡頭以後都用的來源、檔案裡和相機 JPEG 比對過的資料、'
+                                      '你匯入而且是這支鏡頭的設定檔（.lcp）。自己選的來源一定會套用。')
+        self.lens_source_row = QHBoxLayout()
+        self.lens_source_row.addWidget(label('資料來源'))
+        self.lens_source_row.addWidget(self.lens_source, 1)
+        layout.addLayout(self.lens_source_row)
+        self.lens_remember = QCheckBox('這支鏡頭以後都用這個來源')
+        set_tooltip(self.lens_remember, '以後開啟同一支鏡頭、還沒有編輯過的照片，會自動用這個來源。鏡頭沒有把名稱寫進照片時，'
+                                        '記住的是這台相機所有沒有鏡頭名稱的照片。已經編輯過的照片不會改變。')
+        self.lens_remember.clicked.connect(self._lens_remembered)
+        self.lens_remember.hide()
+        layout.addWidget(self.lens_remember)
         self.lens_note = label('', 'Meta', True)        # 3.1: the lens, and what is corrected (lens_notes.sentence)
-        self.lens_note.hide()
-        layout.addWidget(self.lens_note)
+        self.lens_from = label('', 'Meta', True)        # 3.2: whose numbers these are (lens_notes.source)
+        for note in (self.lens_note, self.lens_from):
+            note.hide()
+            layout.addWidget(note)
         self.lens_knobs = {}
         for field, name, low, high, plain, tip in MANUAL:
             knob = self.lens_knobs[field] = Knob(name, low, high, plain)
@@ -57,10 +78,12 @@ class LensCorrection:
         raw = LEGACY if shot is None else shot.raw
         self.lens_combo.setCurrentIndex(max(0, self.lens_combo.findData(raw.lens_correction)))
         self.lens_combo.setEnabled(applies)
-        note = (sentence(shot.photo.lens, raw.lens_correction, shot.lens_kept)
-                if applies and shot.path.suffix.lower() != '.dng' else '')         # (a DNG is not asked, `imaging._own_raw`)
-        set_text(self.lens_note, note)
-        self.lens_note.setVisible(bool(note))
+        info = shot.photo.lens if applies else None
+        note = sentence(info, raw.lens_correction, shot.lens_kept) if applies and (info or shot.path.suffix.lower() != '.dng') else ''
+        for line, text in ((self.lens_note, note), (self.lens_from, source(info))):
+            set_text(line, text)
+            line.setVisible(bool(text))
+        self._sync_lens_source(shot, raw, applies, info)
         for field, knob in self.lens_knobs.items():
             if not knob.slider.isSliderDown():
                 knob.set_value(getattr(raw, field))
@@ -100,3 +123,88 @@ class LensCorrection:
         if held is None:
             held = kept[id(pixels)] = Held(pixels, tuple(getattr(shown, name) for name in SHADE_FIELDS))
         return held.as_with(wanted)
+
+    # ---- where the numbers come from (lens_sources) ----
+    def _sync_lens_source(self, shot, raw, applies, info):
+        chosen = '' if raw.lens_profile.startswith('~') else raw.lens_profile
+        entries = [('自動', '')]
+        if applies and (chosen == 'file' or info is not None and not info.profile):
+            entries.append(('檔案內嵌', 'file'))
+        entries += [(profile.title, name) for name, profile in lens_sources.known().items()]
+        if chosen and chosen not in [name for _, name in entries]:
+            entries.append(('存在這張照片裡的數值', chosen))
+        entries.append(('匯入設定檔（.lcp）…', '+lcp'))
+        combo = self.lens_source
+        combo.blockSignals(True)
+        combo.clear()
+        for text, name in entries:
+            combo.addItem(tr(text) if name in ('', 'file', '+lcp') or text == '存在這張照片裡的數值' else text, name)
+        combo.setCurrentIndex(max(0, combo.findData(chosen)))
+        combo.blockSignals(False)
+        combo.setEnabled(applies)
+        self.lens_remember.setVisible(bool(applies and chosen and chosen != 'file'))
+        self.lens_remember.setChecked(bool(chosen) and lens_sources.remembered(shot.path if shot is not None else None) == chosen)
+
+    def _lens_source_chosen(self, _index=None):
+        shot, name = self.current, self.lens_source.currentData()
+        if self.syncing or shot is None or shot.photo is None:
+            return
+        if name == '+lcp':
+            self._sync()                                # (the entry is a command: the list shows the source again)
+            self._bring_lens_profile(shot)
+        else:
+            self._use_lens_source(shot, name)
+
+    def _use_lens_source(self, shot, name):
+        """`name`: as `RawOptions.lens_profile`. Whoever names a source wants it used, so 不校正 does not stay."""
+        raw = shot.raw
+        if (raw.lens_profile, raw.lens_correction) == (name, 'off') or name != raw.lens_profile.lstrip('~') or name and raw.lens_profile != name:
+            mode = 'embedded' if name and raw.lens_correction == 'off' else raw.lens_correction
+            raw = replace(raw, lens_profile=name, lens_numbers='', lens_correction=mode, lens_known=LEGACY.lens_known, lens_settled=False)
+            if self.current is shot and self._change_photo('鏡頭資料來源', raw=raw, lens_kept=False):
+                self._sync()
+                self._queue_preview()
+
+    def _bring_lens_profile(self, shot):
+        name, _ = file_dialogs.getOpenFileName(self, tr('匯入鏡頭設定檔'), str(shot.path.parent), 'Lens profile (*.lcp *.LCP)')
+        if name:
+            self._take_lens_profile(shot, Path(name))
+
+    def _take_lens_profile(self, shot, path):
+        def done(result, error):
+            if error:
+                self._alert('無法匯入鏡頭設定檔', error)
+                return
+            if self.current is shot and shot.photo is not None:
+                self._use_lens_source(shot, result)
+            self._sync()
+        self._job(lambda _: lens_sources.bring(path)[0], done, writes_file=True)
+
+    def _lens_remembered(self, on):
+        shot = self.current
+        if shot is None or shot.photo is None:
+            return
+        name, path = shot.raw.lens_profile if on else '', shot.path
+        self._job(lambda _: lens_sources.remember(path, name), lambda _, error: error and self._alert('無法記住', error), busy=False,
+                  writes_file=True)
+
+    def _note_lens(self, shot):
+        """The photo was developed: what was found for its lens belongs to it from now on, so that it keeps its picture."""
+        from .desktop import _comparison_options as comparison_options
+        info = shot.photo.lens
+        if info is not None and info.profile not in ('', 'file') and info.numbers and shot.raw.lens_numbers != info.numbers:
+            raw, negative = shot.decoded_options
+            compared = shot.compare_options == comparison_options((raw, negative))
+            shot.raw = replace(raw, lens_profile=info.profile, lens_numbers=info.numbers)
+            shot.decoded_options = shot.raw, negative
+            if compared:
+                shot.compare_options = comparison_options(shot.decoded_options)
+            if shot.edited:
+                self._mark_saved((shot,))
+        elif shot.edited:
+            self._settle_lens(shot)
+
+    def _settle_lens(self, shot):
+        """An edited photo takes nothing that is brought along later, once it has been developed with what there was."""
+        if not shot.raw.lens_settled and shot.photo is not None and shot.decoded_options is not None and shot.decoded_options[0] == shot.raw:
+            shot.raw = replace(shot.raw, lens_settled=True)

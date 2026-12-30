@@ -33,7 +33,7 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import denoise_order, glow2, lens_checked, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
+from . import denoise_order, glow2, lens_checked, lens_makers, lens_sources, mask_grade, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time, three_channels
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
@@ -1130,16 +1130,12 @@ def thumbnail_photo(path, side=112):
     except (OSError, ValueError, TypeError, rawpy.LibRawError):
         return load_photo(path, side).image
 
-def _own_raw(path):
-    """Whether this is the RAW file of a camera whose lens tables may be asked for (no DNG)."""
-    return bool(path) and Path(path).suffix.lower() != '.dng'
-
-
 def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, colour_noise=.25, luma_noise=0.,
              hot_pixels=.25, sharpen=.4, look='standard', false_colour=.5, lens_correction='embedded',
-             ai_denoise=0., adaptive=1., lens_known=lens_checked.NOW, lens_source=None, progress=None):
+             ai_denoise=0., adaptive=1., lens_known=lens_checked.NOW, lens_profile='', lens_numbers='', lens_settled=False,
+             lens_source=None, progress=None):
     """`lens_source`: the RAW file whose own lens tables the develop uses (`lens_correction`), or None for none; it
-    also names the photo in the cache of the AI noise reduction. A DNG has none: its corrections are other ones."""
+    also names the photo in the cache of the AI noise reduction. A DNG's own are other ones and not used (`lens_sources`)."""
     sizes = raw.sizes
     w, h = sizes.width, sizes.height
     if sizes.flip in (5, 6):
@@ -1161,7 +1157,8 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
                                    false_colour=false_colour, ai_denoise=ai_denoise, ai_key=ai_key, progress=progress,
                                    adaptive=adaptive,
-                                   lens=lens_profile.read(lens_source, lens_correction, lens_known) if _own_raw(lens_source) else None,
+                                   lens=lens_sources.look(lens_source, lens_sources.Asked(
+                                       lens_correction, lens_known, lens_profile, lens_numbers, lens_settled))[0] if lens_source else None,
                                    # what the file says its data lie below the camera's rendering (the scene looks)
                                    exposure=raw_exposure.lift(lens_source) if lens_source and look in SCENE_LOOKS else None)
     else:
@@ -1417,7 +1414,7 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
                        for frame in (image, wide))
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
                  wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '',
-                 lens_makers.info(path, raw_options.lens_known) if is_raw and _own_raw(path) else None)
+                 lens_sources.look(path, lens_sources.Asked.of(raw_options))[1] if is_raw else None)
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None, lamps=None):
     if light is not None:

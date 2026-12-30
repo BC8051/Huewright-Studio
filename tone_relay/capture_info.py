@@ -631,6 +631,20 @@ def tags(path):
     return root, detail
 
 
+def sensor(path):
+    """(width, height of the picture in pixels, pixels to the unit, the unit (2 inch, 3 cm, 4 mm), the focal length for 35 mm film) as
+    the EXIF directory has them, None for each it does not have: how large the sensor is (`lens_sources`). Never raises."""
+    try:
+        with open(path, 'rb', buffering=0) as opened:
+            file = _opened(_Reader(opened, os.fstat(opened.fileno()).st_size))
+            _, exifs = _heads(file, file.bytes(0, 16))
+            whole = lambda tag: _first(lambda directory, tag: next(iter(directory.numbers(tag)), None), exifs, (tag,)) or None
+            density = _first(_ratio, exifs, (0xA20E,), lambda pair: pair and pair[0] > 0 and pair[1] > 0)
+            return whole(0xA002), whole(0xA003), density[0] / density[1] if density else None, whole(0xA210), whole(0xA405)
+    except _FAILURES:
+        return (None,) * 5
+
+
 _kept, _lock = OrderedDict(), Lock()
 
 

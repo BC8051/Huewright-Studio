@@ -88,7 +88,7 @@ from .portrait_pose import lower_leg_segments
 from . import live_view
 from .ui_watch import StallWatch
 from .preview import PreviewProgress, PreviewRenderer
-from . import raw_denoise
+from . import lens_sources, raw_denoise
 from .raw_denoise_ui import RawDenoiseRow
 from .raw_engine import CLEAN_FIELDS, LEGACY, LOOK_FIELDS, SHADE_FIELDS, RawOptions
 from .removal import spot_selection
@@ -307,6 +307,8 @@ class PhotoChange:
             previous = getattr(shot, name)
             # Match can contain NumPy arrays. Reuse its identity for comparisons.
             if previous is value or (name != 'match' and previous == value):
+                if name == 'raw' and value.lens_settled != previous.lens_settled:       # (does not count when two are compared)
+                    shot.raw = replace(previous, lens_settled=value.lens_settled)
                 continue
             before[name] = previous
             after[name] = value
@@ -778,6 +780,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         from .lens_analysis import configure_analysis_cache
         configure_analysis_cache(data_path / 'lens-analysis')
         raw_denoise.configure_cache(data_path / 'raw-denoise')
+        lens_sources.configure(data_path / 'lens-profiles')
         self.thumb_cache = ThumbnailCache(data_path / 'thumbnails')
         self.eyes = Eyes(self, data_path / 'eyes')          # 3.1: the grid and the single view on the eyes
         portrait_v2.configure_models(data_path)
@@ -4119,6 +4122,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         """The photo's settings have changed (or have just been read): keep its "edited" badge in step and have
         its thumbnail made again."""
         edited = shot.settings_ready and bool(copy_settings.modified(EditSettings.from_edit(shot)))
+        if edited:
+            self._settle_lens(shot)
         shot.edit_stamp += 1
         if edited != shot.edited:
             shot.edited = edited
@@ -4837,6 +4842,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 shot.compare_photo = original
                 shot.compare_options = _comparison_options(options)
                 shot.decoded_options = options
+                self._note_lens(shot)
                 self._cache_preview(shot)
                 if not shot.edited:             # (an edited photo keeps the thumbnail that shows its edits)
                     shot.entry.setIcon(thumbnail_icon(photo.image, 168))
@@ -7985,6 +7991,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                         # Do not call _select/_show_photo: both clear preview state.
                         shot.photo = decoded_photo
                         shot.decoded_options = options
+                        self._note_lens(shot)
                         self._cache_preview(shot)
                         self.detail_source = self.detail_renderer = None
                         self.detail_revision = -1

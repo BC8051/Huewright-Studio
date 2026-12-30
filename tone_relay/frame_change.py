@@ -421,3 +421,21 @@ def keep_list(state, path, known):
     if known >= lens_checked.NOW or Path(path).suffix.lower() not in SINCE_32 or not modified(state):
         return state
     return with_lens(state, kept=state.lens_kept, lens_known=known)
+
+
+def settle_lens(state, still_open):
+    """An edited photo takes no lens numbers that the photographer brings along later (`RawOptions.lens_settled`), but for one
+    that got its settings without ever being developed (`still_open`: `lens_is_open` said so when it was stored)."""
+    from .copy_settings import modified
+    if state.raw.lens_settled or still_open or not modified(state):
+        return state
+    return replace(state, raw=replace(state.raw, lens_settled=True))
+
+
+def lens_is_open(state, path):
+    """Whether a record has to say that the photo has not been developed yet: it was edited by a paste, and what the photographer
+    brought along for its lens is still to be looked for."""
+    from .copy_settings import modified
+    if state.raw.lens_settled or state.raw.lens_profile or Path(path).suffix.lower() in NOT_RAW - {'.dng'}:
+        return False
+    return bool(modified(state))

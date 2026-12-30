@@ -308,7 +308,7 @@ class Records(Files):
         self.addCleanup(set_language, 'zh-Hant')
         info = LensInfo('Canon', 'RF50mm F1.4 L VCM', True, False, ('distortion',), ('distortion',))
         self.assertEqual(sentence(info, 'embedded', False),
-                         'RF50mm F1.4 L VCM：有這支鏡頭的資料，還沒有驗證過，沒有套用。可以自己打開：選「內嵌資料（含相機關閉的）」。')
+                         'RF50mm F1.4 L VCM：有這支鏡頭的資料，還沒有驗證過，沒有套用。可以自己打開：選「全部套用（含相機關閉的）」。')
         self.assertEqual(sentence(info, 'always', False), 'RF50mm F1.4 L VCM：已校正變形。')
         self.assertEqual(sentence(info, 'off', False), 'RF50mm F1.4 L VCM：檔案有變形的資料，沒有套用。')
         self.assertEqual(sentence(replace(info, unchecked=()), 'embedded', False)[:27], 'RF50mm F1.4 L VCM：相機關閉了變形校正')

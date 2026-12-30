@@ -131,7 +131,7 @@ class DevelopDialog(QDialog):
         native = self.engine.currentData() == 'native_f'
         raw = RawOptions(self.engine.currentData(), self.method.currentData(), self.recovery.slider.value() / 100,
                          self.shadow.slider.value() / 100, 0. if native else self.noise.slider.value() / 100,
-                         self.wb_kelvin, *self.clean_amounts, adaptive=self.adaptive)
+                         self.wb_kelvin, *self.clean_amounts, adaptive=self.adaptive, **self.lens)
         mode = self.negative_mode.currentData()
         negative = (Negative() if mode == 'off' else Negative(mode, self.sample, self.exposure.slider.value() / 100,
                                                               self.contrast.slider.value() / 100))
