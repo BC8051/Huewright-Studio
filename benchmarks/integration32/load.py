@@ -17,8 +17,8 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from tone_relay import desktop  # noqa: E402
 
 folder, count = Path(sys.argv[1]).resolve(), int(sys.argv[2]) if len(sys.argv) > 2 else 2500
-if not folder.exists():
-    folder.mkdir(parents=True)
+if not folder.exists() or not any(folder.iterdir()):
+    folder.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(1)
     exif = Image.Exif()
     for number in range(count):
