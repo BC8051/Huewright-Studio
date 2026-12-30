@@ -75,7 +75,7 @@ class ValueColumn(unittest.TestCase):
     def test_other_fonts(self):
         """Wider letters: a wider column, still one, and the longest values are whole. Narrow ones: as before."""
         plain = self.app.font()
-        for stretch in (62, 100, 125, 160):
+        for stretch in (20, 62, 100, 125, 160):
             with self.subTest(stretch):
                 font = QFont(plain)
                 font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, stretch)
@@ -93,7 +93,7 @@ class ValueColumn(unittest.TestCase):
                 widths = {knob.box.width() for knob in knobs}
                 self.assertEqual(len(widths), 1)
                 self.assertGreaterEqual(min(widths), 58)
-                if stretch == 62:
+                if stretch == 20:               # (narrow in every font: without fonts Qt draws boxes, 74 px at 62 %)
                     self.assertEqual(widths, {58})
                 panel.close()
                 panel.deleteLater()

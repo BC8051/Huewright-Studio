@@ -115,7 +115,7 @@ class Store(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()
         self.path = self.folder / '照片.jpg'
         self.facts = {self.path: Facts('X', None, 100, 35.5, '2026-12-21T10:00:00.250000')}
         self.signatures = {self.path: (1000, 5_000_000_000)}
