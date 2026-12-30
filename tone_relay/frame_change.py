@@ -12,7 +12,8 @@ photo's path) and stored in the new fractions with the next edit.
 3.1 takes the lens's distortion and vignetting out of Sony, Nikon Z and Panasonic files (`lens_makers`), which moves
 the picture by up to a twentieth of the frame. Every record up to 3.0.1 asks for that correction, which had no
 effect on these files. `keep_lens` holds an edited photo to the picture it had: its correction is switched off. A
-photo without edits gets the correction. See docs/studio/LENS-CORRECTION-3.1.md.
+photo without edits gets the correction. See docs/studio/LENS-CORRECTION-3.1.md. 3.2 does the same for Canon's CR3 and for the
+files of Olympus and OM System (docs/studio/LENS-CORRECTION-3.2.md).
 """
 from base64 import b64encode
 from dataclasses import dataclass, replace
@@ -25,17 +26,20 @@ import zlib
 import cv2
 import numpy as np
 
-from . import cameras, geometry, raw_container
+from . import cameras, geometry, lens_checked, raw_container
 from .crop import FULL, valid
 
 _LOG = logging.getLogger(__name__)
 # What `frame` says in a stored record. 1: made by 3.0.1, on the frame without the empty margin; 2 (3.1): by a version
-# that corrects the lens of every maker whose files say how. A record without it is from 3.0.0 or earlier.
-VERSION = 2
+# that corrects the lens of every maker whose files say how. A record without it is from 3.0.0 or earlier. 3 (3.2): by one that reads
+# Canon's and Olympus' numbers too; only the records of their files have it (`version_for`): 3.1.0 warns of settings of a newer
+# version wherever it finds a number it does not know, and all other records are what they were.
+VERSION = 3
 NOT_RAW = frozenset('.jpg .jpeg .png .tif .tiff .webp .heic .heif .hif .dng'.split())     # (they are as they were)
 # Files whose lens correction is what it was in 3.0.1: a RAF had it, the others are of makers whose lens data are not
 # read (`lens_makers`). Every other ending may be a file that is corrected since 3.1.
-SAME_LENS = NOT_RAW | frozenset('.raf .cr2 .cr3 .crw .orf .ori .pef .srw .x3f .3fr .fff .iiq .erf .mrw .dcr .kdc .mos .mef .gpr'.split())
+SAME_LENS = NOT_RAW | frozenset('.raf .cr2 .crw .pef .srw .x3f .3fr .fff .iiq .erf .mrw .dcr .kdc .mos .mef .gpr'.split())
+SINCE_32 = frozenset('.cr3 .orf .ori'.split())          # read since 3.2; until then they were among the files above
 
 
 @dataclass(frozen=True)
@@ -374,19 +378,25 @@ def carry_over(state, path):
 
 # ---- the lens corrections of 3.1 -------------------------------------------------------------------------------
 
-def lens_corrected(path):
-    """Whether files with this ending can have lens data that no version before 3.1 used. The file is not opened: for a
-    folder of edited photos on a network drive that took minutes, every time it was opened. One that turns out to have
-    no such data is the same picture with the correction and without."""
-    return Path(path).suffix.lower() not in SAME_LENS
+def lens_corrected(path, made=1):
+    """Whether files with this ending can have lens data that the version of a record (`made`, what its `frame` says) did not
+    use. The file is not opened: for a folder of edited photos on a network drive that took minutes, every time it was opened.
+    One that turns out to have no such data is the same picture with the correction and without."""
+    ending = Path(path).suffix.lower()
+    return ending in SINCE_32 if made == 2 else ending not in SAME_LENS
 
 
-def with_lens(state, mode, kept=False):
+def version_for(path):
+    """What `frame` says in a record that is written now for the photo at `path` (None: not known)."""
+    return VERSION if path is not None and Path(path).suffix.lower() in SINCE_32 else 2
+
+
+def with_lens(state, mode=None, kept=False, **options):
     """The settings with another lens correction that gives this photo the same picture. A same-scene match is stored
     with the digest of the develop settings it was made with (`same_scene.decode_digest`), and is refused when they
     are others: the digest goes along, so that a match that held still holds, and one that was refused still is."""
     from .edit_state import digest_as_read
-    raw = replace(state.raw, lens_correction=mode)
+    raw = replace(state.raw, lens_correction=state.raw.lens_correction if mode is None else mode, **options)
     record = state.match_p1
     if record is not None:
         was, now = (digest_as_read(options, state.negative) for options in (state.raw, raw))
@@ -394,10 +404,20 @@ def with_lens(state, mode, kept=False):
     return replace(state, raw=raw, match_p1=record, lens_kept=kept)
 
 
-def keep_lens(state, path):
-    """Settings from a record of 3.0.1 or earlier for the photo at `path`: an edited photo (`copy_settings.modified`,
-    what the badge on its thumbnail says) keeps the picture it had, which is the one without a lens correction."""
-    if state.raw.lens_correction not in ('embedded', 'vignetting') or not lens_corrected(path):
+def keep_lens(state, path, made=1):
+    """Settings from a record of an earlier version (`made`) for the photo at `path`: an edited photo
+    (`copy_settings.modified`, what the badge on its thumbnail says) keeps the picture it had, which is the one without a lens
+    correction. ('always' came with 3.1: on a file whose numbers that version did not read it had no effect.)"""
+    if state.raw.lens_correction == 'off' or not lens_corrected(path, made):
         return state
     from .copy_settings import modified         # (that module is built on edit_state)
     return with_lens(state, 'off', kept=True) if modified(state) else state
+
+
+def keep_list(state, path, known):
+    """Settings from a record of 3.2 or later: an edited photo keeps the list of checked lenses it was edited with
+    (`RawOptions.lens_known`), as far as its file can have a lens that came to the list since."""
+    from .copy_settings import modified
+    if known >= lens_checked.NOW or Path(path).suffix.lower() not in SINCE_32 or not modified(state):
+        return state
+    return with_lens(state, kept=state.lens_kept, lens_known=known)

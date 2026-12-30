@@ -6,6 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from . import lens_checked
 from .lens_profile import FORMER as FORMER_LENS, MODES as LENS_CORRECTIONS     # 'embedded', 'always', 'vignetting', 'off'
 
 
@@ -65,6 +66,9 @@ class RawOptions:
     # Strength of the look 'adaptive', 0 to 2: 1 is what the analysis asks for, 0 the look 'standard'. No effect with
     # another look. Not written into a record while it has its default (`edit_state.encode_state`).
     adaptive: float = 1.
+    # 3.2: which list of checked lenses 'embedded' goes by (lens_checked). A photo that was edited when the list was shorter keeps
+    # that one, or a lens added to the list would move its picture. Not written while it is the newest.
+    lens_known: int = lens_checked.NOW
 
     def __post_init__(self):
         if self.engine not in ('legacy', 'fp32', 'native_f') or self.method not in RAW_METHODS:
@@ -96,6 +100,8 @@ DETAIL_FIELDS = *CLEAN_FIELDS, 'lens_correction', 'ai_denoise'
 FRAME_FIELDS = ('distortion',)
 # Settings of one look only.
 LOOK_FIELDS = ('adaptive',)
+# What goes with `lens_correction` (3.2): not in a record, nor in a digest of the settings, while they have their defaults.
+LENS_FIELDS = ('lens_known',)
 # What the records made before a setting existed were made with, where that is not the setting's default.
 FORMER_SETTINGS = {'look': FORMER_LOOK, 'lens_correction': FORMER_LENS}
 

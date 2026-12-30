@@ -103,6 +103,7 @@ from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from . import match_region, match_report, quit_reason
+from .lens_notes import sentence as _lens_sentence
 from .moved_photos import MovedPhotos
 from .beside import SCAN, SettingsBeside
 from .closing import WorkAtClose
@@ -282,33 +283,6 @@ def _same_frame(before, after):
 def _clean_amounts(raw):
     """The settings of the develop's cleaning steps (noise amounts, hot-site strength) in some RAW options."""
     return {name: getattr(raw, name) for name in (*CLEAN_FIELDS, 'ai_denoise', *LOOK_FIELDS)}
-
-
-# The line under 鏡頭校正, by what is corrected and what the camera had switched off (v: vignetting, d: distortion).
-LENS_DONE = {('vd', ''): '{lens}：已校正暗角與變形。', ('v', ''): '{lens}：已校正暗角。', ('d', ''): '{lens}：已校正變形。',
-             ('', 'vd'): '{lens}：相機關閉了暗角與變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
-             ('', 'v'): '{lens}：相機關閉了暗角校正，要套用請選「內嵌資料（含相機關閉的）」。',
-             ('', 'd'): '{lens}：相機關閉了變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
-             ('v', 'd'): '{lens}：已校正暗角。相機關閉了變形校正，要套用請選「內嵌資料（含相機關閉的）」。',
-             ('d', 'v'): '{lens}：已校正變形。相機關閉了暗角校正，要套用請選「內嵌資料（含相機關閉的）」。'}
-LENS_LEFT = {'vd': '{lens}：檔案有暗角與變形的資料，沒有套用。', 'v': '{lens}：檔案有暗角的資料，沒有套用。',
-             'd': '{lens}：檔案有變形的資料，沒有套用。'}
-
-
-def _lens_sentence(info, mode, kept):
-    """What stands under 鏡頭校正 for a camera's RAW: the lens, and what is corrected with this mode. `info`: what
-    the file says (`lens_makers.info`); `kept`: the photo was edited before the lens of its file was corrected."""
-    has = '' if info is None else 'v' * bool(info.vignetting) + 'd' * bool(info.distortion)
-    if not has:
-        return '這張照片沒有可以讀取的鏡頭資料。'
-    if kept:
-        return '這張照片在 3.1 之前編輯過，維持原來的畫面，沒有校正鏡頭。'
-    wanted = {'embedded': 'vd', 'always': 'vd', 'vignetting': 'v'}.get(mode, '')
-    off = ''.join(part for part, name in (('v', 'vignetting'), ('d', 'distortion'))
-                  if mode == 'embedded' and part in has and name in info.off)
-    done = ''.join(part for part in has if part in wanted and part not in off)
-    text = LENS_DONE[done, off] if done or off else LENS_LEFT[has]
-    return text.format(lens=info.lens or '鏡頭')
 
 
 def _comparison_options(options):
@@ -1906,7 +1880,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                                  ('只修暗角', 'vignetting'), ('不校正', 'off')])
         self.lens_combo.activated.connect(self._raw_lens_changed)
         set_tooltip(self.lens_combo, '使用 RAW 檔內嵌的鏡頭資料：補回周邊減光，並把鏡頭的變形拉直。'
-                                     '支援 Fujifilm、Sony、Nikon Z 與 Panasonic；Canon 的檔案沒有可以讀取的資料。'
+                                     '支援 Fujifilm、Sony、Nikon Z 與 Panasonic；Canon（CR3）和 Olympus／OM System 的資料，'
+                                     '只有和相機 JPEG 比對過的鏡頭會自動套用。'
                                      '在相機裡關閉的校正不會套用，要套用請選「內嵌資料（含相機關閉的）」。'
                                      '校正變形會移動畫面內容，已放在照片上的遮罩、筆刷與打光不會跟著移動，這類照片請用「只修暗角」。'
                                      '檔案沒有可以讀取的資料時沒有作用。')
@@ -6093,9 +6068,10 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         moves the picture's content, so the photo is loaded again as for a change of the engine."""
         shot = self.current
         mode = self.lens_combo.currentData()
-        if self.syncing or shot is None or shot.photo is None or mode == shot.raw.lens_correction:
+        if self.syncing or shot is None or shot.photo is None:
             return
-        if self._change_photo('鏡頭校正', raw=replace(shot.raw, lens_correction=mode), lens_kept=False):
+        raw = replace(shot.raw, lens_correction=mode, lens_known=LEGACY.lens_known)
+        if raw != shot.raw and self._change_photo('鏡頭校正', raw=raw, lens_kept=False):
             self._sync()
             self._queue_preview()
 

@@ -1,6 +1,7 @@
 """Lens corrections in the RAW files of Sony, Nikon Z and Panasonic (3.1), as `lens_profile.LensTables`.
 
-`lens_profile.read` asks here for every file that is not a Fujifilm RAF. Each camera writes for the lens that took the
+`lens_profile.read` asks here for every file that is not a Fujifilm RAF; Canon and Olympus came with 3.2 and are read in
+`lens_canon_olympus`, and of theirs only what was laid beside the camera's JPEG is used unasked (`lens_checked`). Each camera writes for the lens that took the
 picture, also for one of another maker that reports itself through the mount (Sigma, Tamron), where a point of the
 corrected picture lies on the sensor. What the numbers mean was checked against the cameras' own JPEGs, file by file:
 docs/studio/LENS-CORRECTION-3.1.md has the measurements. In short, with the radius as a share of half the diagonal of
@@ -25,8 +26,9 @@ import struct
 
 import numpy as np
 
-from . import lens_profile
+from . import lens_checked, lens_profile
 
+_ORF = b'IIRO', b'IIRS', b'MMOR'                        # how an ORF begins
 _SIZES = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4}
 _ENTRIES, _BELOW, _BYTES = 1024, 12, 16384      # of a directory; directories below one; of a value that is read
 _BLOCK = 256                    # bytes of a Nikon block at most (84 and 116 in every file seen): its checksum goes byte by byte
@@ -56,13 +58,15 @@ PICTURE = 300., 20000.          # pixels: half the diagonal of a picture that is
 @dataclass(frozen=True)
 class LensInfo:
     """What a file says about its lens's corrections, for the window. `maker`: the camera's ('Sony', 'Nikon',
-    'Panasonic', 'Fujifilm'); `lens`: the lens's name or ''; `distortion`, `vignetting`: whether usable numbers are
-    there and are not all zero; `off`: which of the two the photographer had switched off in the camera."""
+    'Panasonic', 'Fujifilm', 'Canon', 'Olympus'); `lens`: the lens's name or ''; `distortion`, `vignetting`: whether usable
+    numbers are there and are not all zero; `off`: which of the two the photographer had switched off in the camera;
+    `unchecked` (3.2): which of them nobody has compared with the camera's JPEG for this lens (`lens_checked`)."""
     maker: str
     lens: str = ''
     distortion: bool = False
     vignetting: bool = False
     off: tuple = ()
+    unchecked: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -70,7 +74,7 @@ class _Found:
     """What was understood of a file. `reference`: the radius 1 in pixels of the full-size frame; `radii`: radii in the
     corrected picture, from 0 to REACH; `factor`: the share of each at which the sensor has the point, or None;
     `bends`: which of the radii the factor has a bend at (a table's own); `light`: a function that gives the percent of
-    light by the radius on the sensor, or None; `off`: as in `LensInfo`."""
+    light by the radius on the sensor, or None; `off`, `unchecked`: as in `LensInfo`."""
     maker: str
     reference: float = 0.
     radii: object = None
@@ -78,6 +82,7 @@ class _Found:
     bends: object = ()
     light: object = None
     off: tuple = ()
+    unchecked: tuple = ()
 
 
 def _radii():
@@ -358,44 +363,71 @@ _MAKERS = (('SONY', b'II*\0', _sony), ('NIKON', b'II*\0', _nikon), ('NIKON', b'M
            ('PANASONIC', b'IIU\0', _panasonic), ('LEICA', b'IIU\0', _panasonic))
 
 
-def _look(path, name=False):
+def _of_32(file, magic, known):
+    """(`_Found` or None, the lens's name) of the makers that came with 3.2 (`known`: `RawOptions.lens_known`)."""
+    from . import lens_canon_olympus
+    if magic in _ORF:
+        from .eyes_camera import _note
+        first = _tiff(file, 0, (magic,))
+        exif = next(iter(_below(first, _EXIF)), None)
+        maker, note = _note(file, file.bytes(0, 16)) or ('', None)
+        if maker != 'olympus':
+            return None, ''
+        found, camera, lens = lens_canon_olympus.olympus(first, exif, note), first.text(_MODEL), _lens_name(exif)
+    else:
+        found, camera, lens = lens_canon_olympus.canon(file)
+    if found is None:
+        return None, ''
+    fits = lens_checked.parts('file:' + found.maker, camera, lens, known)
+    return replace(found, unchecked=tuple(part for part in ('distortion', 'vignetting') if part not in fits)), lens
+
+
+def _of_31(file, magic, name):
+    """(`_Found` or None, the lens's name) of Sony, Nikon and Panasonic."""
+    if not any(magic == start for _, start, _ in _MAKERS):
+        return None, ''
+    first = _tiff(file, 0, (magic,))
+    if _DNG in first.entries:
+        return None, ''
+    make = first.text(_MAKE).upper()
+    for maker, start, understand in _MAKERS:
+        if magic == start and make.startswith(maker):
+            break
+    else:
+        return None, ''
+    exif = next(iter(_below(first, _EXIF)), None)
+    found, lens = understand(first, exif), ''
+    if name and found is not None:
+        try:
+            lens = _lens_name(exif)
+            if not lens and first.place(_JPEG_IN_RW2):
+                lens = _lens_name(_exif_of_jpeg(file, first.place(_JPEG_IN_RW2)[0]))
+        except (ValueError, struct.error):
+            pass
+    return found, lens
+
+
+def _look(path, name=False, known=lens_checked.NOW):
     """(`_Found`, the lens's name) of a file; (None, '') for one of another maker, for one without such numbers and for
     one that is not built as expected. The name is looked for only when it is asked for."""
     try:
         with open(path, 'rb') as opened:
             file = _File(opened)
             magic = file.bytes(0, 4)
-            if not any(magic == start for _, start, _ in _MAKERS):
-                return None, ''
-            first = _tiff(file, 0, (magic,))
-            if _DNG in first.entries:
-                return None, ''
-            make = first.text(_MAKE).upper()
-            for maker, start, understand in _MAKERS:
-                if magic == start and make.startswith(maker):
-                    break
-            else:
-                return None, ''
-            exif = next(iter(_below(first, _EXIF)), None)
-            found = understand(first, exif)
-            if found is None or not PICTURE[0] <= found.reference <= PICTURE[1]:
-                return None, ''
-            lens = ''
-            if name:
-                try:
-                    lens = _lens_name(exif)
-                    if not lens and first.place(_JPEG_IN_RW2):
-                        lens = _lens_name(_exif_of_jpeg(file, first.place(_JPEG_IN_RW2)[0]))
-                except (ValueError, struct.error):
-                    pass
-    except (OSError, ValueError, struct.error, ArithmeticError, MemoryError):
+            late = magic in _ORF or magic == b'\0\0\0\x18' and file.bytes(4, 8) == b'ftypcrx '
+            found, lens = _of_32(file, magic, known) if late else _of_31(file, magic, name)
+    except (OSError, ValueError, KeyError, struct.error, ArithmeticError, MemoryError):
+        return None, ''
+    if found is None or not PICTURE[0] <= found.reference <= PICTURE[1]:
         return None, ''
     factor = None if found.factor is None else _usable(found.radii, found.factor)
     if factor is not None and not np.any(np.abs(factor / factor[0] - 1) > 1e-5):
         factor = None                                   # a lens that asks for nothing
-    off = tuple(which for which in found.off if (which == 'distortion' and factor is not None)
-                or (which == 'vignetting' and found.light is not None))
-    return replace(found, factor=factor, off=off), lens
+
+    def there(names):
+        return tuple(which for which in names if (which == 'distortion' and factor is not None)
+                     or (which == 'vignetting' and found.light is not None))
+    return replace(found, factor=factor, off=there(found.off), unchecked=there(found.unchecked)), lens
 
 
 def _fujifilm(path):
@@ -419,30 +451,32 @@ def _fujifilm(path):
     return LensInfo('Fujifilm', lens, distortion is not None, light is not None)
 
 
-def info(path):
+def info(path, known=lens_checked.NOW):
     """The `LensInfo` of the RAW file at `path`, or None when it carries nothing that is understood. Reads a few
     kilobytes; never raises for a damaged or missing file. Whatever `read` gives for a file, in any mode, is announced
     here."""
-    found, lens = _look(path, name=True)
+    found, lens = _look(path, True, known)
     if found is None:
         return _fujifilm(path)
     if found.factor is None and found.light is None:
         return None
-    return LensInfo(found.maker, lens, found.factor is not None, found.light is not None, found.off)
+    return LensInfo(found.maker, lens, found.factor is not None, found.light is not None, found.off, found.unchecked)
 
 
-def read(path, mode='embedded'):
+def read(path, mode='embedded', known=lens_checked.NOW):
     """`lens_profile.LensTables` for a file of these makers and a mode other than 'off', or None. Only 'embedded' leaves
-    out what was switched off in the camera: whoever chooses 'always' or 'vignetting' asks for it."""
+    out what was switched off in the camera, and what nobody has checked for this lens: whoever chooses 'always' or
+    'vignetting' asks for it. `known`: `RawOptions.lens_known`."""
     if mode == 'off':
         return None
-    found, _ = _look(path)
+    found, _ = _look(path, known=known)
     if found is None:
         return None
     factor, light = found.factor, found.light
-    if mode == 'vignetting' or (mode == 'embedded' and 'distortion' in found.off):
+    left = found.off + found.unchecked if mode == 'embedded' else ()
+    if mode == 'vignetting' or 'distortion' in left:
         factor = None
-    if mode == 'embedded' and 'vignetting' in found.off:
+    if 'vignetting' in left:
         light = None
     if factor is None and light is None:
         return None

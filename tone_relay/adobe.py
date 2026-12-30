@@ -16,7 +16,7 @@ import tifffile
 from .color import Color, build_cube
 from .curves import IDENTITY
 from . import frame_change
-from .edit_state import EditSettings, before_lens, decode_state, encode_state
+from .edit_state import EditSettings, decode_state, encode_state, made_by
 from .imaging import FULL_NAME_XMP, RAW_EXTS
 from .lr_profile import CRS, RDF, _crs, make_look, ns, photo_xmp
 
@@ -93,7 +93,8 @@ def _curve_tag(desc, name, points):
         ET.SubElement(seq, ns(RDF, 'li')).text = f'{x}, {y}'
 
 
-def editable_packet(state, look, old=None, *, linear=False):
+def editable_packet(state, look, old=None, *, linear=False, path=None):
+    """`path`: the photo it lies beside (`edit_state.encode_state`)."""
     root = ET.fromstring(photo_xmp(look, old))
     desc = _description(root)
     if linear:
@@ -111,7 +112,7 @@ def editable_packet(state, look, old=None, *, linear=False):
     desc.set(_crs('ToneCurveName2012'), 'Custom')
     for field, tag in CURVES:
         _curve_tag(desc, tag, getattr(state.grade.curves, field))
-    desc.set(ns(STATE_NS, 'State'), b64encode(encode_state(state)).decode('ascii'))
+    desc.set(ns(STATE_NS, 'State'), b64encode(encode_state(state, path=path)).decode('ascii'))
     desc.set(ns(STATE_NS, 'Kind'), 'editable')
     return _packet(root)
 
@@ -202,10 +203,10 @@ def read_description(desc, notes=None, own=False, source=None):
     if not saved and updated == Color():
         return None
     state = replace(original, grade=updated)
-    if saved and source is not None and updated != original.grade and before_lens(record):
-        # (Our record of an unedited photo, and another program's changes beside it: together they are edits of 3.0.1.
+    if saved and source is not None and updated != original.grade and (made := made_by(record)) < frame_change.VERSION:
+        # (Our record of an unedited photo, and another program's changes beside it: together they are edits of that version.
         # Settings of Adobe's programs alone are none of ours, and their pictures have the lens corrected.)
-        state = frame_change.keep_lens(state, source)
+        state = frame_change.keep_lens(state, source, made)
     return state
 
 

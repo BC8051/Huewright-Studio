@@ -33,12 +33,12 @@ from .optical_diffusion import apply_diffusion, diffusion_field
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import denoise_order, glow2, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
+from . import denoise_order, glow2, lens_checked, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time, three_channels
 from . import raw_exposure
 from . import cameras, raw_container, raw_unpack
 from .cameras import CameraRaw
-from .raw_engine import DETAIL_FIELDS, LEGACY, LOOK_FIELDS, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
+from .raw_engine import DETAIL_FIELDS, LEGACY, LENS_FIELDS, LOOK_FIELDS, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
 
 # UniqueCameraModel of our own linear DNG files. Files exported before the 2.5 rename carry the former name.
@@ -1137,7 +1137,7 @@ def _own_raw(path):
 
 def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, colour_noise=.25, luma_noise=0.,
              hot_pixels=.25, sharpen=.4, look='standard', false_colour=.5, lens_correction='embedded',
-             ai_denoise=0., adaptive=1., lens_source=None, progress=None):
+             ai_denoise=0., adaptive=1., lens_known=lens_checked.NOW, lens_source=None, progress=None):
     """`lens_source`: the RAW file whose own lens tables the develop uses (`lens_correction`), or None for none; it
     also names the photo in the cache of the AI noise reduction. A DNG has none: its corrections are other ones."""
     sizes = raw.sizes
@@ -1161,7 +1161,7 @@ def _develop(raw, preview_side, camera_raw, baseline_ev=None, *, wb_gains=None, 
                                    luma_noise=luma_noise, hot_pixels=hot_pixels, sharpen=sharpen, look=look,
                                    false_colour=false_colour, ai_denoise=ai_denoise, ai_key=ai_key, progress=progress,
                                    adaptive=adaptive,
-                                   lens=lens_profile.read(lens_source, lens_correction) if _own_raw(lens_source) else None,
+                                   lens=lens_profile.read(lens_source, lens_correction, lens_known) if _own_raw(lens_source) else None,
                                    # what the file says its data lie below the camera's rendering (the scene looks)
                                    exposure=raw_exposure.lift(lens_source) if lens_source and look in SCENE_LOOKS else None)
     else:
@@ -1214,7 +1214,7 @@ def _develop_selected(raw, path, preview_side, camera_raw, baseline_ev, options,
         diagnostic = None
     if progress:
         progress('Legacy RAW 顯影', 0, 0)
-    detail = {name: getattr(options, name) for name in (*DETAIL_FIELDS, *LOOK_FIELDS)}
+    detail = {name: getattr(options, name) for name in (*DETAIL_FIELDS, *LOOK_FIELDS, *LENS_FIELDS)}
     if negative.mode != 'off' and detail['look'] in (*SCENE_LOOKS, 'adaptive'):
         # These looks render a scene. A film negative is none, and its conversion was set up on
         # the frame the 'standard' look gives: it keeps that.
@@ -1411,7 +1411,7 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
         image = resize_photo(image, preview_side)
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
                  wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '',
-                 lens_makers.info(path) if is_raw and _own_raw(path) else None)
+                 lens_makers.info(path, raw_options.lens_known) if is_raw and _own_raw(path) else None)
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None, lamps=None):
     if light is not None:
