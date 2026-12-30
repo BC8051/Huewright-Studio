@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -77,6 +78,18 @@ class ExchangedEyes32Tests(unittest.TestCase):
         for path in (self.a, self.b, self.alone):
             store.replaced(path)
         self.assertEqual([self.get(self.store(), path) for path in (self.a, self.b, self.alone)], [None, ('user', .33), None])
+
+    def test_the_window_itself_does_not_forget_a_place_that_can_be_told_apart(self):
+        from tone_relay.moved_photos import MovedPhotos
+        store = self.store()
+        store.choose(self.a, file_signature(self.a), (.33, .4), FIRST)
+        self.exchange()
+        shots = {path: SimpleNamespace(signature=file_signature(path), entry=SimpleNamespace(setIcon=lambda _: None)) for path in (self.a, self.b)}
+        window = SimpleNamespace(thumb_cache=self.cache, photo_index=shots, thumbnail_requested=set(), quick_looks={}, prints_pool=None,
+                                 eyes=SimpleNamespace(records={}, _kept=lambda name, *arguments: getattr(store, name)(*arguments)),
+                                 _job=lambda work, _done, **_: work(None))
+        MovedPhotos._forget_pictures(window, [self.a, self.b])
+        self.assertEqual((self.get(self.store(), self.a), self.get(self.store(), self.b)), (None, ('user', .33)))
 
     def test_entries_of_earlier_versions_stay_and_earlier_versions_read_ours(self):
         store = EyeStore(self.folder / 'data')                      # (3.1.0 knows of no `shares`)

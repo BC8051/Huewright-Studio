@@ -18,8 +18,8 @@ import numpy as np
 SIDE = 48                       # the longer side of what is compared
 REACH = .1                      # of it: how far a picture may have moved
 TONE = .3                       # the share of the tones; the rest are the edges
-# (up to this pause in seconds, at least this likeness). Measured: benchmarks/groups32/likeness.py. Different pictures reach .47, another
-# framing of the same scene .72 in one case of twenty, the frames of a burst with moves and steps of 1.5 stops stay above .73 in 99 of 100.
+# (up to this pause in seconds, at least this likeness). Measured (benchmarks/groups32/likeness.py): different pictures reach .30, another
+# framing of the same scene .66 in one case of twenty; a picture taken twice, with a move and steps of up to 1.5 stops, .73 and more in 99 of 100.
 LIMITS = (.5, .45), (2., .60), (30., .72), (120., .80)
 TIMELESS = .80                  # neighbours in the list whose files do not say when they were taken
 KIN = .40                       # to the first of the group: a chain of small steps does not lead anywhere
