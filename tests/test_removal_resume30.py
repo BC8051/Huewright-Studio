@@ -312,7 +312,8 @@ class TheWindow(Base):
     def test_closing_ends_a_repair_that_goes_on(self):
         self.ask()
         self.show(1)
-        self.assertEqual(len(self.p.detached), 1)   # (the window's own closing in the cleanup must not wait for it)
+        self.assertEqual(len(self.p.detached), 1)
+        self.w._ask_repairs = lambda photos, exporting: 'stop'      # (3.2: it is asked about, test_closing_repairs32)
 
 
 if __name__ == '__main__':
