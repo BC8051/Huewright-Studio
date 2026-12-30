@@ -55,6 +55,8 @@ from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file
 from . import cameras, copy_settings, shortcuts
 from . import denoise_order, glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
+from .photoshop import beside as beside_their_photos
+from .photoshop_window import PhotoshopTrip
 from .social_window import SocialSheets
 from .eye_view import Eyes
 from .capture_line import CaptureLine
@@ -751,7 +753,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SocialSheets, RaysAtFileQuality,
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SocialSheets, PhotoshopTrip, RaysAtFileQuality,
                  QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
@@ -2973,7 +2975,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                        self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
                        self.export_selected_action):
             photos.addAction(action)
-        self.social_actions = self._build_social_menu(photos)
+        self.social_actions = (*self._build_photoshop_menu(photos), *self._build_social_menu(photos))
         photos.addSeparator()
         self._build_moved_menu(photos)
         view_menu = self.menuBar().addMenu('檢視')
@@ -3792,7 +3794,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self._sidecars_found(found)
             self._set_gallery(True)
             hidden = {*self.folder_hidden.get(directory, ()), *self._deleted_paths()}
-            self._display_photos(path for path in paths if path not in hidden)
+            self._display_photos(beside_their_photos(path for path in paths if path not in hidden))
             self._message(f'資料夾共 {len(self.photos)} 張照片')
             if self.catalog is not None:
                 self._tell_stored()
@@ -3936,6 +3938,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.develop_action.setEnabled(idle and self.current is not None and self.current.photo is not None)
         self.export_selected_action.setEnabled(idle and bool(selected) and not self.matching)
         self._sync_social_menu(selected, idle)
+        self._sync_photoshop_menu(selected, idle)
         self.save_sidecar_action.setEnabled(idle and any(is_camera_raw(shot.path) for shot in selected))
         self._sync_film_buttons()
 

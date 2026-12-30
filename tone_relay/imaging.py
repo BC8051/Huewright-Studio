@@ -36,7 +36,7 @@ from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_sh
 from . import denoise_order, glow2, lens_makers, lens_profile, mask_grade, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time, three_channels
 from . import raw_exposure
-from . import cameras, raw_container, raw_unpack
+from . import cameras, raw_container, raw_unpack, tiff_photos
 from .cameras import CameraRaw
 from .raw_engine import DETAIL_FIELDS, LEGACY, LOOK_FIELDS, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
@@ -820,10 +820,12 @@ def _rgb16(array, profile=None):
 def _read_tiff(path):
     with tifffile.TiffFile(path) as tif:
         page = tif.pages[0]
-        if page.photometric not in (0, 1, 2):
-            return _read_pillow(path)
         icc = page.tags.get(34675)
         orientation = page.tags.get(274)
+        if tiff_photos.unusual(page.photometric, page.samplesperpixel, page.bitspersample, page.extrasamples):
+            return _orientation(tiff_photos.read(page, icc.value if icc else None), orientation.value if orientation else 1)
+        if page.photometric not in (0, 1, 2):
+            return _read_pillow(path)
         values = page.asarray()
         if page.planarconfig == 2:
             values = np.moveaxis(values, 0, -1)
@@ -1120,7 +1122,8 @@ def thumbnail_photo(path, side=112):
         else:
             image = Image.open(path)
         with image:
-            if image.format == 'TIFF' and image.tag_v2.get(284) == 2 or image.mode.startswith(('I', 'F')):
+            if (image.format == 'TIFF' and (image.tag_v2.get(284) == 2 or tiff_photos.unusual_tags(image.tag_v2))
+                    or image.mode.startswith(('I', 'F'))):
                 # Separate planes, 16-bit gray and float: Pillow reads the first wrongly and clips the others to white.
                 return load_photo(path, side).image
             image.draft('RGB', (side*2, side*2))
