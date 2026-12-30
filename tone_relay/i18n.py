@@ -10,7 +10,7 @@ import sys
 from PySide6.QtCore import QObject, QSignalBlocker
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QAbstractButton, QAbstractSpinBox, QFontComboBox, QComboBox, QGroupBox, QLabel,
-                               QLineEdit, QMenu, QProgressBar, QTabBar, QWidget)
+                               QLineEdit, QMenu, QMessageBox, QProgressBar, QTabBar, QWidget)
 
 LANGUAGES = (('zh-Hant', '繁體中文'), ('zh-Hans', '简体中文'), ('en', 'English'))
 DEFAULT_LANGUAGE = LANGUAGES[0][0]
@@ -169,11 +169,29 @@ def _limit_unanswered(dialog):
         pass
 
 
+# What Qt writes on the button of a message box with details, by itself and in English.
+DETAILS = {'Show Details...': '顯示詳細內容', 'Hide Details...': '隱藏詳細內容'}
+
+
+def _name_details(box):
+    """The button for the details of a message box, in the program's words: now and after each press, since Qt writes its own on
+    it every time (3.2: it stayed English beside Chinese text in every such box)."""
+    for button in box.buttons():
+        if button.text() in DETAILS:
+            def name(*_, button=button):
+                if button.text() in DETAILS:
+                    set_text(button, DETAILS[button.text()])
+            name()
+            button.clicked.connect(name)        # (connected after Qt's own, which changes the words first)
+
+
 def exec_localized(dialog, *args):
     """Show a dialog or a menu and wait for its answer. It is deleted when control is back in the event loop that
     called it: the caller reads what it needs right away. Without that every dialog stayed, hidden, with its window
     for the whole session, and with it the photo it showed."""
     localize(dialog)
+    if isinstance(dialog, QMessageBox):
+        _name_details(dialog)
     _limit_unanswered(dialog)
     try:
         return dialog.exec(*args)
