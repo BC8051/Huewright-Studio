@@ -114,7 +114,9 @@ def thumbnail_icon(values, max_side=None):
     if 0 < min(w, h) < least:
         pix = pix.scaled(QSize(max(w, least), max(h, least)), Qt.AspectRatioMode.IgnoreAspectRatio,
                          Qt.TransformationMode.SmoothTransformation)
-    return QIcon(pix)
+    icon = QIcon(pix)
+    icon.addPixmap(pix, QIcon.Mode.Selected)    # 3.2: the same picture (Qt dyes it blue for a selected photo otherwise)
+    return icon
 
 
 def photo_image(values):
