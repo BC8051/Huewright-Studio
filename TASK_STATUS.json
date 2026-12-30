@@ -2302,7 +2302,7 @@
     "branch": "feature/3.2-portrait",
     "base": "integration/3.1 @ 5ee92b5, fix/3.1.1 merged @ 17626e0",
     "owner": "2026-12-30 09:40 (Tokyo): section 5 of the orders of the three rooms; form in the face and closed eyes as samples only, shown first. 12:17: zoom with the pinch of the touchpad, not with the logic of a wheel",
-    "status": "all three batches merged into the branch; not merged into integration, not packaged, not released",
+    "status": "done, waits for the integration; all three batches merged into the branch; not merged into integration, not packaged, not released",
     "known": [
       "hands and clothes of persons who overlap can go to the wrong one",
       "a slide of two fingers cannot be told from the wheel on Windows",
@@ -2312,7 +2312,7 @@
       "eye make-up: strands before an eye seen from the side; coloured light often leaves the iris as it is; thresholds from 32 photos",
       "scene effects: a mask or a costume head is not a face to be kept free; snow at night is dim; no wet ground"
     ],
-    "tests": "stored edits against v3.1.0 after the merge, both sides in one boot: 12 records, 60 results, every file the same; 3 previews with AI denoise differ as in fix/3.1.1 alone. Hosts, run 52773012359 @ e6f34eb: ubuntu, windows, macos-15 whole suite passed; macos-15-intel one timing test (test_heif_thumb24, 0.347 s against 0.320 s), run again",
+    "tests": "stored edits against v3.1.0 after the merge, both sides in one boot: 12 records, 60 results, every file the same; 3 previews with AI denoise differ as in fix/3.1.1 alone. Hosts, run 52773012359 @ e6f34eb: all four passed the whole suite; macos-15-intel in its second attempt, the first missed one timing test (test_heif_thumb24, 0.347 s against 0.320 s)",
     "evidence": "docs/studio/PORTRAIT-3.2.md, PEOPLE-3.2.md, COLOUR-TEMPLATES-3.2.md, SKY-3.2.md, EYE-MAKEUP-3.2.md, SCENE-EFFECTS-3.2.md, PORTRAIT-SAMPLES-3.2.md; tests/test_one_person32.py, test_touchpad32.py, test_face_form32.py, test_parts_final32.py, test_colour_templates32.py, test_sky32.py, test_eye_look32.py, test_scene_effects32.py",
     "owner_2": "2026-12-30 13:19 (Tokyo): Face Form into the program, yes; closed eyes: no photos to test with, set aside; preview of a match on parts nearer to the file, yes",
     "done": [
