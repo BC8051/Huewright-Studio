@@ -4,6 +4,15 @@
 - Branches, all from `integration/3.1`: `fix/3.1.1` and then `feature/3.2-output` (room 1), `feature/3.2-library` (room 2), `feature/3.2-portrait` (room 3). `qa-28.yml` runs on a push to them; put `[skip ci]` into a checkpoint that needs no hosts.
 - Nobody merges another room's branch except `fix/3.1.1`. The integration is a step of its own, at the owner's word.
 
+# 3.2 output, room 1 (feature/3.2-output, 2026-12-30)
+
+- Ledger `output_32`, account `docs/studio/OUTPUT-3.2.md` (with a table of what is where), `LENS-CORRECTION-3.2.md`, `WIDE-GAMUT-3.2.md`. `fix/3.1.1` is in it.
+- An export goes through `exports.export_targets` (one computed picture) and `_write_rendered` (each file). A new step belongs into the first.
+- `edit_state.encode_state(state, path=...)`: who stores a record has to say for which photo; `.cr3`, `.orf`, `.ori` get `frame` 3 (`frame_change.version_for`), all others stay 2.
+- `lens_checked.CHECKED`: the only lens corrections of 3.2 that are applied unasked. A new line needs a measurement (`benchmarks/lens32/against_jpeg.py`) and, after a release, a new `frame_change.VERSION`.
+- `fuji_panel.CameraColours` uses `shot.path`; with the virtual copies of room 2 it has to be `shot.file`. `browse_folder`: both rooms put photos in their place (`photoshop.beside_their_photos`, the copies).
+- Not tried: a real Photoshop.
+
 # 3.1.1, room 1: fixes and how a photo was taken (fix/3.1.1, 2026-12-30)
 
 - Ledger `fixes_311`, account `docs/studio/FIXES-3.1.1.md`. From `integration/3.1` @ `5ee92b5`. The other rooms merge this branch, and only this one.

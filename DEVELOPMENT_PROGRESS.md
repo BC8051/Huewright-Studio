@@ -1,3 +1,8 @@
+## 3.2 output: versions, sheets, Photoshop, colour spaces, lenses, Fujifilm settings — feature/3.2-output (2026-12-30, Claude, with two agents at the owner's wish)
+
+- Ledger `output_32`, account in `docs/studio/OUTPUT-3.2.md`. Several versions of a photo in one export, borders, collages, before and after; to Photoshop and back; Display P3 and Adobe RGB; the lens numbers of Olympus and Canon and sliders for any lens; what a Fujifilm camera was set to, and the colours of the camera's JPEG on request.
+- Everything new is off until it is chosen; photos edited before keep every pixel. Under way: `.lcp` files, Lensfun, colours for new cameras; a report on larger pictures. Not merged, no package, no release.
+
 ## 3.1.1: faults of 3.1.0, and the numbers of the photo under the histogram — fix/3.1.1 (2026-12-30, Claude, with two agents at the owner's wish)
 
 - Ledger `fixes_311`, account in `docs/studio/FIXES-3.1.1.md`. First batch: ISO, focal length, aperture, shutter, camera and lens under the histogram, read for CR3 too; closing asks about a repair under way; `.ORI` opens; the selected thumbnail keeps its colours; B with several masks takes 22 ms in place of 241; "-4.00 EV" is whole; photos below 8 pixels are exported.

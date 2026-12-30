@@ -2283,7 +2283,7 @@
       "Pentax DSLRs: the lens is a number, no name is shown",
       "no .ORI made by a camera was at hand"
     ],
-    "tests": "hosted run 52663158061 of 12a1c69 (first batch): ubuntu every test passed, the job failed for tests that said 'skipped'; windows-2022 and macos-15 failed in the lines under the histogram (letters of those hosts) and one old test with a race; all repaired. The next run says whether.",
+    "tests": "hosted run 52663158061 (12a1c69) and 52677897841 (2de8b96): no fault of the program left; ubuntu failed for tests that said 'skipped', then the first part ran out of its time on three hosts (a test changed the style of the whole program again and again), Macs: two tests that expected the wrong thing. All repaired; the third run says whether.",
     "evidence": "docs/studio/FIXES-3.1.1.md, tests/test_*32.py, benchmarks/capture_info32, benchmarks/masks32",
     "batch_2": [
       "2-1 denoise_order.py",
@@ -2296,5 +2296,23 @@
     "owner_to_try": [
       "on the Mac: Cmd+Q while a repair is computed: a question; while an export runs: a question; logging out while a repair is computed: no question of ours"
     ]
+  },
+  "output_32": {
+    "agent": "Claude (room 1 of three, two agents at the owner's wish)",
+    "branch": "feature/3.2-output",
+    "base": "fix/3.1.1 (which is merged into it)",
+    "owner": "2026-12-30 09:24 and 09:40 (Tokyo): section 3 of the orders of the three rooms",
+    "status": "3-2, 3-3, 3-5, 3-6 (first step), 3-7 and the numbers in the files and the sliders of 3-4 are built, read and merged; .lcp and Lensfun, 3-8 and the report 3-9 under way; not merged into integration, not packaged, not released",
+    "for_the_owner": [
+      "3-6 second step: docs/studio/WIDE-GAMUT-3.2.md, measure his own cosplay RAWs first",
+      "two kinds of TIFF that 3.1.0 reads wrongly: keep, or put right and change old exports",
+      "try with a real Photoshop"
+    ],
+    "known": [
+      "no Photoshop at hand: tried with a stand-in",
+      "Canon: no file can prove the numbers, nothing is applied unasked",
+      "OM-3 with the M.17mm F1.2 is the only line of lens_checked.CHECKED"
+    ],
+    "evidence": "docs/studio/OUTPUT-3.2.md, LENS-CORRECTION-3.2.md, WIDE-GAMUT-3.2.md; tests/test_*32.py; benchmarks/export_versions32, wide_gamut32, lens32, fuji_settings32, camera_look32"
   }
 }

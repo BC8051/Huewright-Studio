@@ -30,10 +30,14 @@ RULE = NameRule((Part('date', form='YYMMDD'), Part('time', form='SS-MM'), Part('
 
 
 class Case(unittest.TestCase):
+    STYLED = True               # (for the whole program, which takes long where many widgets are left: only where sizes matter)
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
         cls.app.setQuitOnLastWindowClosed(False)
+        if not cls.STYLED:
+            return
         cls.former = cls.app.styleSheet()
         cls.app.setStyleSheet(desktop.STYLE + desktop.WORKSPACE_STYLE + desktop.WORKSPACE_MODE_STYLE)
         cls.addClassCleanup(cls.app.setStyleSheet, cls.former)

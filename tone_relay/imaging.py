@@ -36,7 +36,7 @@ from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_sh
 from . import denoise_order, glow2, lens_checked, lens_makers, lens_sources, mask_grade, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time, three_channels
 from . import raw_exposure
-from . import cameras, raw_container, raw_unpack
+from . import cameras, raw_container, raw_unpack, tiff_photos
 from .cameras import CameraRaw
 from .raw_engine import DETAIL_FIELDS, LEGACY, LENS_FIELDS, LOOK_FIELDS, SCENE_LOOKS, RawDiagnostics, UnsupportedSensor, develop_scene, display_rgb, sensor_info
 from .film_negative import Negative, invert_negative
@@ -375,7 +375,8 @@ class Photo:
     # 2.8: the settings ask for the AI RAW noise reduction and this (preview) frame was developed without it,
     # because the model is not installed. The window says so and develops the photo again once the model is there.
     ai_missing: bool = False
-    # 3.0.1: whose colours a camera without its own has (`cameras.Calibration.note`), '' for every other photo.
+    # 3.0.1: whose colours a camera without its own has (`cameras.Calibration.note`); 3.2: what is wrong with a TIFF
+    # (`tiff_photos.warning`); '' for every other photo.
     camera_note: str = ''
     # 3.1: what a camera's RAW says about the corrections of its lens (`lens_makers.info`), None where it says nothing.
     lens: lens_makers.LensInfo | None = None
@@ -836,6 +837,19 @@ def _read_tiff(path):
                 raise
             return _read_pillow(path)       # 8 bits: the colour engine takes any profile (scanners, table profiles)
         return _orientation(values, orientation.value if orientation else 1)
+
+def _read_any_tiff(path):
+    """`_read_tiff`, and 3.2 where it gives up: the kinds of Photoshop that it does not know (tiff_photos.py)."""
+    try:
+        return _read_tiff(path)
+    except (OSError, ValueError, TypeError):
+        with tifffile.TiffFile(path) as tif:
+            page = tif.pages[0]
+            icc, orientation = page.tags.get(34675), page.tags.get(274)
+            image = tiff_photos.read(page, icc.value if icc else None)
+            if image is None:
+                raise
+            return _orientation(image, orientation.value if orientation else 1)
 
 def _read_png16(path, pil):
     # OpenCV's decoder (2.8.1): the former one, in Python, took 55 s for a 24 MP file (this application's own PNG
@@ -1387,7 +1401,7 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
             raise ValueError('指定的 RAW 色溫無法套用；請先重設白平衡再匯出。')
     else:
         if suffix in ('.tif', '.tiff'):
-            image = _read_tiff(path)
+            image = _read_any_tiff(path)
         elif suffix in HEIF_EXTS:
             image = _read_heif(path)
         else:
@@ -1413,7 +1427,8 @@ def _load_photo(path, preview_side=None, *, raw_options=LEGACY, negative=Negativ
                        shade(frame, raw_options.vignetting, raw_options.vignetting_midpoint, raw_clean.workers(frame.shape[0] * frame.shape[1]))
                        for frame in (image, wide))
     return Photo(path.name, owned_rgb16(image), source_size, is_raw, diagnostics, wb, wide,
-                 wide.shape[:2] if wide is not None else None, ai_missing, used.note if is_raw else '',
+                 wide.shape[:2] if wide is not None else None, ai_missing,
+                 used.note if is_raw else tiff_photos.warning(path) if suffix in ('.tif', '.tiff') else '',
                  lens_sources.look(path, lens_sources.Asked.of(raw_options))[1] if is_raw else None)
 
 def _apply_lighting(linear, optics, light, studio, rays, shape, y, stop, cols=None, lamps=None):

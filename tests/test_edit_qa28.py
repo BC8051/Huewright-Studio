@@ -971,7 +971,10 @@ class Messages(unittest.TestCase):
               'content_guard.py': '^(不支援的|無效的)內容保護', 'film_negative.py': '^(底片轉正參數|片基取樣)',
               'raw_engine.py': '^(RAW 調整需|未辨識的 RAW 顯影方式)', 'model_store.py': r'^U²-Net-P · ',
               'denoise.py': '^等待運算$', 'former_name.py': '', 'desktop.py': '^(7色|視窗正在關閉)$',
-              'failures.py': r'^\['}
+              'failures.py': r'^\[',
+              # (3.2: what is drawn into the picture, in the language chosen for it, whatever that of the program is)
+              'social_window.py': '^(修圖前／修圖後|修图前|修图后|修图前／修图后)$',
+              'photoshop.py': '^(編輯|编辑)$'}               # (in the name of a file)
     # Pieces: the message they are part of is in PUT_TOGETHER.
     PIECES = ('載入底片預設失敗 · ', '7（7 張）', '約 ', '；估算值，可能與 Lightroom 不同。', '；相機記錄的色溫設定。',
               ' 已保留舊版暖度；第一次修改色溫時會移除舊暖度。', ' 滴管／色調仍屬額外顯影後校色。', '原尺寸 · ',

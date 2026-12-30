@@ -16,10 +16,12 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QColorDialog, QComb
 
 from . import capture_info, export_presets, file_dialogs, file_names
 from .export_presets import BUILT_IN
+from .exports import keeps_grain
 from .file_names import NameRule, Part
 from .i18n import exec_localized, localize, set_text, set_tooltip, tr
 from .output_dialog import OutputFinishControls
 from .output_finish import finish_output
+from .output_space import TITLES as SPACES, OutputSpace, smooth_box
 from .social_layout import PHOTO, WHITE, Frame, colour_name, frame_plan, framed
 from .widgets import label, photo_pixmap
 
@@ -60,6 +62,8 @@ def in_words(preset):
         said.append(tr('輸出銳利化'))
     if preset.watermark is not None:
         said.append(tr('浮水印'))
+    if preset.space != 'srgb':
+        said.append(SPACES[preset.space])
     if preset.frame is not None and preset.frame.active:
         if preset.frame.ratio in RATIOS and preset.frame.ratio != PHOTO:
             said.append(tr(RATIOS[preset.frame.ratio]))
@@ -469,6 +473,10 @@ class VersionEditor(QDialog):
         self._row('浮水印', self.mark, self.mark_settings)
         self.metadata = _pick((('保留拍攝與著作資料', True), ('不包含', False)), preset.metadata)
         self.metadata_label = self._row('中繼資料', self.metadata)
+        self.space = OutputSpace(preset.space)
+        self.space_label = self._row('色彩空間', self.space)
+        self.smooth = smooth_box(preset.smooth)
+        rows.addRow('', self.smooth)
         rows.addRow(self._line())
         frame = preset.frame or Frame()
         ratios = [(title, ratio) for ratio, title in RATIOS.items() if ratio != '3:2']
@@ -497,7 +505,7 @@ class VersionEditor(QDialog):
         self.timer.timeout.connect(self._preview)
         for control in (self.kind, self.dimensions, self.sharpen, self.amount, self.metadata, self.where, self.ratio):
             control.currentIndexChanged.connect(self._sync)
-        for control in (self.border, self.paper):
+        for control in (self.border, self.paper, self.space):
             control.changed.connect(self._sync)
         for control in (self.edge, self.quality):
             control.valueChanged.connect(self._sync)
@@ -569,14 +577,17 @@ class VersionEditor(QDialog):
         return replace(self.preset, frame=frame, name=self.preset.name if name == shown_name(self.preset) else name, kind=self.kind.currentData(),
                        long_edge=self.edge.value() if chosen == -1 else chosen, quality=self.quality.value(),
                        metadata=bool(self.metadata.currentData()), sharpen=self.sharpen.currentData(), amount=self.amount.currentData(),
-                       watermark=mark, folder=folder, rule=self.rule.rule())
+                       watermark=mark, folder=folder, rule=self.rule.rule(),
+                       space=self.space.space(), smooth=self.smooth.isChecked())
 
     def _sync(self, *_):
         flat = self.kind.currentData() != 'raw_dng'
         lossy = self.kind.currentData() in ('jpeg', 'webp')
         for control in (self.dimensions, self.edge, self.sharpen, self.mark, self.mark_settings, self.metadata, self.size_label,
-                        self.sharpen_label, self.metadata_label, self.ratio, self.ratio_label, self.border, self.border_label):
+                        self.sharpen_label, self.metadata_label, self.ratio, self.ratio_label, self.border, self.border_label,
+                        self.space, self.space_label):
             control.setEnabled(flat)
+        self.smooth.setEnabled(keeps_grain(self.kind.currentData(), self.quality.value()))
         paper = flat and (self.border.share() > 0 or self.ratio.currentData() != PHOTO)
         self.paper.setEnabled(paper)
         self.paper_label.setEnabled(paper)

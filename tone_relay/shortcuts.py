@@ -27,6 +27,7 @@ from . import capture_info
 from .beside import TITLE as BESIDE_TITLE
 from .failures import describe
 from .i18n import LANGUAGES, exec_localized, listed as in_a_row, tr
+from .photoshop_window import ProgramRow
 from .sidecar import companions
 from .widgets import label
 
@@ -247,6 +248,8 @@ class PreferencesDialog(QDialog):
         self.confirm.setChecked(window.settings.value('delete/confirm', True, type=bool))
         form.addRow(label('語言'), self.language)
         form.addRow(label('匯出介面'), self.export)
+        self.editor = ProgramRow(window.settings)
+        form.addRow(label('修圖程式'), self.editor)
         self.beside = QCheckBox(BESIDE_TITLE)
         self.beside.setToolTip('RAW 是「DSCF0001.xmp」，其他照片是「DSCF0001.JPG.xmp」。照片複製到別的電腦時一起帶走，'
                                '編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。')
@@ -417,6 +420,7 @@ class LightroomCommands:
         shown = self.scopes.isHidden()
         for widget in (self.scopes, self.capture_line, self.scope_picker, self.histogram):
             widget.setVisible(shown)
+        self.fuji_panel.place()
 
     def _brush_size(self, direction):
         # (2.8: the mask brush's size while that brush is in use)
@@ -596,6 +600,7 @@ class LightroomCommands:
         self.settings.setValue('export/interface', dialog.export.currentData())
         self.settings.setValue('delete/confirm', dialog.confirm.isChecked())
         self._set_beside(dialog.beside.isChecked())
+        dialog.editor.store()
         for box, action in ((dialog.fast, self.xtrans_fast_action), (dialog.parallel, self.lens_parallel_action)):
             if box.isChecked() != action.isChecked():
                 action.trigger()
