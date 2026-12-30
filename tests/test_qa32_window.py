@@ -8,7 +8,8 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from PySide6.QtCore import QEvent, QTimer  # noqa: E402
+from PySide6.QtCore import QEvent, Qt, QTimer  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QWidget  # noqa: E402
 
 import test_beside31 as beside31  # noqa: E402
@@ -142,6 +143,26 @@ class TheRowUnderThePhoto(Window):
         w.resize(1380, 865)
         self.quiet(w)
         self.assertEqual([button.short for button in w.modes.buttons()[:2]], [False, False])
+
+
+class EscInTheViewOfTwoPhotos(Window):
+    """With a mask tool or the white balance picker in hand, 兩張並排 kept it in hand unseen: the first Esc put that down and nothing was
+    seen, unless the keyboard was with the two photos."""
+
+    def test_goes_back_at_once(self):
+        for seed, name in enumerate(('a.jpg', 'b.jpg')):
+            self.photo(name, seed)
+        w = self.window()
+        self.select(w, 'a.jpg')
+        for tool in (w._mask_brush, lambda: w._new_mask('linear'), w._white_balance_tool):
+            tool()
+            self.assertTrue(w.canvas.brush or w.canvas.draw_light or w.canvas.pick_color)
+            w.key_actions['side_by_side'].trigger()
+            self.assertTrue(w.compare.on)
+            self.assertFalse(w.canvas.brush or w.canvas.draw_light or w.canvas.pick_color)
+            QTest.keyClick(w, Qt.Key.Key_Escape)
+            self.assertFalse(w.compare.on)
+            self.quiet(w)
 
 
 if __name__ == '__main__':

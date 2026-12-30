@@ -536,6 +536,9 @@ class Compare(QObject):
             window._message('兩張並排需要至少兩張照片。')
             window._sync_view_switch()
             return
+        window._cancel_grade_tool()                     # (as for the eye: a tool for the photo that is not shown now took Esc first)
+        if window.lens_panel.tool is not None:
+            window.lens_panel.choose(None)
         current = window.current if window.current in photos else photos[max(0, window.list.currentRow())]
         self.among = selected if len(selected) > 2 else None
         if len(selected) > 1:
