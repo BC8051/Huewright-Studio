@@ -356,6 +356,11 @@ class Window(resume.Base):
         self.enterContext(patch.object(quit_reason, '_current', lambda: 'event'))
         self.enterContext(patch.object(quit_reason, '_code', lambda event: code))
 
+    def session_ends(self):
+        """The system says that it shuts down; on a Mac the event says so, too."""
+        with patch.object(quit_reason, '_code', lambda event: int.from_bytes(b'shut', 'big')):
+            self.w._session_ends()                              # QGuiApplication.commitDataRequest
+
     def quits(self, code):
         """What Qt does on macOS for every quit: commitDataRequest, then a Quit event, which closes the windows."""
         self.macos(code)
@@ -397,7 +402,7 @@ class Window(resume.Base):
 
     def test_cmd_q_after_a_logout_that_was_called_off(self):
         self.ask()
-        self.w._session_ends()
+        self.session_ends()
         self.quits(None)
         self.assertEqual(len(self.asked), 1)
 
@@ -408,7 +413,7 @@ class Window(resume.Base):
         self.show(1)
         w._change_photo('x', grade=replace(w.current.grade, exposure=.7))
         self.assertTrue(w.pending_saves)
-        w._session_ends()                                       # QGuiApplication.commitDataRequest
+        self.session_ends()
         self.assertEqual(self.in_catalog('photo1.png').grade.exposure, .7)
         with patch.object(closing_work, 'exec_localized', lambda box: self.fail(box.text())):
             w.close()
@@ -416,7 +421,7 @@ class Window(resume.Base):
         self.assertEqual(self.asked, [])
 
     def test_a_shutdown_that_was_called_off_is_forgotten(self):
-        self.w._session_ends()
+        self.session_ends()
         self.assertTrue(self.w._session_is_ending())
         with patch.object(closing_work, 'monotonic', lambda: monotonic() + 3600):
             self.assertFalse(self.w._session_is_ending())
@@ -425,7 +430,7 @@ class Window(resume.Base):
         self.ask()
         self.answer = 'wait'
         self.w.close()
-        self.w._session_ends()
+        self.session_ends()
         self.w.close()
         self.closes()
         self.assertEqual(len(self.asked), 1)

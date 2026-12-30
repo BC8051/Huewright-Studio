@@ -686,10 +686,12 @@ class Box(Window):
             box.camera.setCurrentIndex(box.camera.findData('Kamera 2'))
             box.effects['denoise'][0].setChecked(False)
             self.assertIn('還沒有選要套用什麼', box.note.text())
+            self.assertFalse(box.note.isHidden())
             box.effects['preset'][0].setChecked(True)
             box.preset.setCurrentIndex(box.preset.findData(OTHER))
             box.preset_amount.setValue(30)
-            self.assertEqual((box.note.text(), box.note.isHidden()), ('', True))
+            self.assertEqual(box.note.text(), '')
+            self.assertTrue(box.note.isHidden())
             ok(box)
         self.open(w, first)
         self.assertEqual([rule for _, rule in w.rule_rows], [Rule('Nacht', iso_from=6400, denoise=55, luma_noise=20),

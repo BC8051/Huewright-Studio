@@ -187,5 +187,108 @@ class Menus(Folder):
         wait(lambda: not w.isVisible())
 
 
+class Batch3(Folder):
+    """An album (4-8) of similar photos that are folded (4-10), one of whose files is gone, with a rule for photos that are opened first
+    (4-9), sent to a client (4-11)."""
+    def test_an_album_with_a_folded_group_and_a_photo_that_is_not_there_goes_to_a_client(self):
+        from test_photo_groups32 import scene, taken
+        from tone_relay import client_proof_dialog, desktop, group_view, photo_grid
+        from tone_relay.film import BUILTINS
+        from tone_relay.i18n import localize
+        from tone_relay.open_rules import Rule
+        app = QApplication.instance() or QApplication([])
+        app.setQuitOnLastWindowClosed(False)
+        photos, out = self.folder / 'photos', self.folder / 'out'
+        photos.mkdir()
+        out.mkdir()
+        burst, alone = scene(1), scene(2)
+        for name, image, second in (*((f'a{at + 1}.jpg', taken(burst, dx=4 * at, seed=at), at) for at in range(4)), ('b.jpg', taken(alone), 40)):
+            exif = Image.Exif()
+            exif.get_ifd(0x8769)[36867] = f'2026:12:15 10:00:{second:02}'
+            Image.fromarray(image).save(photos / name, quality=92, exif=exif)
+        settings = QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat)
+        settings.setValue('beside/on', False)
+        w = desktop.MainWindow(settings=settings, data_dir=self.folder / 'data')
+        w.background_looks = False
+
+        def wait(predicate, what=''):
+            end = monotonic() + 60
+            while not predicate():
+                self.assertLess(monotonic(), end, what)
+                app.processEvents()
+                sleep(.004)
+
+        def close():
+            w.close()
+            wait(lambda: w.closed, 'closed')
+            w.deleteLater()
+        self.addCleanup(close)
+        w.show()
+        w.browse_folder(photos)
+        wait(lambda: len(w.photos) == 5 and not w.jobs and not w.thumbnail_running, 'the folder')
+        w._new_album('婚禮', list(w.photos))
+        wait(lambda: w.album_list and not w.jobs, 'the album')
+        monochrome = next(key for key, preset in BUILTINS.items() if preset.category == '黑白')
+        w._set_rules([(None, Rule('黑白', preset=monochrome))], False)
+        wait(lambda: not w.jobs, 'the rule')
+        (photos / 'b.jpg').rename(self.folder / 'elsewhere.jpg')
+        w._open_album(w.album_list[0])
+        wait(lambda: w.album is not None and len(w.photos) == 5 and not w.jobs, 'the album is open')
+        w.groups.set_on(True)
+        wait(lambda: not w.groups.timer.isActive() and w.groups.job is None and not w.jobs and not w.thumbnail_running, 'the groups')
+        w.groups.fold_action.trigger()
+
+        self.assertEqual([shot.title for shot in w.photos], ['a1.jpg', 'b.jpg'])
+        first, gone = w.photos
+        self.assertGreater(np.ptp(np.asarray(Image.open(first.file)).astype(int), axis=2).mean(), 10)
+        self.assertEqual(first.entry.data(photo_grid.GROUP_ROLE), (1, 4, True))
+        self.assertFalse(first.entry.data(photo_grid.MISSING_ROLE))
+        self.assertIsNone(gone.entry.data(photo_grid.GROUP_ROLE))
+        self.assertTrue(gone.entry.data(photo_grid.MISSING_ROLE))
+        self.assertIn('婚禮', w.strip_status.text())
+        self.assertIn('收合 3 張', w.strip_status.text())
+
+        asked, titles, boxes = [], [], []
+
+        def every(box):
+            localize(box)
+            asked.append(box.text())
+            next(button for button in box.buttons() if '全部' in button.text()).click()
+
+        def page(dialog):
+            localize(dialog)
+            if isinstance(dialog, desktop.QMessageBox):
+                boxes.append(dialog.text())
+                return 0
+            titles.append(dialog.title.text())
+            dialog.folder.setText(str(out))
+            dialog.stamp.setChecked(False)
+            dialog.sync()
+            return dialog.DialogCode.Accepted
+        with patch.object(group_view, 'exec_localized', every), patch.object(client_proof_dialog, 'exec_localized', page):
+            w.client_proof.make()
+            wait(lambda: w.batch_job is None and not w.jobs, 'the page')
+        self.assertEqual((len(asked), titles), (1, ['婚禮']))
+        self.assertIn('1 張沒有做出圖片', boxes[-1])
+        made = out / '婚禮'
+        self.assertEqual(sorted(path.name for path in (made / 'photos').iterdir()), ['001.jpg', '002.jpg', '003.jpg', '004.jpg'])
+        for picture in (made / 'photos').iterdir():         # (none of them was ever opened: the rule was asked)
+            pixels = np.asarray(Image.open(picture).convert('RGB')).astype(int)
+            self.assertLess(np.ptp(pixels, axis=2).mean(), 3)
+        self.assertFalse(any(shot.edited for shot in w.photo_index.values()))
+
+        def answer(dialog):
+            dialog.text.setPlainText(f'{w.client_proof.store.all()[0].code}: 1, 3 (2)')
+            wait(lambda: not dialog.timer.isActive() and dialog.places is not None, 'the numbers')
+            return dialog.DialogCode.Accepted
+        with patch.object(client_proof_dialog, 'exec_localized', answer):
+            w.client_proof.take()
+        wait(lambda: not w.jobs, 'the flags')
+        self.assertEqual({path.name: shot.catalog_mark.flag for path, shot in w.photo_index.items() if shot.catalog_mark.flag},
+                         {'a1.jpg': 1, 'a3.jpg': 1})        # (one of them is folded away)
+        w._undo()
+        self.assertFalse(any(shot.catalog_mark.flag for shot in w.photo_index.values()))
+
+
 if __name__ == '__main__':
     unittest.main()

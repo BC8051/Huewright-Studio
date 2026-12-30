@@ -17,8 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QEvent, QItemSelectionModel, QSettings  # noqa: E402
-from PySide6.QtGui import QFont, QFontInfo  # noqa: E402
+from PySide6.QtCore import QItemSelectionModel, QSettings  # noqa: E402
+from PySide6.QtGui import QFont, QFontMetrics  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget  # noqa: E402
 
 from test_capture_info32 import ASCII, SHORT, SHOT, jpeg_of, tiff  # noqa: E402
@@ -66,15 +66,16 @@ class Case(unittest.TestCase):
 class Line(Case):
     def setUp(self):
         super().setUp()
-        # Every change of the font and the style goes to every widget there is: windows of earlier test modules that wait for their
-        # `deleteLater` made 6 minutes of a second here, and more than 30 on the hosts (run 52677897841).
-        self.app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        former, font = self.app.styleSheet(), self.app.font()
-        self.app.setStyleSheet(STYLE + WORKSPACE_STYLE)
-        self.addCleanup(lambda: (self.app.setFont(font), self.app.setStyleSheet(former)))
+        # The style and the letters are given to a place of the line's own, not to the program: with the windows of other tests in
+        # the same process the program takes a minute for each change.
+        self.place = QWidget()
+        self.addCleanup(self.place.deleteLater)
+        self.place.setStyleSheet(STYLE + WORKSPACE_STYLE)
+        self.place.resize(700, 300)
+        self.place.show()
         self.addCleanup(set_language, DEFAULT_LANGUAGE)
         self.line = capture_line.CaptureLine()
-        self.addCleanup(self.line.deleteLater)
+        self.line.setParent(self.place)
         self.line.resize(300, self.line.sizeHint().height())
         self.line.show()
 
@@ -123,11 +124,12 @@ class Line(Case):
         self.assertLess(max(control.geometry().bottom() for control in (*line.cells, line.nothing)), line.names.geometry().top(), what)
 
     def host(self, spacing=100, style=''):
-        """Letters as another host has them: that wide (per cent), and with that style on top."""
+        """Letters as another host has them: that wide (per cent of common ones, unless these are wider already: the boxes of a
+        host without fonts), and with that style on top."""
         font = QFont(self.plain)
-        font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, spacing)
-        self.app.setFont(font)
-        self.app.setStyleSheet(STYLE + WORKSPACE_STYLE + style)
+        common = max(1, min(QFontMetrics(font).averageCharWidth(), round(.6 * capture_line.pixels(font))))
+        wide = max(0, common * spacing / 100 - QFontMetrics(font).averageCharWidth())
+        self.place.setStyleSheet(STYLE + WORKSPACE_STYLE + style + f'QLabel {{ letter-spacing: {wide:.1f}px; }}')
         self.app.processEvents()
 
     def test_nothing_is_cut_but_the_names(self):
@@ -163,7 +165,7 @@ class Line(Case):
         for width in range(usual, 0, -4):                       # as narrow as it takes, whatever the font
             self.line.resize(width, self.line.sizeHint().height())
             self.fits(width)
-            sizes = {QFontInfo(cell.font()).pixelSize() for cell in self.line.cells}
+            sizes = {capture_line.pixels(cell.font()) for cell in self.line.cells}
             self.assertEqual(len(sizes), 1)                     # (all four alike)
             seen.append((*sizes, any(cell.text() != whole for cell, whole in zip(self.line.cells, self.line.values))))
         self.assertFalse(seen[0][1])
@@ -176,8 +178,7 @@ class Line(Case):
 
     def test_the_layout_hears_of_another_height(self):
         """In a panel: the line stands as high as it wants to be after another language and another font, both ways."""
-        panel = QWidget()
-        self.addCleanup(panel.deleteLater)
+        panel = QWidget(self.place)
         layout = QVBoxLayout(panel)
         layout.addWidget(self.line)
         layout.addWidget(QLabel('below'), 1)
