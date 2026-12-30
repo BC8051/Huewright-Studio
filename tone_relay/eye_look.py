@@ -23,7 +23,7 @@ import numpy as np
 
 from .color import as_float, lab_to_linear, linear_to_lab, linear_to_srgb, smoothstep, srgb_to_linear, to_u16
 from .eye_veins import iris_of
-from .portrait_landmarks import EYE_OPENINGS
+from .portrait_landmarks import EYE_OPENINGS, face_axes
 from .portrait_segments import at_shape
 from .skin_steps import _FINDING, IRIS, _found
 
@@ -182,15 +182,35 @@ def _eye(frame, logs, index, side, mesh):
     return Eye(index, side, share(inner), share(outer), tuple(down), upper, lower, brow, iris, bool(closed))
 
 
+def _mesh(frame, face):
+    """The mesh of a face in pixels of the frame, or None. `face_form.mesh_of` takes a head for upright or leaning; whoever lies, or
+    hangs, is turned upright here first, by the detector's eyes and mouth."""
+    from .face_form import _fit, mesh_of
+    h, w = frame.shape[:2]
+    roll, _, _, wide, tall = face_axes(face, w, h)
+    if min(wide, tall) < 22:
+        return None
+    middle, side = np.array(((face[0] + face[2] / 2) * w, (face[1] + face[3] * .48) * h)), 1.5 * max(wide, tall)
+    x0, y0 = np.maximum(0, np.floor(middle - side)).astype(int)
+    x1, y1 = np.minimum((w, h), np.ceil(middle + side)).astype(int)
+    scale = min(1., 400 / max(wide, tall))
+    size = max(1, round((x1 - x0) * scale)), max(1, round((y1 - y0) * scale))
+    part = np.ascontiguousarray(cv2.resize(frame[y0:y1, x0:x1], size, interpolation=cv2.INTER_AREA))
+    unit = np.array((size[0] / (x1 - x0), size[1] / (y1 - y0)))
+    mesh, sure = _fit(part, (middle - (x0, y0)) * unit, roll, side * unit[0])
+    if sure < .5:
+        return mesh_of(frame, face)
+    return np.column_stack((mesh[:, :2] / unit + (x0, y0), mesh[:, 2] / unit[0])).astype(np.float64)
+
+
 def find(frame, analysis):
     """The Eyes of a photo."""
-    from .face_form import mesh_of
     if not len(analysis.faces):
         return Eyes(why='none')
     logs = np.log2(srgb_to_linear(as_float(frame)) + np.float32(FLOOR))
     eyes, small, covered, kept = [], False, False, []
     for index in sorted(range(len(analysis.faces)), key=lambda i: -analysis.faces[i][2] * analysis.faces[i][3]):
-        mesh = mesh_of(frame, analysis.faces[index])
+        mesh = _mesh(frame, analysis.faces[index])
         if mesh is None:
             continue
         low, high = mesh[:, :2].min(0), mesh[:, :2].max(0)
