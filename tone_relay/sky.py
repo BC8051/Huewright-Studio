@@ -85,16 +85,20 @@ def encode(edit):
     return {**data, 'gaps': [list(place) for place in edit.gaps]} if edit.gaps else data
 
 
+def turned(geometry):
+    """(right, down) of the finished picture for a step to the right and one down on the frame: the mirror, then the turn; () where
+    the picture stands as it was taken."""
+    if geometry.turns == 0 and not geometry.flip and not geometry.angle + geometry.rotate:
+        return ()
+    turn = radians(90 * geometry.turns + geometry.angle + geometry.rotate)
+    side = -1. if geometry.flip else 1.
+    return tuple(round(value, 6) + 0. for value in (side * cos(turn), -sin(turn), side * sin(turn), cos(turn)))
+
+
 def facing(optics, geometry):
     """`optics` whose sky stands upright in the finished picture: quarter turns, the mirror and the straightening of the photo
     are made after everything here, and would turn the sky with it."""
-    if not optics.sky.active or (geometry.turns == 0 and not geometry.flip and not geometry.angle + geometry.rotate):
-        return optics if not optics.sky.view else replace(optics, sky=replace(optics.sky, view=()))
-    turn = radians(90 * geometry.turns + geometry.angle + geometry.rotate)
-    side = -1. if geometry.flip else 1.
-    # (right, down) of the finished picture for a step to the right and one down on the frame: the mirror, then the turn
-    view = (side * cos(turn), -sin(turn), side * sin(turn), cos(turn))
-    view = tuple(round(value, 6) + 0. for value in view)
+    view = turned(geometry) if optics.sky.active else ()
     return optics if optics.sky.view == view else replace(optics, sky=replace(optics.sky, view=view))
 
 
@@ -103,6 +107,20 @@ def on_another(optics, target):
     if not optics.sky.active or optics.sky.gaps == target.sky.gaps:
         return optics
     return replace(optics, sky=replace(optics.sky, gaps=target.sky.gaps))
+
+
+def places(optics):
+    """What of these settings is a place in the photo's frame (fractions): the gaps that were pointed at."""
+    return optics.sky.gaps
+
+
+def moved(optics, point):
+    """`optics` with those places taken to another frame (frame_change, a lens correction). `point`: (x, y) before -> (x, y) now.
+    A gap that is outside now is left out."""
+    if not optics.sky.gaps:
+        return optics
+    gaps = tuple(tuple(round(float(v), 5) for v in point(place)) for place in optics.sky.gaps)
+    return replace(optics, sky=replace(optics.sky, gaps=tuple(gap for gap in gaps if 0 <= min(gap) and max(gap) <= 1)))
 
 
 # --- where the sky is -------------------------------------------------------------------------------------------------------

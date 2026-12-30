@@ -15,7 +15,7 @@ import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from tone_relay import creative_rays, i18n, light_scene, look_thumbnail, model_store, parts_final, scene, sky, sky_gaps, sky_store  # noqa: E402
+from tone_relay import creative_rays, frame_change, i18n, light_scene, look_thumbnail, model_store, parts_final, scene, sky, sky_gaps, sky_store  # noqa: E402
 from tone_relay.batch import BatchPhoto, process_batch  # noqa: E402
 from tone_relay.color import Color, as_float, build_cube, linear_to_srgb, srgb_to_linear, to_u16  # noqa: E402
 from tone_relay.copy_settings import IDS, chosen, modified  # noqa: E402
@@ -227,6 +227,16 @@ class Gaps(unittest.TestCase):
             self.assertEqual(sky.decode({**sky.encode(edit), 'gaps': strange}).gaps, ())
         self.assertEqual(len(sky.decode({**sky.encode(edit), 'gaps': [[.1, .1]] * 999}).gaps), sky_gaps.MOST)
 
+    def test_the_places_go_along_when_the_frame_changes(self):
+        state = EditSettings(optics=Optics(sky=replace(self.edit, gaps=((.25, .5), (.99, .9)))))
+        self.assertTrue(frame_change.placed(state))
+        change = frame_change.Change((1000, 800), (960, 800))              # (a margin of 40 px at the right is gone)
+        after = frame_change.moved(state, change).optics
+        self.assertEqual(sky.places(after), ((.26042, .5),))                # (the second one lay in the margin)
+        plain = EditSettings(optics=Optics(sky=self.edit))
+        self.assertFalse(frame_change.placed(plain))
+        self.assertIs(sky.moved(plain.optics, change.point), plain.optics)
+
     def test_another_photo_keeps_its_own(self):
         source = EditSettings(optics=Optics(sky=replace(self.edit, gaps=((.25, .5),))))
         for target in (EditSettings(), EditSettings(optics=Optics(sky=replace(self.edit, gaps=((.7, .7),))))):
@@ -398,31 +408,6 @@ class Pictures(unittest.TestCase):
         region = live.render(image, self.COLOUR, replace(moved, vignette=.4), Retouch(), (), None, Film(), region=(100, 50, 700, 400), **options)[0]
         self.assertLessEqual(np.abs(region.astype(int) - drag[50:400, 100:700]).max(), 1)
 
-    @unittest.skipUnless(creative_rays._native_ready(), 'the native core of the beams is not built here')
-    def test_beams_worked_out_behind_the_preview_come_from_the_new_sky(self):
-        optics = replace(self.optics, rays=creative_rays.new_edit('smoke'))
-        image = load_photo(self.known.path, 1560).image
-        renderer = PreviewRenderer(scopes=False, gpu=False)
-        draw = lambda who: who.render(image, self.COLOUR, optics, Retouch(), (), None, Film(), frame_shape=(H * 3, W * 3))      # noqa: E731
-        with mock.patch.object(creative_rays, 'analysis_inputs', lambda *a, **k: (None, None)):
-            *_, mattes = draw(renderer)
-            waiting = mattes['_rays_waiting']
-            self.assertIs(waiting[0], mattes['_sky'].lay(image))
-            creative_rays.prepare(waiting[0], waiting[1], *waiting[2], lambda: False)
-            pixels, *_, mattes = draw(renderer)
-            self.assertNotIn('_rays_waiting', mattes)               # (it is the light that was worked out)
-            final = draw(PreviewRenderer(scopes=False, gpu=False, rays_final=True))[0]
-        self.assertTrue(np.array_equal(pixels, final))
-
-    @unittest.skipUnless(creative_rays._native_ready(), 'the native core of the beams is not built here')
-    def test_beams_find_depth_and_subject_in_the_photo_itself(self):
-        optics = replace(self.optics, rays=creative_rays.new_edit('smoke'))
-        image, seen = load_photo(self.known.path, 1560).image, []
-        plan = sky.Plan(sky.look(image), sky_store.load(self.optics.sky), self.optics.sky)
-        with mock.patch.object(creative_rays, 'analysis_inputs', lambda frame, *a, **k: seen.append(frame) or (None, None)):
-            render_color(image, build_cube(), optics, use_gpu=False, sky=plan)
-        self.assertEqual([frame is image for frame in seen], [True])        # (the file, as the window does)
-
     def test_the_picture_drawn_as_the_file_has_the_same_sky(self):
         """parts_final.py draws the photo once more on a frame of twice the size: with this sky, looked for no second time."""
         image = resize_photo(load_photo(self.known.path).image, W)
@@ -460,6 +445,34 @@ class Pictures(unittest.TestCase):
             mock.patch.stopall()
             with self.assertRaisesRegex(sky.SkyError, 'EoMT Small'):
                 sky.look(self.known.photo)
+
+
+class Beams(unittest.TestCase):
+    """創意光束 with another sky."""
+    COLOUR, setUp = Pictures.COLOUR, Pictures.setUp
+
+    def test_beams_worked_out_behind_the_preview_come_from_the_new_sky(self):
+        optics = replace(self.optics, rays=creative_rays.new_edit('smoke'))
+        image = load_photo(self.known.path, 1560).image
+        renderer = PreviewRenderer(scopes=False, gpu=False)
+        draw = lambda who: who.render(image, self.COLOUR, optics, Retouch(), (), None, Film(), frame_shape=(H * 3, W * 3))      # noqa: E731
+        with mock.patch.object(creative_rays, 'analysis_inputs', lambda *a, **k: (None, None)):
+            *_, mattes = draw(renderer)
+            waiting = mattes['_rays_waiting']
+            self.assertIs(waiting[0], mattes['_sky'].lay(image))
+            creative_rays.prepare(waiting[0], waiting[1], *waiting[2], lambda: False)
+            pixels, *_, mattes = draw(renderer)
+            self.assertNotIn('_rays_waiting', mattes)               # (it is the light that was worked out)
+            final = draw(PreviewRenderer(scopes=False, gpu=False, rays_final=True))[0]
+        self.assertTrue(np.array_equal(pixels, final))
+
+    def test_beams_find_depth_and_subject_in_the_photo_itself(self):
+        optics = replace(self.optics, rays=creative_rays.new_edit('smoke'))
+        image, seen = load_photo(self.known.path, 1560).image, []
+        plan = sky.Plan(sky.look(image), sky_store.load(self.optics.sky), self.optics.sky)
+        with mock.patch.object(creative_rays, 'analysis_inputs', lambda frame, *a, **k: seen.append(frame) or (None, None)):
+            render_color(image, build_cube(), optics, use_gpu=False, sky=plan)
+        self.assertEqual([frame is image for frame in seen], [True])        # (the file, as the window does)
 
 
 class Window(unittest.TestCase):
@@ -618,6 +631,10 @@ class Window(unittest.TestCase):
             self.window.sky_panel.display(self.window.current)
             self.assertTrue(self.window.sky_panel.model_button.isVisibleTo(self.window.sky_panel.body))
             self.assertFalse(self.window.sky_panel.add_button.isEnabled())
+
+
+if not creative_rays._native_ready():
+    del Beams           # (the native core of the beams is not built here: not there, rather than skipped)
 
 
 if __name__ == '__main__':

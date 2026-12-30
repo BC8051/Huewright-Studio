@@ -25,7 +25,7 @@ import zlib
 import cv2
 import numpy as np
 
-from . import cameras, geometry, match_region, one_person, raw_container
+from . import cameras, geometry, match_region, one_person, raw_container, sky
 from .crop import FULL, valid
 
 _LOG = logging.getLogger(__name__)
@@ -336,7 +336,7 @@ def moved(state, change):
     shape, negative = state.geometry, state.negative
     guides = tuple(filter(None, (_guide(line, change) for line in shape.guides)))
     return replace(
-        state, optics=_optics(state.optics, change),
+        state, optics=sky.moved(_optics(state.optics, change), change.point),
         strokes=tuple(part for stroke in state.strokes for part in _stroke(stroke, change)),
         portrait=one_person.moved(state.portrait, change.point), match_regions=match_region.moved(state.match_regions, change.point),
         negative=replace(negative, sample=_within(change.point(negative.sample))) if negative.sample is not None else negative,
@@ -349,7 +349,7 @@ def placed(state):
     optics, plain = state.optics, type(state.optics)()
     return bool(state.strokes or one_person.places(state.portrait) or match_region.who(state.match_regions) or state.crop != FULL or state.negative.sample is not None or state.geometry.guides
                 or optics.masks or optics.studio_lights or optics.light_shafts != plain.light_shafts
-                or optics.lens != plain.lens or optics.rays.scene
+                or optics.lens != plain.lens or optics.rays.scene or sky.places(optics)
                 or (optics.relight, optics.relight_x, optics.relight_y) != (plain.relight, plain.relight_x, plain.relight_y))
 
 
