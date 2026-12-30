@@ -300,6 +300,8 @@ class SinglePerson:
         return people, people.match((place,)).get(place) if place is not None else None
 
     def _show_people(self):
+        if self.person_chosen[0] is not self.current:
+            self.person_chosen = None, None     # (a photo that was closed is not held)
         self.canvas.people = self.person_marks if self.person_row.pick.isChecked() else None
         self.canvas.update()
 
@@ -362,6 +364,8 @@ class SinglePerson:
         text = tr(NOTES['own'].format(who=titles[place], names=listed(map(tr, names))) if names else NOTES['one'].format(who=titles[place]))
         if person is not None and person.face is None:
             text += ' ' + tr(NOTES['no_face'] if person.skin > SKIN_ENOUGH else NOTES['nothing'])
+        if self.portrait_tabs.checkedId() == 2:
+            text += ' ' + tr(BODY_TIP)
         return text
 
     def _own_names(self, portrait, place):

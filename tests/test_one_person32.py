@@ -196,10 +196,13 @@ class Pixels(unittest.TestCase):
         shape = self.image.shape[:2]
         plain = Retouch(shape=Reshape(jaw=.5))                      # (the first face, the larger of equals)
         other = P.kept(plain, RIGHT, replace(plain, shape=Reshape(eyes=.8, jaw=-.7)))
-        before, after = (retouch_warp(shape, cfg, (), self.analysis).offsets for cfg in (plain, other))
-        half = before.shape[1] // 2
-        self.assertTrue(np.array_equal(before[:, :half], after[:, :half]))
-        self.assertGreater(np.abs(after - before)[:, half:].max(), 0)
+        # (the first one's shoulder reaches up to the second one's cheek: what a change of that face moves ends there)
+        near = P.People(self.analysis.found['people'].persons, np.where(np.arange(1000)[None] < 620, 1, 2).repeat(600, 0).astype(np.uint8))
+        with mock.patch.dict(self.analysis.found, people=near):
+            before, after = (retouch_warp(shape, cfg, (), self.analysis).offsets for cfg in (plain, other))
+        edge = int(.62 * before.shape[1])
+        self.assertTrue(np.array_equal(before[:, :edge], after[:, :edge]))
+        self.assertGreater(np.abs(after - before)[:, edge:].max(), 0)
         main = P.kept(plain, LEFT, replace(plain, shape=Reshape()), main=True)       # none for him, and nothing is left of 0.5
         self.assertIsNone(retouch_warp(shape, main, (), self.analysis))
         steep = P.kept(plain, RIGHT, replace(plain, shape=Reshape(**dict.fromkeys(('face_width', 'jaw', 'cheeks', 'eyes'), -1.))))
@@ -413,6 +416,9 @@ class Window(keys.Window):
         w._choose_person(LEFT)                                      # no face, no skin
         self.assertFalse(w.retouch_knobs['acne'].isEnabled() or w.retouch_knobs['smooth'].isEnabled() or w.shape_knobs['jaw'].isEnabled())
         self.assertIn('沒有找到臉', w.person_row.note.text())
+        w.portrait_tabs.button(2).click()
+        self.assertIn(panel.BODY_TIP, w.person_row.note.text())
+        w.portrait_tabs.button(0).click()
         w._choose_person(None)
         self.assertTrue(knob.isEnabled() and w.retouch_knobs['acne'].isEnabled())
         self.assertEqual(knob.toolTip(), tip)
