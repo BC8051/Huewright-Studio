@@ -2303,12 +2303,6 @@
     "base": "integration/3.1 @ 5ee92b5, fix/3.1.1 merged @ 6957253",
     "owner": "2026-12-30 09:40 (Tokyo): section 5 of the orders of the three rooms; form in the face and closed eyes as samples only, shown first. 12:17: zoom with the pinch of the touchpad, not with the logic of a wheel",
     "status": "first batch merged, hosted tests running; second (colour templates, another sky) under way; not merged into integration, not packaged, not released",
-    "batch_1": [
-      "5-1 match on parts, preview against export: the cause is the colour table on reduced pixels, not the outline; program unchanged",
-      "5-2 one_person.py, one_person_panel.py: single persons of a photo with several",
-      "5-5 samples in benchmarks/portrait_samples: not in the program, the owner decides",
-      "touchpad.py: a pinch zooms, a slide moves"
-    ],
     "known": [
       "hands and clothes of persons who overlap can go to the wrong one",
       "a slide of two fingers cannot be told from the wheel on Windows",
@@ -2316,6 +2310,15 @@
       "no photo of the owner, no RAW with several persons, no physical Mac or Windows"
     ],
     "tests": "see docs/studio/PEOPLE-3.2.md; stored edits against v3.1.0: 432 pictures and 300 results of 60 records, 0 differ",
-    "evidence": "docs/studio/PORTRAIT-3.2.md, docs/studio/PEOPLE-3.2.md, tests/test_one_person32.py, tests/test_touchpad32.py"
+    "evidence": "docs/studio/PORTRAIT-3.2.md, docs/studio/PEOPLE-3.2.md, tests/test_one_person32.py, tests/test_touchpad32.py",
+    "owner_2": "2026-12-30 13:19 (Tokyo): Face Form into the program, yes; closed eyes: no photos to test with, set aside; preview of a match on parts nearer to the file, yes",
+    "done": [
+      "5-1 match on parts, preview against export: the cause is the colour table on reduced pixels, not the outline; program unchanged",
+      "5-2 one_person.py, one_person_panel.py: single persons of a photo with several",
+      "5-5 samples in benchmarks/portrait_samples: not in the program, the owner decides",
+      "touchpad.py: a pinch zooms, a slide moves",
+      "face_form.py: Face Form (臉部立體)",
+      "parts_final.py: the window has a match on parts as the file does, a moment after the preview"
+    ]
   }
 }
