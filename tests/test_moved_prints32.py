@@ -19,7 +19,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
-from PySide6.QtCore import QSettings  # noqa: E402
+from PySide6.QtCore import QCoreApplication, QEvent, QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from tone_relay import moved_photos, photo_prints  # noqa: E402
@@ -532,7 +532,7 @@ class Window(unittest.TestCase):
         if choice:
             settings.setValue('catalog/moved', choice)
         w = self.desktop.MainWindow(settings=settings, data_dir=str(self.folder / 'data'))
-        self.addCleanup(self.close, w)
+        self.addCleanup(self.let_go, w)
         w.show()
         return w
 
@@ -542,6 +542,12 @@ class Window(unittest.TestCase):
         self.wait(lambda: len(w.photos) == count and w.folder == (folder or self.photos), 'folder')
         self.settled(w)
         return w
+
+    def let_go(self, w):
+        """(A hidden window keeps its 33 MB, and a hundred tests have the machine out of memory.)"""
+        self.close(w)
+        w.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def close(self, w):
         if w.isVisible():

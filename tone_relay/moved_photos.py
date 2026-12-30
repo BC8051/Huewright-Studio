@@ -74,7 +74,10 @@ class MovedPhotos:
         (`stored` False: they were a long time ago.)"""
         if self.catalog is None or self.closing or self.closed:
             return
-        for path in map(file_of, paths):
+        paths = {file_of(path) for path in paths}
+        if stored:
+            self._snapshots_saved(paths)
+        for path in paths:
             shot = self.photo_index.get(path)
             if (shot is not None and shot.signature is not None
                     and not (stored and self.catalog.has_read(path, shot.signature))):
@@ -164,11 +167,12 @@ class MovedPhotos:
                     or path in self.moved_asked and path not in held):
                 continue
             now = held.get(path, shot.signature)
-            plain = not shot.edited and shot.catalog_mark == CatalogMark() and not self._copies_of(path)
+            plain = (not shot.edited and shot.catalog_mark == CatalogMark() and not self._copies_of(path)
+                     and path not in self.catalog.with_snapshots)
             since = self.sidecar_since.pop(path, None)
             if since is not None:               # (3.1: it has the settings of the file that came with it)
                 came[path] = now, *since
-            elif not plain and (path in self.catalogued or path in held):
+            elif not plain and (path in self.catalogued or path in held or path in self.catalog.with_snapshots):
                 back[path] = now                # (its record may be the one of before a journey: EditStore._came_back)
             elif plain:                         # (also with a record that says nothing: earlier edits taken back)
                 photos[path] = now
@@ -192,7 +196,7 @@ class MovedPhotos:
                 row = rows.get(Path(record.old))
                 if record.takes or record.revision > (came[path][1] if row is None else max(row.stored)):
                     found[path] = record
-                elif record.copies:         # (3.2: the file has the edits of the photo, and says nothing of its copies)
+                elif record.copies or record.snapshots:     # (3.2: the file has the photo's edits, and says nothing of these)
                     found[path] = replace(record, state=None, mark=None)
             return found, unsure, catalog.unprinted(signatures)
 
@@ -273,7 +277,7 @@ class MovedPhotos:
             mark = CatalogMark(mark.rating or shot.catalog_mark.rating, mark.tag or shot.catalog_mark.tag,
                                mark.flag or shot.catalog_mark.flag)
         same = record.state is None or record.state.says_the_same(EditSettings.from_edit(shot))
-        return None if same and mark == shot.catalog_mark and not record.copies else replace(record, mark=mark)
+        return None if same and mark == shot.catalog_mark and not (record.copies or record.snapshots) else replace(record, mark=mark)
 
     def _offer_moved(self, found, unsure, doubted=frozenset()):
         """`doubted`: photos that were not compared with their settings files yet (`_names_settled`)."""
@@ -311,6 +315,7 @@ class MovedPhotos:
             (self.catalog.note_moved if forward else self.catalog.forget_moved)(held[1], kept=held[2])
         except Exception as error:      # noqa: BLE001 - a catalog that is busy just now: the step itself stands
             _LOG.warning('The earlier records could not be marked: %r', error)
+        self._snapshots_stepped(held[4], forward)
 
     def _tell_unsure(self, count):
         box = QMessageBox(QMessageBox.Icon.Information, '照片改名或搬移',
@@ -330,9 +335,11 @@ class MovedPhotos:
         box = QMessageBox(QMessageBox.Icon.Question, '照片改名或搬移', text, parent=self)
         empty = sum(not record.old for record in found.values())
         copies = sum(len(record.copies) for record in found.values())
+        snapshots = sum(len(record.snapshots) for record in found.values())
         box.setInformativeText('\n'.join(filter(None, (
             tr('編輯、評分、旗標和標籤都會帶過來，可以用復原取消。'),
             tr(f'{copies} 個虛擬副本也會帶過來。') if copies else '',
+            tr(f'{snapshots} 個快照也會帶過來。') if snapshots else '',
             tr(f'其中 {empty} 張沒有編輯過，現在顯示的是之前同名照片的編輯，會拿掉。') if empty else '', doubt))))
         box.setDetailedText('\n'.join(self._moved_line(record.old, path) if record.old else tr(f'{path.name}（沒有編輯過）')
                                       for path, record in found.items()))
@@ -378,6 +385,7 @@ class MovedPhotos:
         former = {path: (record.takes, record.own) for path, record in found.items() if record.takes}
         self.catalog.note_moved(pairs, kept=kept)
         self.catalog.bind({path: record.own for path, record in found.items()})
+        self._bring_snapshots(found)
         # 3.1: the settings file that was left behind goes after its photo (sidecar._bring)
         self.sidecar_former.update({path: Path(old) for old, path in pairs.items()})
         self._forget_pictures([path for path, record in found.items() if record.takes or record.there or record.kept])
@@ -391,7 +399,7 @@ class MovedPhotos:
             self._list_copies()
         # 3.0 (owner: decide the best): taken back with undo, the earlier edits are offered again at the next start,
         # as after 不要. They were marked as brought over for good, and nothing could reach them any more.
-        self.moved_steps = self.undo_history[-1], pairs, kept, former
+        self.moved_steps = self.undo_history[-1], pairs, kept, former, found
         self._marks_changed([change.shot for change in changes if 'catalog_mark' in change.after])
         self._sync()
         if self.current is not None and self.current.path in found:
