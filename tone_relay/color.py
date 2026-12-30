@@ -292,6 +292,10 @@ def _fit_aligned(source, reference, chosen=(None, None)):
         a, b = a[own], b[own]
         if len(a) < 40:
             raise ValueError('無法擬合這組照片的像素對應。')
+    return fit_pairs(a, b)
+
+def fit_pairs(a, b):
+    """The Match that takes each colour `a` as near as a smooth change can to the colour `b` it is paired with (OKLab)."""
     features = _features(a)
     y = b - a
     weights = np.ones(len(a))

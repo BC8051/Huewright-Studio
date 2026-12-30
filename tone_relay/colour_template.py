@@ -3,9 +3,10 @@ name, and laid on other photos.
 
 What is kept
 ------------
-For each part of the person (`match_region.PARTS`) the `color.Colours`: how light its pixels are at eleven steps, and for five
-of them, from dark to light, the middle colour and how far the colours vary round it. 31 numbers. No pixel, no place, nothing of
-the photo, its name or its settings: the photo cannot be made from it again, so the file can be given to anybody.
+Of the skin and the hair the `color.Colours`: how light its pixels are at eleven steps, and for five of them, from dark to
+light, the middle colour and how far the colours vary round it. 36 numbers. Of the clothes, which are many materials, a
+`Palette`: at most sixteen colours and how much of the clothes each one is. No pixel, no place, nothing of the photo, its name
+or its settings: the photo cannot be made from it again, so the file can be given to anybody.
 
 They are measured on the FINISHED picture, with the photo's own grade, film look and match: that is what the user has worked on.
 Where the parts are is found on the picture the preview, the view at 100 % and the file share (`match_region.on_photo`).
@@ -18,6 +19,13 @@ photo with a warm film look would therefore get the template's colours and the l
 grade makes of the part and asks for so much more or less, until the finished colours are those of the template at full strength.
 The strength sliders say how far of that way the photo goes.
 
+Hair and skin are one material each: how their colours are spread in the photo is brought to how they are in the template
+(`color.fit_match`, 'distribution'). For a costume that is wrong as soon as the two photos do not show the same share of each
+material: with the skirt out of the frame, a black bodice went as brown as the jacket. The clothes are therefore not given the
+template's spread but its LIGHT: one gain for each channel, and a little veil, under which each colour of the costume comes to
+lie on some colour of the palette; the skin and the hair of the two photos say the same thing about the light and are asked
+too. What is left between a material and the nearest colour of the palette is then taken away as far as it is small.
+
 The light of the place is not asked for. The colours of a template are what the wig is to look like, in every hall: with the
 white balance of the photo taken into account a wig would stay as different as the lamps are. See
 docs/studio/COLOUR-TEMPLATES-3.2.md.
@@ -29,18 +37,18 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 import json
 import logging
-from math import isfinite
 import os
 from pathlib import Path
 import tempfile
+from typing import NamedTuple
 import unicodedata
 from uuid import uuid4
 
 import cv2
 import numpy as np
 
-from .color import QUANTILES, TONES, Colours, Match, apply_cube, as_float, build_cube, fit_match, lab_to_rgb, rgb_to_lab
-from .imaging import resize_photo
+from .color import (QUANTILES, TONES, Colours, Match, apply_cube, as_float, build_cube, fit_match, fit_pairs, lab_to_linear,
+                    lab_to_rgb, linear_to_lab, rgb_to_lab)
 from .match_region import PARTS, REACH, PartFit, _still_skin
 
 _LOG = logging.getLogger(__name__)
@@ -53,14 +61,44 @@ SAMPLES = 6000              # pixels of a part the grade is tried on
 STEPS = 4                   # how often `fit` looks at what the grade makes of it
 
 
+MATERIALS = 16              # colours of a palette
+LIGHTS = np.log(2) * np.array([[1, 1, 1], [.5, 0, -.5], [-.25, .5, -.25]])      # brighter, warmer, greener: log gains of R, G, B
+VEIL = .05                  # linear light added at most (a lens turned to the sun) or taken away
+WEIGHTS = np.array([.6, 1.4, 1.4])      # of L, a, b in the distance of two materials: a fold is darker, not another material
+ALIKE = .05                 # OKLab: a material this far from the nearest colour of the palette counts half
+EASY = np.array([4e-5, 8e-5, 1.2e-4, 1e-4])     # what a light costs: of two that fit as well, the smaller one
+
+
 class TemplateError(ValueError):
     """Why a file is not taken, as a sentence for the user."""
+
+
+class Palette(NamedTuple):
+    """The colours of clothes: the middles of the groups their pixels fall into."""
+    colours: np.ndarray     # (n, 3) OKLab
+    shares: np.ndarray      # (n,): how much of the clothes each one is; together 1
+
+    @classmethod
+    def of(cls, lab):
+        lab = lab[::max(1, len(lab) // SAMPLES)]
+        middles = [np.median(lab, axis=0)]
+        away = ((lab - middles[0]) ** 2).sum(-1)
+        while len(middles) < MATERIALS:     # (each new one where the others are furthest away, but not at a stray pixel)
+            middles.append(lab[np.argmax(np.where(away > np.quantile(away, .98), 0, away))])
+            away = np.minimum(away, ((lab - middles[-1]) ** 2).sum(-1))
+        middles = np.array(middles, np.float64)
+        for _ in range(12):
+            group = ((lab[:, None] - middles) ** 2).sum(-1).argmin(1)
+            middles = np.array([lab[group == i].mean(0) if (group == i).any() else middles[i] for i in range(MATERIALS)])
+        shares = np.bincount(((lab[:, None] - middles) ** 2).sum(-1).argmin(1), minlength=MATERIALS) / len(lab)
+        kept = shares > .004
+        return cls(middles[kept], shares[kept] / shares[kept].sum())
 
 
 @dataclass(frozen=True, eq=False)
 class Template:
     name: str
-    parts: dict             # {part: Colours}
+    parts: dict             # {part: Colours, of the clothes a Palette}
     id: str = field(default_factory=lambda: uuid4().hex)        # the name of its file
 
     def swatches(self):
@@ -69,9 +107,16 @@ class Template:
 
 
 def swatch(colours):
-    middle = len(colours.centres) // 2
-    lab = np.array([[colours.light[len(colours.light) // 2], *colours.centres[middle]]], np.float32)
+    if isinstance(colours, Palette):        # (where most of the clothes are, not a middle between two materials)
+        near = np.exp(-((colours.colours[:, None] - colours.colours) ** 2).sum(-1) / (2 * ALIKE ** 2)) @ colours.shares
+        lab = colours.colours[None, np.argmax(near)].astype(np.float32)
+    else:
+        lab = np.array([_middle(colours)], np.float32)
     return tuple(int(v) for v in np.rint(np.clip(lab_to_rgb(lab)[0], 0, 1) * 255))
+
+
+def _middle(colours):
+    return np.array([colours.light[len(colours.light) // 2], *colours.centres[len(colours.centres) // 2]])
 
 
 # --- measured ------------------------------------------------------------------------------------------------------------
@@ -85,44 +130,130 @@ def measure(found, finished):
     for part in PARTS:
         own = found.core(part)
         if own is not None:
-            parts[part] = _kept(Colours.of(rgb_to_lab(as_float(small[own]))))
+            parts[part] = _kept((Palette if part == 'clothes' else Colours).of(rgb_to_lab(as_float(small[own]))))
     return parts
 
 
 # --- laid on a photo ------------------------------------------------------------------------------------------------------
 
-def _shown(pixels, match, grade, film):
-    """The `Colours` of the pixels in the finished picture, with this match at full strength."""
-    return Colours.of(rgb_to_lab(np.clip(apply_cube(pixels, build_cube(match, 1., 1., 0., grade, film=film)), 0, 1)[:, 0]))
-
-
 def fit(template, photo, grade=None, film=None):
     """The Match that gives the parts of `photo` (match_region.Parts) the colours of the template in the finished picture."""
+    after = _After(grade, film)
+    pixels = {}
+    for part in PARTS:
+        own = photo.core(part) if part in template.parts else None
+        if own is not None:
+            places = np.flatnonzero(own)
+            pixels[part] = own, photo.picture.reshape(-1, 3)[places[::max(1, len(places) // SAMPLES)]]
     fits = []
-    for part, target in template.parts.items():
-        own = photo.core(part)
-        if own is None:
-            continue
-        places = np.flatnonzero(own)
-        pixels = photo.picture.reshape(-1, 3)[places[::max(1, len(places) // SAMPLES)]][:, None]
-        wanted, best = target, None
-        for step in range(STEPS):
-            made = fit_match(photo.picture, wanted, 'distribution', (own, None), REACH[part])
-            if part == 'skin':
-                made = _still_skin(made)
-            got = _shown(pixels, made, grade, film)
-            off = _apart(got, target)
-            if best is None or off < best[0]:
-                best = off, made
-            wanted = Colours(np.maximum.accumulate(np.clip(wanted.light + target.light - got.light, 0, 1)),
-                             np.clip(wanted.centres + target.centres - got.centres, -.4, .4), target.spreads)
-        fits.append(PartFit(part, best[1]))
-    return replace(nothing(photo.picture), parts=tuple(sorted(fits, key=lambda item: PARTS.index(item.part))))
+    for part, (own, colours) in pixels.items():
+        if part == 'clothes':
+            others = [(np.median(after.lab(pixels[other][1]), axis=0), _middle(template.parts[other]))
+                      for other in ('skin', 'hair') if other in pixels]
+            fits.append(PartFit(part, _fit_clothes(template.parts[part], colours, others, after)))
+        else:
+            fits.append(PartFit(part, _fit_spread(template.parts[part], photo.picture, part, own, colours, after)))
+    return replace(nothing(photo.picture), parts=tuple(fits))
+
+
+class _After:
+    """What the photo's grade and film make of colours, with a match at full strength or without one."""
+
+    def __init__(self, grade, film):
+        self.settings = dict(fine=grade, film=film)
+        self.plain = build_cube(None, 1., 1., 0., **self.settings)
+
+    def lab(self, pixels, match=None):
+        cube = self.plain if match is None else build_cube(match, 1., 1., 0., **self.settings)
+        return rgb_to_lab(np.clip(apply_cube(pixels[:, None], cube), 0, 1)[:, 0])
+
+
+def _fit_spread(target, picture, part, own, pixels, after):
+    """Skin or hair: the spread of its colours to that of the template."""
+    wanted, best = target, None
+    for _ in range(STEPS):
+        made = fit_match(picture, wanted, 'distribution', (own, None), REACH[part])
+        if part == 'skin':
+            made = _still_skin(made)
+        got = Colours.of(after.lab(pixels, made))
+        off = _apart(got, target)
+        if best is None or off < best[0]:
+            best = off, made
+        wanted = Colours(np.maximum.accumulate(np.clip(wanted.light + target.light - got.light, 0, 1)),
+                         np.clip(wanted.centres + target.centres - got.centres, -.4, .4), target.spreads)
+    return best[1]
 
 
 def _apart(first, second):
     """How far two `Colours` are from each other (OKLab)."""
     return float(np.abs(first.light - second.light)[2:-2].mean() + np.linalg.norm(first.centres - second.centres, axis=1).mean())
+
+
+def _lit(linear, lights):
+    """Linear RGB (n, 3) under each of the lights (brighter, warmer, greener, veil), (m, 4): OKLab (m, n, 3)."""
+    lit = linear * np.exp(lights[:, :3] @ LIGHTS)[:, None] + lights[:, 3, None, None] * VEIL
+    return linear_to_lab(np.clip(lit, 0, 1.2).reshape(-1, 3).astype(np.float32)).reshape(len(lights), -1, 3)
+
+
+def _light(own, target, others):
+    """The light under which the colours of a costume (a `Palette`, finished) lie on those of the template. `others`: a colour
+    of the photo and the one of the template that is the same thing (the skin, the hair)."""
+    linear = lab_to_linear(own.colours.astype(np.float32))
+    pairs = [(lab_to_linear(first[None].astype(np.float32)), second) for first, second in others]
+
+    def cost(lights):
+        def far(squares):               # (a material the other photo does not show must not pull)
+            return squares / (1 + squares / ALIKE ** 2)
+        away = ((_lit(linear, lights)[:, :, None] - target.colours) ** 2 * WEIGHTS).sum(-1)
+        total = far(away.min(2)) @ own.shares + .35 * far(away.min(1)) @ target.shares + lights ** 2 @ EASY
+        for first, second in pairs:
+            total += .3 * far(((_lit(first, lights)[:, 0] - second) ** 2 * WEIGHTS).sum(-1))
+        return total
+    # Tried from many lights at once, and from the ones that the skin and the hair name, then downhill from the best of them.
+    starts = [[bright, warm, 0, 0] for bright in (-1.5, -.8, -.4, 0, .4, .8, 1.5) for warm in (-1.2, -.6, 0, .6, 1.2)]
+    for first, second in pairs:
+        gain = np.log(np.maximum(lab_to_linear(second[None].astype(np.float32)), .002) / np.maximum(first, .002))[0]
+        starts.append([*np.clip(np.linalg.solve(LIGHTS.T, gain), -2.5, 2.5), 0])
+    lights = np.array(starts, np.float64)
+    costs = cost(lights)
+    order = np.argsort(costs, kind='stable')[:8]
+    lights, costs = lights[order], costs[order]
+    ways, step = np.vstack([np.eye(4), -np.eye(4)]), .25
+    while step > .004:
+        tried = np.clip(lights[:, None] + ways * step, [-3, -3, -3, -1], [3, 3, 3, 1])
+        found = cost(tried.reshape(-1, 4)).reshape(len(lights), -1)
+        best = found.argmin(1)
+        better = found.min(1) < costs - 1e-9
+        lights = np.where(better[:, None], tried[np.arange(len(lights)), best], lights)
+        costs = np.where(better, found.min(1), costs)
+        if not better.any():
+            step /= 2
+    return lights[costs.argmin()]
+
+
+def _fit_clothes(target, pixels, others, after):
+    """Clothes: the light of the template, then each material to the nearest colour of the palette."""
+    before = after.lab(pixels)
+    own = Palette.of(before)
+    light = _light(own, target, others)[None]
+    goal = _lit(lab_to_linear(before), light)[0]
+    lit = _lit(lab_to_linear(own.colours.astype(np.float32)), light)[0]
+    away = ((lit[:, None] - target.colours) ** 2 * WEIGHTS).sum(-1)
+    near = np.exp(-away / (2 * .02 ** 2)) * target.shares + 1e-12
+    rest = (near @ target.colours / near.sum(1, keepdims=True) - lit) / (1 + away.min(1, keepdims=True) / ALIKE ** 2)
+    belongs = np.exp(-((before[:, None] - own.colours) ** 2).sum(-1) / (2 * ALIKE ** 2)) * own.shares + 1e-9
+    goal += belongs @ rest / belongs.sum(1, keepdims=True)
+    # The match comes before the grade: what has to enter it, so that `goal` comes out.
+    entering = rgb_to_lab(as_float(pixels))
+    wanted, best = entering + goal - before, None
+    for _ in range(STEPS):
+        made = fit_pairs(entering, wanted)
+        got = after.lab(pixels, made)
+        off = float(np.linalg.norm(got - goal, axis=1).mean())
+        if best is None or off < best[0]:
+            best = off, made
+        wanted = np.clip(wanted + goal - got, [0, -.4, -.4], [1, .4, .4])
+    return best[1]
 
 
 def nothing(picture):
@@ -135,6 +266,8 @@ def nothing(picture):
 
 def _kept(colours):
     """The numbers as they are written (so that a template is the same before and after it was stored)."""
+    if isinstance(colours, Palette):
+        return Palette(np.round(colours.colours, 5), np.round(colours.shares, 5))
     return Colours(np.round(np.asarray(colours.light, np.float64), 5), np.round(np.asarray(colours.centres, np.float64), 5),
                    np.round(np.asarray(colours.spreads, np.float64), 8))
 
@@ -148,10 +281,15 @@ def clean_name(name):
     return ' '.join(name.split())[:NAME].strip()
 
 
+def _written(colours):
+    if isinstance(colours, Palette):
+        return {'palette': [[share, *colour] for share, colour in zip(colours.shares.tolist(), colours.colours.tolist())]}
+    return {'light': colours.light.tolist(), 'centres': colours.centres.tolist(),
+            'spreads': [[row[0][0], row[0][1], row[1][1]] for row in colours.spreads.tolist()]}
+
+
 def write(template):
-    parts = {part: {'light': colours.light.tolist(), 'centres': colours.centres.tolist(),
-                    'spreads': [[row[0][0], row[0][1], row[1][1]] for row in colours.spreads.tolist()]}
-             for part, colours in template.parts.items()}
+    parts = {part: _written(colours) for part, colours in template.parts.items()}
     return json.dumps({'kind': KIND, 'version': VERSION, 'name': template.name, 'parts': parts}, ensure_ascii=False, indent=1,
                       allow_nan=False).encode('utf-8')
 
@@ -169,7 +307,15 @@ def _numbers(value, shape, low, high):
     return np.array(taken(value, shape), np.float64)
 
 
-def _colours(data):
+def _colours(part, data):
+    if part == 'clothes':
+        rows = data['palette']
+        if not isinstance(rows, list) or not 1 <= len(rows) <= MATERIALS:
+            raise ValueError('shape')
+        rows = _numbers(rows, (len(rows), 4), -.5, 1.)
+        if rows[:, :2].min() < 0 or rows[:, 2:].max() > .5 or not .9 < rows[:, 0].sum() < 1.1:
+            raise ValueError('range')
+        return Palette(rows[:, 1:], rows[:, 0])
     light = _numbers(data['light'], (len(QUANTILES),), 0., 1.)
     if np.any(np.diff(light) < 0):
         raise ValueError('order')
@@ -201,7 +347,7 @@ def read(data, id=None):
     if not name:
         raise TemplateError('範本沒有可用的名稱。')
     try:
-        found = {part: _colours(parts[part]) for part in PARTS if part in parts}
+        found = {part: _colours(part, parts[part]) for part in PARTS if part in parts}
     except (ValueError, TypeError, KeyError, OverflowError):
         found = {}
     if not found:
