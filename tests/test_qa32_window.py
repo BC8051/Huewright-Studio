@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PySide6.QtCore import QEvent, QTimer  # noqa: E402
-from PySide6.QtWidgets import QApplication, QMenu  # noqa: E402
+from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QWidget  # noqa: E402
 
 import test_beside31 as beside31  # noqa: E402
 
@@ -61,6 +61,27 @@ class TheMenuOfTheSimilarPhotos(Window):
         self.assertTrue(w.groups.on_action.isChecked())
         w._show_imported()
         self.open(w)
+
+
+def chinese(root):
+    """What can be read in a window and is Chinese."""
+    texts = [text for one in root.findChildren(QWidget) for name in ('text', 'title', 'toolTip', 'placeholderText', 'accessibleName')
+             if callable(getattr(one, name, None)) and isinstance(text := getattr(one, name)(), str)]
+    texts += [box.itemText(row) for box in root.findChildren(QComboBox) for row in range(box.count())]
+    return [text for text in (root.windowTitle(), *texts) if any('\u3400' <= letter <= '\u9fff' for letter in text)]
+
+
+class TheImportWindowInTheLanguageOfTheProgram(Window):
+    """It is made when it is opened for the first time. A program that was in English by then showed it in Chinese."""
+
+    def test_opened_first_in_english(self):
+        w = self.window(folder=False)
+        w._select_language('en')
+        w.card_import.open()
+        self.addCleanup(w.card_import.put_away)
+        self.assertEqual(chinese(w.card_import.dialog), [])
+        w._select_language('zh-Hant')
+        self.assertEqual(w.card_import.dialog.windowTitle(), '從記憶卡匯入')
 
 
 if __name__ == '__main__':

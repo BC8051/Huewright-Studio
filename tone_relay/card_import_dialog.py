@@ -23,7 +23,7 @@ from .card_import import (FOLDERS, MAIN, SECOND, Choice, NoRoom, Progress, Stopp
                           tidy)
 from .card_journal import Busy, Journal
 from .file_names import DATE_FORMS, NameRule, Part
-from .i18n import listed, set_text, tr
+from .i18n import listed, localize, set_text, tr
 from .widgets import ACCENT, label
 
 PLACES = {MAIN: '目的地', SECOND: '備份'}
@@ -425,6 +425,7 @@ class CardImport:
         dialog.cancel_button.clicked.connect(self.give_up)
         dialog.close_button.clicked.connect(self.put_away)
         dialog.folder_button.clicked.connect(self._show_folder)
+        localize(dialog)                                # (it is made when it is first opened: the language was chosen before)
         self.retranslate()
 
     def put_away(self):
