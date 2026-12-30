@@ -19,7 +19,7 @@ from PySide6.QtCore import QEvent, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 import test_removal_resume30 as resume  # noqa: E402
-from tone_relay import closing as closing_work, desktop, i18n, removal, sidecar  # noqa: E402
+from tone_relay import closing as closing_work, desktop, i18n, quit_reason, removal, sidecar  # noqa: E402
 from tone_relay.edit_state import EditStore  # noqa: E402
 
 
@@ -350,6 +350,57 @@ class Window(resume.Base):
         self.assertEqual(self.stored('photo0.png'), (1, 1))
 
     # ---- the end of the session ----
+    def macos(self, code):
+        """`code`: the reason in the Apple event that asks for the quit, None for Cmd+Q."""
+        self.enterContext(patch.object(quit_reason, 'sys', SimpleNamespace(platform='darwin')))
+        self.enterContext(patch.object(quit_reason, '_current', lambda: 'event'))
+        self.enterContext(patch.object(quit_reason, '_code', lambda event: code))
+
+    def quits(self, code):
+        """What Qt does on macOS for every quit: commitDataRequest, then a Quit event, which closes the windows."""
+        self.macos(code)
+        self.w._session_ends()
+        self.w.close()
+
+    def test_cmd_q_on_macos_is_asked_about(self):
+        """Qt sends commitDataRequest there for Cmd+Q too, which was taken for the end of the session."""
+        self.ask()
+        self.quits(None)
+        self.assertEqual(len(self.asked), 1)
+        self.assertFalse(self.w.closing or self.w.closed)
+        self.assertEqual(len(self.w._repairs_under_way()), 1)
+
+    def test_cmd_q_on_macos_during_an_export(self):
+        asked = []
+        with patch.object(self.w, '_exporting', lambda: True), \
+                patch.object(self.w, '_stop_export_to_close', lambda: asked.append(1)):
+            self.quits(None)
+        self.assertEqual(asked, [1])
+        self.assertFalse(self.w.closing or self.w.closed)
+
+    def test_macos_logs_out(self):
+        self.ask()
+        self.quits(int.from_bytes(b'rlgo', 'big'))
+        self.closes()
+        self.assertEqual(self.asked, [])
+
+    def test_macos_logs_out_during_the_wait(self):
+        """And without commitDataRequest: a Qt that was built without it."""
+        self.ask()
+        self.answer = 'wait'
+        self.w.close()
+        self.macos(int.from_bytes(b'shut', 'big'))
+        with patch.object(desktop.QApplication, 'topLevelWidgets', staticmethod(lambda: [self.w])):
+            desktop.Application.event(self.app, QEvent(QEvent.Type.Quit))
+        self.closes()
+        self.assertEqual(len(self.asked), 1)
+
+    def test_cmd_q_after_a_logout_that_was_called_off(self):
+        self.ask()
+        self.w._session_ends()
+        self.quits(None)
+        self.assertEqual(len(self.asked), 1)
+
     def test_the_system_shuts_down(self):
         """No question may hold it, and what has been edited is in the catalog before the answer to the system."""
         w = self.w

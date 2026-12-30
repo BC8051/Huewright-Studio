@@ -100,7 +100,7 @@ from .retouch import (Analysis, Retouch, Stroke, analyze, analyze_pose, has_reto
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
-from . import match_region, match_report
+from . import match_region, match_report, quit_reason
 from .moved_photos import MovedPhotos
 from .beside import SCAN, SettingsBeside
 from .closing import WorkAtClose
@@ -8674,12 +8674,18 @@ def _end_process(result):
 class Application(QApplication):
     """Cmd+Q, the Dock's Quit and the like while a batch runs. Qt first closes the modal window that is open, and
     closing the batch's own window means "stop after this photo": the export ended early without a question, and
-    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close)."""
+    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close).
+    3.2: when macOS logs out or shuts down, no question may hold it. The window looks for that in the event that is
+    handled now (`quit_reason`), also where Qt has not sent `commitDataRequest` before."""
 
     def event(self, event):
         if event.type() == QEvent.Type.Quit:
-            window = next((window for window in self.topLevelWidgets() if isinstance(window, MainWindow)
-                           and (window.batch_progress is not None or window.close_waits is not None)
+            windows = [window for window in self.topLevelWidgets() if isinstance(window, MainWindow)]
+            if quit_reason.reason():
+                for window in windows:
+                    window._session_ends()
+            window = next((window for window in windows
+                           if (window.batch_progress is not None or window.close_waits is not None)
                            and not window.closing), None)
             if window is not None:
                 event.ignore()
