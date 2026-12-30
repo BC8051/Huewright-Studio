@@ -16,7 +16,7 @@ import zlib
 
 import numpy as np
 
-from . import cameras, denoise_order, frame_change, glow2, mask_grade
+from . import cameras, denoise_order, frame_change, glow2, lens_checked, mask_grade
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -324,9 +324,10 @@ def _load_grade(data):
 # look 2: the RAW look 'adaptive' (adaptive_tone.py); an earlier build shows 'standard'
 # glow 2: glow, halation, bloom and black mist of version 2 (glow2.py); an earlier build shows its own
 # selections 2: AI selections found before the noise reduction (denoise_order.py); an earlier build finds them after it in the file
+# lens_manual 1: the manual vignetting of the loaded frame (lens_manual.py); an earlier build leaves it out
 # match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
-            'eye_veins': 1, 'selections': denoise_order.VERSION}
+            'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1}
 
 
 def feature_levels(state):
@@ -352,6 +353,8 @@ def feature_levels(state):
         levels['match'] = 2
     if state.portrait.eye_veins:
         levels['eye_veins'] = 1
+    if state.raw.vignetting:
+        levels['lens_manual'] = 1
     return levels
 
 
@@ -399,6 +402,10 @@ def _pack_raw(raw):
     packed = asdict(raw)
     if raw.adaptive == RawOptions().adaptive:       # (left out at its default, for the same reason as in `_pack_optics`)
         del packed['adaptive']
+    if raw.lens_known == lens_checked.NOW:
+        del packed['lens_known']
+    if not raw.vignetting:
+        del packed['vignetting'], packed['vignetting_midpoint']
     return packed
 
 
@@ -415,9 +422,10 @@ def _pack_optics(optics):
     return data
 
 
-def encode_state(state, frame=True):
+def encode_state(state, frame=True, path=None):
     """`frame`: with the marks of a stored record: by what version it was made (`frame_change`), and that the lens
-    correction is off for the sake of the edits. Without them it says how the photo looks, no more."""
+    correction is off for the sake of the edits. Without them it says how the photo looks, no more. `path`: the photo a stored
+    record is for; its ending decides about the first mark (`frame_change.version_for`)."""
     settings = state.changes()
     del settings['lens_kept']
     if not state.match_regions:         # (left out at its default, for the same reason as in `_pack_optics`)
@@ -434,7 +442,7 @@ def encode_state(state, frame=True):
     if levels:
         settings['features'] = levels
     if frame:
-        settings['frame'] = frame_change.VERSION
+        settings['frame'] = frame_change.version_for(path)
         if state.lens_kept and state.raw.lens_correction == 'off':
             settings['lens_kept'] = True
     payload = json.dumps({'version': 1, 'settings': settings}, separators=(',', ':'),
@@ -456,7 +464,7 @@ def look_digest(state, path=None):
         if state.raw.lens_correction == 'off':
             state = frame_change.with_lens(state, 'embedded')
         else:
-            lens = 'lens 3.1'
+            lens = 'lens 3.2' if frame_change.lens_corrected(path, 2) else 'lens 3.1'
     name = encode_state(state, frame=False) + lens.encode('ascii')
     return sha1(name + cameras.renewed(path).encode('utf-8') if path is not None else name).hexdigest()
 
@@ -493,16 +501,16 @@ def _made(data):
     return made if type(made) is int else int(bool(made))
 
 
-def before_lens(encoded):
-    """Whether a record is from 3.0.1 or earlier (`frame_change.keep_lens`)."""
-    return _made(_settings_of(encoded)) < 2
+def made_by(encoded):
+    """What `frame` says in a stored record (`frame_change.keep_lens`)."""
+    return _made(_settings_of(encoded))
 
 
 def decode_state(encoded, notes=None, path=None):
     """notes, when given, collects features this build does not understand (see FEATURES). `path`: the photo the
     record is for; what a version before 3.0.1 placed on a frame that has since lost its empty margin is then taken
-    to where it belongs (`frame_change.carry_over`), and an edited photo of 3.0.1 or earlier keeps its picture where
-    the lens is corrected since 3.1 (`frame_change.keep_lens`)."""
+    to where it belongs (`frame_change.carry_over`), and an edited photo of an earlier version keeps its picture where
+    the lens is corrected since (`frame_change.keep_lens`)."""
     data = _settings_of(encoded)
     if notes is not None:
         notes.update(newer_features(data))
@@ -578,7 +586,9 @@ def decode_state(encoded, notes=None, path=None):
                    else 'vignetting' if placed else 'embedded',
                    _number(develop.get('ai_denoise', 0.), 0, 1),
                    _number(develop.get('distortion', 0.), -100, 100),
-                   _number(develop.get('adaptive', 1.), 0, 2)),
+                   _number(develop.get('adaptive', 1.), 0, 2), lens_checked.NOW,
+                   vignetting=_number(develop.get('vignetting', 0.), -100, 100),
+                   vignetting_midpoint=_number(develop.get('vignetting_midpoint', 50.), 0, 100) if develop.get('vignetting') else 50.),
         Negative(negative.get('mode') if negative.get('mode') in NEGATIVE_MODES else 'off',
                  _pair(negative['sample']) if negative.get('sample') is not None else None,
                  _number(negative.get('exposure', 0.), -3, 3), _number(negative.get('contrast', 1.), .5, 2.)),
@@ -593,12 +603,13 @@ def decode_state(encoded, notes=None, path=None):
     if _bounded(optics.get('denoise_order'), 1, (1, 99)) >= denoise_order.VERSION and denoise_order.mixes(state.optics):
         state = replace(state, optics=replace(state.optics, denoise_order=denoise_order.VERSION))
     made = _made(data)
-    if made >= 2:
-        kept = data.get('lens_kept') is True and state.raw.lens_correction == 'off'
-        return replace(state, lens_kept=True) if kept else state
+    if made >= 2 and data.get('lens_kept') is True and state.raw.lens_correction == 'off':
+        state = replace(state, lens_kept=True)
     if path is None:
         return state
-    return frame_change.keep_lens(state if made else frame_change.carry_over(state, path), path)
+    if made > 2:
+        return frame_change.keep_list(state, path, _bounded(develop.get('lens_known'), made, (3, made)))
+    return frame_change.keep_lens(state if made else frame_change.carry_over(state, path), path, made)
 
 
 def _load_match_p1(data):
@@ -1197,7 +1208,7 @@ class EditStore:
                                                 ((name, int(when)) for name in names)), wait)
 
     def save_many(self, records, *, marks=()):
-        edits = tuple((_key(path), *signature, revision, encode_state(state)) for path, signature, revision, state in records)
+        edits = tuple((_key(path), *signature, revision, encode_state(state, path=path)) for path, signature, revision, state in records)
         marks = tuple((_key(path), signature, revision, info) for path, signature, revision, info in marks)
         replaced = {name for name, *_ in edits if name in self.unread or name in self.changed}
         self._run(lambda db: self._save_many(db, edits, marks, replaced))

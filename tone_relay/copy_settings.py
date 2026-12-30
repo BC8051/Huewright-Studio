@@ -13,7 +13,7 @@ from dataclasses import fields, replace
 from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QPushButton,
                                QVBoxLayout)
 
-from . import denoise_order, glow2
+from . import denoise_order, glow2, lens_checked
 from .color import Color
 from .edit_state import EditSettings
 from .frame_change import placed
@@ -107,6 +107,10 @@ def chosen(source, target, groups):
     if 'detail' in groups and _keeps_lens(source, target, groups):
         result['raw'] = replace(result['raw'], lens_correction=target.raw.lens_correction)
         result['lens_kept'] = target.lens_kept
+    if 'detail' in groups:
+        # (which list of lenses a photo knows is its own, until another correction is chosen for it)
+        chosen_one = result['raw'].lens_correction != target.raw.lens_correction
+        result['raw'] = replace(result['raw'], lens_known=lens_checked.NOW if chosen_one else target.raw.lens_known)
     if 'portrait' in groups:
         result['portrait'] = portrait_for(source.portrait, source if 'strokes' in groups else target)
     if groups & {'effects', 'film'}:
@@ -177,10 +181,10 @@ def modified(settings, plain=None):
     for name, _, table in PARTS:
         mine, theirs = getattr(settings, name), getattr(plain, name)
         # (The version of glow says nothing alone: it is there for a glow slider, or for a film look, which is not 效果. Nor does
-        # the order of the noise reduction.)
+        # the order of the noise reduction, or the list of lenses a photo was edited with.)
         changed.update(group for group, names in table.items()
                        if not all(_same(getattr(mine, field), getattr(theirs, field)) for field in names
-                                  if field not in ('glow_model', 'denoise_order')))
+                                  if field not in ('glow_model', 'denoise_order', 'lens_known')))
     changed.update(group for group, names in WHOLE.items()
                    if not all(_same(getattr(settings, field), getattr(plain, field)) for field in names))
     if not (settings.portrait.in_use or plain.portrait.in_use):

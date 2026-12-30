@@ -6,7 +6,8 @@ For each photo and each edit (AI masks, the content guard, both, a lamp on the s
 two of the four, in 1/255, the time of the settled preview, and how often a network that selects was run. `--order 1`: the edit as
 3.1.0 made it (a tree that has no `Optics.denoise_order` knows no other). The files' SHA-256 are kept to compare two trees.
 A photo of at most 1560 px is best: the window's frame is then the file's. The slider is moved three times ('slider s': one of
-them), as an edit in the window: an edit of 3.1.0 becomes a new one with the first.
+them), as an edit in the window: an edit of 3.1.0 becomes a new one with the first. `--times`: only the times, of the window and
+of the 100 % view (first, and after a move of the slider), for photos of many megapixels; no files.
 """
 import argparse
 from dataclasses import fields, replace
@@ -27,6 +28,7 @@ def main():
     parser.add_argument('out')
     parser.add_argument('photos', nargs='+')
     parser.add_argument('--order', type=int, default=2)
+    parser.add_argument('--times', action='store_true')
     options = parser.parse_args()
     sys.path.insert(0, str(Path(options.tree).resolve()))
     import tone_relay
@@ -81,6 +83,16 @@ def main():
                 now = denoise_order.settled(moved, now) if ordered else moved
                 renderer.render(preview.image, colour, now, *edit[2:], frame_shape=preview.size[::-1])
             slider, again = (perf_counter() - began) / 3, runs[0]
+            if options.times:
+                row = {'settled s': round(settled, 2), 'runs': opened, 'slider s': round(slider, 2), 'slider runs': again}
+                view = PreviewRenderer(scopes=False, keep_going=True)
+                for step, optics in (('100% s', state.optics), ('100% slider s', now)):
+                    runs[0], began = 0, perf_counter()
+                    view.render(full, colour, optics, *edit[2:], frame_shape=preview.size[::-1], origin=preview.image)
+                    row[step], row[step.replace(' s', ' runs')] = round(perf_counter() - began, 2), runs[0]
+                result[f'{photo.name} | {name}'] = row
+                print(photo.name, '|', name, row, flush=True)
+                continue
             seen['100%'] = PreviewRenderer(scopes=False, keep_going=True).render(
                 full, *edit, frame_shape=preview.size[::-1], origin=preview.image)[0]
             with TemporaryDirectory(ignore_cleanup_errors=True) as folder:

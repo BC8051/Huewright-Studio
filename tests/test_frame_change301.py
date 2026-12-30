@@ -269,7 +269,7 @@ class Records(unittest.TestCase):
         for name in ('margin.ARW', 'other.ARW'):
             (self.root / name).write_bytes(b'photo')
         # 3.1 also takes the lens correction off such records (tests/test_lens_records31.py): here only the frame counts.
-        as_is = patch.object(frame_change, 'keep_lens', side_effect=lambda state, path: state)
+        as_is = patch.object(frame_change, 'keep_lens', side_effect=lambda state, path, *made: state)
         as_is.start()
         self.addCleanup(as_is.stop)
 
@@ -279,7 +279,7 @@ class Records(unittest.TestCase):
         first = decode_state(old, path=path)
         self.assertFalse(first.says_the_same(FULL_EDIT))
         stored = encode_state(first)
-        self.assertEqual(json.loads(zlib.decompress(stored))['settings']['frame'], frame_change.VERSION)
+        self.assertEqual(json.loads(zlib.decompress(stored))['settings']['frame'], frame_change.version_for('photo.ARW'))
         second = decode_state(stored, path=path)
         self.assertEqual(encode_state(second), stored)
         self.assertEqual(encode_state(decode_state(old, path=path)), stored)        # (and the old one again, the same)
@@ -304,7 +304,7 @@ class Records(unittest.TestCase):
 
     def old_record(self, store, path):
         path.write_bytes(b'photo ' + path.name.encode())
-        with patch.object(edit_state, 'encode_state', lambda state: encode_state(state, frame=False)):
+        with patch.object(edit_state, 'encode_state', lambda state, path=None: encode_state(state, frame=False)):
             store.save_many([(path, file_signature(path), time_ns(), FULL_EDIT)])
 
     def test_the_catalog_and_a_renamed_file(self):
@@ -328,7 +328,7 @@ class Records(unittest.TestCase):
         path = self.root / 'margin.ARW'
         path.write_bytes(b'photo')
         expected = frame_change.carry_over(FULL_EDIT, path)
-        with patch.object(adobe, 'encode_state', lambda state: encode_state(state, frame=False)):
+        with patch.object(adobe, 'encode_state', lambda state, path=None: encode_state(state, frame=False)):
             adobe.save_raw_sidecar(path, FULL_EDIT)
         beside = adobe.sidecar_path(path)
         self.assertTrue(adobe.read_photo_settings(path).says_the_same(expected))

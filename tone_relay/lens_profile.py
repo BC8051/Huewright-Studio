@@ -165,9 +165,10 @@ def _understood(found):
     return distortion, light
 
 
-def read(path, mode='embedded'):
+def read(path, mode='embedded', known=None):
     """The lens tables of the RAW file at `path` for the correction `mode` (one of MODES), or None when the mode
-    is 'off', the file carries none, or what it carries is not understood. Never raises for a damaged file."""
+    is 'off', the file carries none, or what it carries is not understood. Never raises for a damaged file. `known`: the list of
+    checked lenses that counts (`RawOptions.lens_known`), None: the newest."""
     if mode not in MODES:
         raise ValueError('未辨識的鏡頭校正方式')
     if mode == 'off' or not enabled():
@@ -178,7 +179,7 @@ def read(path, mode='embedded'):
         return None
     if found is None:
         from . import lens_makers
-        return lens_makers.read(path, mode)
+        return lens_makers.read(path, mode) if known is None else lens_makers.read(path, mode, known)
     distortion, light = _understood(found)
     if mode == 'vignetting':
         distortion = None

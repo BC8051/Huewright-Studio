@@ -911,7 +911,7 @@ class RemovalPanel(QScrollArea):
         def work(report):
             from .preview import PreviewRenderer
             image = load_photo(source, raw_options=raw, negative=negative).image
-            pixels, warp, *_ = PreviewRenderer(scopes=False).render(
+            pixels, warp, *_ = PreviewRenderer(scopes=False, rays_final=True).render(
                 image, *snapshot, light_frame=lambda: light_scene.frame(source, image, raw, negative, held))
             back = load_photo(background).image if background else None
             write_cutout(path, pixels, mask, warp, back, geometry, crop)

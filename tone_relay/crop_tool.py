@@ -204,26 +204,28 @@ class CropCommands:
         name = next(key for key, item in self.geometry_knobs.items() if item is knob)
         value = knob.value / knob.divisor
         if name == 'distortion':
-            bend = value
-            if bend == shot.raw.distortion:
-                return
-            # Distortion bends the frame itself (raw_engine.RawOptions.distortion): the photo is loaded again,
-            # as for the lens correction, when the slider is let go. 2.8: until then the canvas follows the drag
-            # with the picture it has, bent as far as the slider says.
-            dragging = knob.slider.isSliderDown()
-            if self._change_photo('變形', knob=knob, raw=replace(shot.raw, distortion=bend)):
-                if not (dragging and self._bend_preview(shot, bend)):
-                    self._queue_preview()
+            self._frame_changed(knob, '變形', dict(distortion=value),
+                                lambda pixels, shown: geo.redistort(pixels, shown.distortion, value))
             return
         g = replace(shot.geometry, **{name: value})
         if name in ('vertical', 'horizontal', 'rotate') and value != getattr(shot.geometry, name):
             g = replace(g, upright='off', guides=())         # a slider moved by hand: no longer what Upright found
         self._set_geometry('幾何', g, knob=knob)
 
-    def _bend_preview(self, shot, bend):
-        """Show the settled preview bent to the Distortion `bend` (`geometry.redistort`: an approximation made from
+    def _frame_changed(self, knob, title, values, draw):
+        """A slider of the frame itself (raw_engine.RawOptions.distortion and, 3.2, the manual vignetting): the photo is
+        loaded again, as for the lens correction, when the slider is let go. 2.8: until then the canvas follows the drag
+        with the picture it has, changed as far as the slider says: `draw(pixels, the RawOptions they were made with)`."""
+        shot = self.current
+        raw = replace(shot.raw, **values)
+        if raw != shot.raw and self._change_photo(title, knob=knob, raw=raw):
+            if not (knob.slider.isSliderDown() and self._bend_preview(shot, draw)):
+                self._queue_preview()
+
+    def _bend_preview(self, shot, draw):
+        """Show the settled preview as `draw` makes it (`geometry.redistort`, `lens_manual.Held`: approximations made from
         the picture on screen; nothing is loaded or recorded here). False when there is no settled picture of the
-        photo to bend, and the drag then goes on as before 2.8."""
+        photo to draw on, and the drag then goes on as before 2.8."""
         from .preview import PreviewProgress
         from .widgets import photo_image
         held, canvas = self.bend_drag, self.canvas
@@ -235,7 +237,7 @@ class CropCommands:
                 self.bend_drag = None
                 return False
             held = self.bend_drag = {
-                'shot': shot, 'photo': shot.photo, 'pixels': pixels, 'shown': decoded[0].distortion,
+                'shot': shot, 'photo': shot.photo, 'pixels': pixels, 'shown': decoded[0],
                 'before': canvas.before, 'compare': shot.compare_photo.image if shot.compare_photo is not None else None}
         # A frame of the unbent picture that is still on its way (a drag frame, a settled render) is not shown.
         self._cancel_running_preview()
@@ -243,9 +245,9 @@ class CropCommands:
         self.live_revision = self.preview_revision
         for timer in (self.preview_timer, self.live_timer, self.detail_timer):
             timer.stop()
-        canvas.after = photo_image(geo.redistort(held['pixels'], held['shown'], bend))
+        canvas.after = photo_image(draw(held['pixels'], held['shown']))
         if canvas.mode != 'after' and held['compare'] is not None:
-            canvas.before = photo_image(geo.redistort(held['compare'], held['shown'], bend))
+            canvas.before = photo_image(draw(held['compare'], held['shown']))
         canvas.live_after = canvas.detail_after = canvas.detail_before = None
         canvas.update()
         self._show_preview_progress(PreviewProgress('快速預覽 · 鬆開後處理'), active=False)
