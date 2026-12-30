@@ -19,10 +19,11 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt  # noqa: E402
+from PySide6.QtGui import QHelpEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from tone_relay import history_steps, moved_photos  # noqa: E402
+from tone_relay import history_panel, history_steps, moved_photos  # noqa: E402
 from tone_relay.color import Match  # noqa: E402
 from tone_relay.edit_state import CatalogMark, EditSettings  # noqa: E402
 from tone_relay.photo_copies import number_of  # noqa: E402
@@ -60,6 +61,19 @@ def one_by_one(self, *, forward):
             self._fit_parts(entry)
     self._moved_stepped(entry, forward)
     self._copies_stepped((entry,))          # (3.2)
+
+
+def fits(test, button):
+    """What a button of the narrow column shows is inside it; what is left out is in the tip. (A host without fonts draws boxes twice
+    as wide as letters.)"""
+    shown, room = button.shown_text(), button.width()
+    test.assertLessEqual(button.fontMetrics().horizontalAdvance(shown), room)
+    if shown != button.text():
+        test.assertTrue(shown.endswith('…') and button.text().startswith(shown[:-1]), shown)
+        tips = []
+        with patch.object(history_panel.QToolTip, 'showText', lambda _place, text, _widget: tips.append(text)):
+            QApplication.sendEvent(button, QHelpEvent(QEvent.Type.ToolTip, QPoint(3, 3), button.mapToGlobal(QPoint(3, 3))))
+        test.assertTrue(tips and tips[0].startswith(button.text()), tips)
 
 
 class Way(unittest.TestCase):
@@ -534,7 +548,7 @@ class List(Window):
                 corner = part.mapTo(side, QPoint(part.width(), part.height()))
                 self.assertLessEqual(corner.x(), side.width())
                 self.assertLessEqual(corner.y(), side.height())
-            self.assertGreaterEqual(w.snapshot_button.width(), w.snapshot_button.sizeHint().width())
+            fits(self, w.snapshot_button)
             self.assertGreater(w.step_rows.height(), 200)
 
 

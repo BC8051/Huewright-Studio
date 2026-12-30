@@ -11,24 +11,23 @@ A snapshot is kept in the catalog (snapshots.py); to apply one is a step like an
 history_steps.py."""
 from datetime import datetime
 import logging
-from pathlib import Path
 
-from PySide6.QtCore import QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtCore import QEvent, QRect, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (QFrame, QInputDialog, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QStackedWidget,
-                               QStyle, QStyledItemDelegate, QVBoxLayout)
+                               QStyle, QStyledItemDelegate, QStyleOptionButton, QStylePainter, QToolTip, QVBoxLayout)
 
 from .adobe import xml_text
 from .edit_state import EditSettings, _key
-from .failures import describe
 from .history_steps import HistorySteps
-from .i18n import exec_localized, set_text, set_tooltip, tr
+from .i18n import exec_localized, set_tooltip, tr
 from .widgets import label
 
 TITLE = '步驟與快照'
 MAKE = '建立快照'
 ONLY_HERE = '快照只存在這台電腦的編輯目錄裡，不會寫進照片旁邊的設定檔（XMP）。評分、旗標和標籤不在快照裡。'
-PAGE = 'workspace/side'                 # the setting: which of the two the left column has
+PAGE = 'workspace/side'                 # the setting: which of these the left column has
+PAGES = 'folders', 'steps', 'albums'    # (album_panel.py)
 NOTE, STATE, ENTRY = (Qt.ItemDataRole.UserRole + role for role in (1, 2, 3))
 NOW, DONE, UNDONE = range(3)            # STATE of a step
 START = object()                        # ENTRY of the row before the first step
@@ -76,7 +75,33 @@ class Rows(QStyledItemDelegate):
         painter.restore()
 
 
-def _rows(name):
+class ShortButton(QPushButton):
+    """A button of the narrow column: in a language, or with fonts, that need more room than there is its text is shortened, and the
+    tip begins with the whole of it. (It asked for its width before, and the column with it.)"""
+
+    def shown_text(self):
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        room = self.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, self).width()
+        return self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, room)
+
+    def minimumSizeHint(self):
+        return QSize(60, super().minimumSizeHint().height())
+
+    def paintEvent(self, _event):
+        painter, option = QStylePainter(self), QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = self.shown_text()
+        painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
+
+    def event(self, event):
+        if event.type() == QEvent.Type.ToolTip and self.shown_text() != self.text():
+            QToolTip.showText(event.globalPos(), '\n'.join(filter(None, (self.text(), self.toolTip()))), self)
+            return True
+        return super().event(event)
+
+
+def make_rows(name):
     rows = QListWidget()
     rows.setObjectName('Steps')
     rows.setAccessibleName(name)
@@ -102,13 +127,13 @@ class HistoryPanel(HistorySteps):
         column.setContentsMargins(12, 14, 8, 12)
         column.setSpacing(7)
         column.addWidget(label('快照', 'Section'))
-        self.snapshot_button = QPushButton(MAKE + '…')
+        self.snapshot_button = ShortButton(MAKE + '…')
         self.snapshot_button.clicked.connect(self._make_snapshot)
         set_tooltip(self.snapshot_button, ONLY_HERE)
         column.addWidget(self.snapshot_button)
         self.snapshot_note = label('快照用一個名字記住照片現在的編輯，隨時可以回來。', 'Meta', True)
         column.addWidget(self.snapshot_note)
-        self.snapshot_rows = _rows('快照')
+        self.snapshot_rows = make_rows('快照')
         self.snapshot_rows.itemClicked.connect(lambda item: self._apply_snapshot(item.data(ENTRY)))
         self.snapshot_rows.itemActivated.connect(self._row_activated)
         self.snapshot_rows.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -118,7 +143,7 @@ class HistoryPanel(HistorySteps):
         column.addWidget(label('編輯步驟', 'Section'))
         self.step_note = label('做過的編輯會一步一步列在這裡，點一下就回到那一步。', 'Meta', True)
         column.addWidget(self.step_note)
-        self.step_rows = _rows('編輯步驟')
+        self.step_rows = make_rows('編輯步驟')
         self.step_rows.itemClicked.connect(self._step_clicked)
         self.step_rows.itemActivated.connect(self._row_activated)
         column.addWidget(self.step_rows, 1)
@@ -131,7 +156,9 @@ class HistoryPanel(HistorySteps):
         self.side.setMaximumWidth(folders.maximumWidth())
         self.side.addWidget(folders)
         self.side.addWidget(panel)
-        self.side.setCurrentIndex(1 if self.settings.value(PAGE) == 'steps' else 0)
+        self.side.addWidget(self._build_album_page())
+        kept = self.settings.value(PAGE)
+        self.side.setCurrentIndex(PAGES.index(kept) if kept in PAGES else 0)
         self.snapshots_known = {}           # path -> [Snapshot] as read last
         self.snapshots_stale = set()        # photos whose snapshots are exchanged with their next save
         self.steps_shown = None             # what the list of the steps was made from
@@ -140,6 +167,8 @@ class HistoryPanel(HistorySteps):
         self.steps_timer.timeout.connect(self._show_steps)
         self.left_rail.buttons['steps'].clicked.connect(self._show_side_steps)
         self.left_rail.buttons['folders'].clicked.connect(lambda _on: self._side_page(0))
+        self.left_rail.buttons['albums'].clicked.connect(self._show_albums)
+        set_tooltip(self.left_rail.buttons['albums'], '相簿：收集各資料夾的照片')
         set_tooltip(self.left_rail.buttons['steps'], '編輯步驟與快照')
         return self.side
 
@@ -149,25 +178,31 @@ class HistoryPanel(HistorySteps):
         view_menu.addAction(TITLE, self._show_side_steps)
         self.folder_action.triggered.connect(lambda on: self._side_page(0) if on else None)     # (F7 is for the folders)
 
-    def _show_side_steps(self, on=True):
+    def _show_side(self, name, on):
         if on:
-            self._side_page(1)
+            self._side_page(PAGES.index(name))
         self._set_panel_preference('folders', on)
+
+    def _show_side_steps(self, on=True):
+        self._show_side('steps', on)
 
     def _side_page(self, index):
         self.side.setCurrentIndex(index)
-        self.settings.setValue(PAGE, 'steps' if index else 'folders')
+        self.settings.setValue(PAGE, PAGES[index])
         self._sync_side()
 
     def _sync_side(self):
-        """Which of the two the column has is said by the buttons beside it."""
-        shown, steps = self.side.isVisibleTo(self), self.side.currentIndex() == 1
-        for key, on in (('folders', shown and not steps), ('steps', shown and steps)):
+        """Which of them the column has is said by the buttons beside it."""
+        shown, page = self.side.isVisibleTo(self), PAGES[self.side.currentIndex()]
+        for key in PAGES:
             button = self.left_rail.buttons[key]
-            if button.isChecked() != on:
-                button.setChecked(on)
-        if steps:
+            if button.isChecked() != (shown and key == page):
+                button.setChecked(shown and key == page)
+        self._give_waiting()
+        if page == 'steps':
             set_tooltip(self.edge_left, tr('隱藏步驟與快照' if shown else '顯示步驟與快照'))
+        elif page == 'albums':
+            set_tooltip(self.edge_left, tr('隱藏相簿' if shown else '顯示相簿'))
         self._steps_changed()
 
     def _steps_open(self):
@@ -221,6 +256,8 @@ class HistoryPanel(HistorySteps):
 
     def _about_step(self, step):
         """(its name, whose it is when that is not the shown photo alone, whether it was only elsewhere)."""
+        if not step.changes:                # (a step of an album: album_panel.AlbumStep)
+            return tr(step.title), getattr(step, 'name', ''), False
         shots = list(dict.fromkeys(change.shot for change in step.changes))
         here = self.current in shots
         note = '' if here and len(shots) == 1 else tr(f'共 {len(shots)} 張照片') if len(shots) > 1 else shots[0].title if shots else ''
@@ -269,8 +306,9 @@ class HistoryPanel(HistorySteps):
         wanted = sum(rows.sizeHintForRow(row) for row in range(min(len(known), 5)))
         rows.setFixedHeight(wanted + 2 * rows.frameWidth())
 
-    def _store_snapshot(self, work, done):
-        """`work(catalog)` on the thread of the catalog's saves; `done(what it gave)` when it is stored. A closing window waits."""
+    def _store_snapshot(self, work, done, quiet=False):
+        """`work(catalog)` on the thread of the catalog's saves; `done(what it gave)` when it is stored. A closing window waits.
+        `quiet`: the user has not asked for it."""
         catalog = self.catalog
 
         def complete(result, error):
@@ -284,7 +322,7 @@ class HistoryPanel(HistorySteps):
             elif not self.closing:
                 done(result)
                 self._look_for_snapshots()
-        key = self._job(lambda _: work(catalog), complete, busy=False, pool=self.save_pool)
+        key = (self._quiet_job if quiet else self._job)(lambda _: work(catalog), complete, busy=False, pool=self.save_pool)
         self.save_jobs.add(key)
 
     def _ask_name(self, title, name):
@@ -392,16 +430,16 @@ class HistoryPanel(HistorySteps):
         return box.clickedButton() is delete
 
     # ---- after a rename (moved_photos.py) ----
-    def _bring_snapshots(self, found):
-        """The snapshots of photos that get their earlier edits (path -> MovedRecord). Where another photo gives way to one, both
-        are exchanged with the save of its record; else they are brought now."""
-        exchanged = {path: record.snapshots for path, record in found.items() if record.takes}
-        self.catalog.due_snapshots.update((_key(path), rows) for path, rows in exchanged.items())
+    def _bring_rows(self, found):
+        """The snapshots, and the places in albums, of photos that get their earlier edits (path -> MovedRecord). Where another photo
+        gives way to one, both are exchanged with the save of its record; else they are brought now."""
+        exchanged = {path: record for path, record in found.items() if record.takes}
+        self.catalog.due_rows.update((_key(path), record) for path, record in exchanged.items())
         self.snapshots_stale.update(exchanged)
-        photos = {path: (self.photo_index[path].signature, record.snapshots) for path, record in found.items()
-                  if record.snapshots and not record.takes}
+        photos = {path: (self.photo_index[path].signature, record) for path, record in found.items()
+                  if (record.snapshots or record.albums or record.opened) and not record.takes}
         if photos:
-            self._store_snapshot(lambda catalog: catalog.bring_snapshots(photos), lambda _: None)
+            self._store_snapshot(lambda catalog: catalog.bring_rows(photos), lambda _: self._albums_moved())
 
     def _snapshots_saved(self, files):
         """The records of these photos are stored: the exchanged snapshots are with them."""
@@ -409,16 +447,19 @@ class HistoryPanel(HistorySteps):
         self.snapshots_stale -= stale
         if self.current is not None and self.current.file in stale and self._steps_open():
             self._look_for_snapshots()
+        if stale:
+            self._albums_moved()
 
     def _snapshots_stepped(self, found, forward):
         """Undo or redo has passed the step that brought them."""
         if forward:
-            self._bring_snapshots(found)
+            self._bring_rows(found)
             return
         for path, record in found.items():
             if record.takes:
-                self.catalog.due_snapshots.pop(_key(path), None)
+                self.catalog.due_rows.pop(_key(path), None)
                 self.snapshots_stale.add(path)
-        rows = {path: record.snapshots for path, record in found.items() if record.snapshots and not record.takes}
+        rows = {path: record for path, record in found.items() if (record.snapshots or record.albums or record.opened)
+                and not record.takes}
         if rows:
-            self._store_snapshot(lambda catalog: catalog.take_back_snapshots(rows), lambda _: None)
+            self._store_snapshot(lambda catalog: catalog.take_back_rows(rows), lambda _: self._albums_moved())

@@ -26,6 +26,8 @@ TOOLS = (
     Tool('grid', '格狀檢視', '照片', 'grid gallery catalog 格状检视 縮圖 缩略图'),
     Tool('eyes', '只看眼睛', '照片', 'eyes eye face faces cull culling 眼睛 眼 臉 脸 人臉 人脸 對焦點 对焦点 挑片 選片 选片'),
     Tool('steps', '編輯步驟與快照', '步驟', 'history steps undo redo snapshot snapshots version versions 歷史 历史 步驟 步骤 快照 版本 復原 撤销 重做'),
+    Tool('open_rules', '開檔自動套用規則…', '照片', 'rules rule open import first default defaults iso 開檔 打開 规则 規則 自動 自动 預設 预设'),
+    Tool('albums', '相簿', '相簿', 'album albums collection collections 相簿 相册 收藏 集合'),
     Tool('side_by_side', '兩張並排比較', '照片', 'compare side by side two photos survey candidate burst cull 並排 并排 比較 比较 兩張 两张 挑片 選片 选片 連拍 连拍'),
     Tool('similar', '相似照片', '照片', 'similar photos group stack burst series eyes shut closed blink 相似 分組 分组 堆疊 堆叠 收合 展開 展开 連拍 连拍 閉眼 闭眼 眨眼 挑片'),
     Tool('match', '參考追色', '追色', 'match 調色 reference 参考追色 白平衡'),

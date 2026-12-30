@@ -110,6 +110,15 @@ class Snapshots(Folder):
         self.assertEqual((new['optics']['denoise_order'], new['features']['selections']), (denoise_order.VERSION,) * 2)
 
 
+class Signs(unittest.TestCase):
+    def test_every_sign_of_a_photo_in_the_list_has_a_number_of_its_own(self):
+        """Groups (4-10) and albums (4-8) had each taken the next free one: a group would have been drawn as a photo that is not there."""
+        from tone_relay import photo_grid
+        roles = {name: int(value) for name, value in vars(photo_grid).items() if name.endswith('_ROLE')}
+        self.assertGreaterEqual(len(roles), 5)
+        self.assertEqual(len(set(roles.values())), len(roles), roles)
+
+
 class Beams(Folder):
     """Two photos side by side (4-6) and 創意光束 at the quality of the file (fix/3.1.1): what is seen at 100 % is what the file has."""
     def test_side_by_side_has_the_light_of_the_file(self):

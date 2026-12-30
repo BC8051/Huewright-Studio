@@ -2,10 +2,10 @@
 
     python benchmarks/catalog32/earlier_versions.py <tree of v3.1.0> [<tree of v3.0.1> ...]
 
-This version makes a catalog, with virtual copies of an edited and of an unedited photo, and with named snapshots, also of a photo
-that has nothing else; each earlier one, a process of its own with
+This version makes a catalog, with virtual copies of an edited and of an unedited photo, with named snapshots, with an album, and with
+photos that were opened under a rule, also of photos that have nothing else; each earlier one, a process of its own with
 its own code, opens it, reads all, stores an edit and a rating, looks for renamed photos, makes a daily copy; then this version opens
-what it left. After that all photos are renamed, and the earlier one is asked for them first (it must know nothing of the copies and the snapshots)."""
+what it left. After that all photos are renamed, and the earlier one is asked for them first (it must know nothing of the copies, the snapshots and the album)."""
 from contextlib import closing
 from dataclasses import replace
 import json
@@ -58,6 +58,7 @@ def main():
     import numpy as np
     from tone_relay.color import Color
     from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, file_signature
+    from tone_relay.open_rules import Gift, Rule
     from tone_relay.photo_copies import path_of
 
     def ask(tree, *arguments):
@@ -96,7 +97,17 @@ def main():
                                       (bare, 'first', 5.4), (bare, 'second', 5.5)):
                 file = paths[2] if name == 'of the copy' else path
                 store.add_snapshot(path, file_signature(file), name, EditSettings(grade=Color(exposure=value)))
-            store.make_prints({path: file_signature(path) for path in (*paths, bare)})
+            member = photos / 'member.raf'          # nothing but a place in an album
+            member.write_bytes(np.random.default_rng(96).bytes(250_000))
+            album = store.add_album('album')
+            inside = [paths[5], path_of(paths[2], 1), solo, member]
+            store.put_in_album(album.id, [(path, file_signature(paths[2] if path == inside[1] else path)) for path in inside])
+            opened = photos / 'opened.raf'          # opened under a rule and never edited
+            opened.write_bytes(np.random.default_rng(95).bytes(260_000))
+            store.save_rules([(None, Rule('rule', denoise=40))])
+            store.keep_given([store.give(path, file_signature(path), Gift(EditSettings(grade=Color(exposure=.33)), ('rule',)))
+                              for path in (opened, bare)])
+            store.make_prints({path: file_signature(path) for path in (*paths, bare, member, opened)})
             before = tables(store.location)
             told = ask(tree, top, photos)
             assert Path(told['module']).is_relative_to(Path(tree).resolve()), told['module']
@@ -115,11 +126,17 @@ def main():
             assert [(copy.number, round(copy.state.grade.exposure, 1), copy.mark) for copy in again.copies[paths[2]]] == [
                 (1, 2.1, CatalogMark(1, 'copy', 1)), (2, 2.2, CatalogMark(2, 'copy', 1))]
             assert [one.name for one in again.snapshots(bare)] == ['second', 'first']
+            assert [place.path for place in again.album_photos(album.id)[0]] == inside and [one.count for one in again.albums()] == [4]
+            again.read_many([opened, bare])
+            assert [again.states[again.given[path].name].grade.exposure for path in (opened, bare)] == [.33, .33]
+            assert [rule.name for _, rule in again.rules()] == ['rule']
             for index, path in enumerate(paths):
                 path.rename(photos / f'new{(index * 3) % 8}.raf')
             plain.rename(photos / 'newplain.raf')
             solo.rename(photos / 'newsolo.raf')
             bare.rename(photos / 'newbare.raf')
+            member.rename(photos / 'newmember.raf')
+            opened.rename(photos / 'newopened.raf')
             told = ask(tree, top, photos, 'renamed')
             assert told == {'moved': {'newsolo.raf': 'solo.raf'}, 'unsure': 8}, told    # (the burst, as it always was)
             now, fresh = sorted(photos.iterdir()), EditStore(store.location)
@@ -127,7 +144,13 @@ def main():
             assert [path.name for path in have] == ['newsolo.raf']  # (stored by the earlier one, which left the copy behind)
             found, unsure = fresh.find_moved({path: file_signature(path) for path in now if path not in have},
                                              back={path: file_signature(path) for path in have})
-            assert (len(found), unsure) == (11, 0)
+            assert (len(found), unsure) == (13, 0)
+            assert len(found.pop(photos / 'newopened.raf').opened) == 1 == len(found[photos / 'newbare.raf'].opened)
+            for path, record in found.items():      # (as the window does)
+                if record.albums:
+                    fresh.bring_rows({path: (file_signature(path), record)})
+            assert [place.path.name for place in fresh.album_photos(album.id)[0]] == ['new7.raf', 'new6.raf', 'newsolo.raf', 'newmember.raf']
+            found.pop(photos / 'newmember.raf')
             solo = found.pop(photos / 'newsolo.raf')
             assert [row[2] for row in solo.snapshots] == ['solo']
             bare = found.pop(photos / 'newbare.raf')
@@ -140,7 +163,7 @@ def main():
             for path, record in found.items():
                 index = int(Path(record.old).stem)
                 assert path.read_bytes() == np.random.default_rng(index).bytes(400_000)
-            print('  opened again here: all edits, the 4 copies and the 5 snapshots there; 11 of 11 renamed photos recognised with '
+            print('  opened again here: all edits, the 4 copies, the 5 snapshots, the album, the rule and what it gave there; 13 of 13 renamed photos recognised with '
                   'theirs, also the one the earlier version had stored under its new name')
 
 
