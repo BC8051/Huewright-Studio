@@ -343,6 +343,15 @@ class Pictures(unittest.TestCase):
             final = draw(PreviewRenderer(scopes=False, gpu=False, rays_final=True))[0]
         self.assertTrue(np.array_equal(pixels, final))
 
+    @unittest.skipUnless(creative_rays._native_ready(), 'the native core of the beams is not built here')
+    def test_beams_find_depth_and_subject_in_the_photo_itself(self):
+        optics = replace(self.optics, rays=creative_rays.new_edit('smoke'))
+        image, seen = load_photo(self.known.path, 1560).image, []
+        plan = sky.Plan(sky.look(image), sky_store.load(self.optics.sky), self.optics.sky)
+        with mock.patch.object(creative_rays, 'analysis_inputs', lambda frame, *a, **k: seen.append(frame) or (None, None)):
+            render_color(image, build_cube(), optics, use_gpu=False, sky=plan)
+        self.assertEqual([frame is image for frame in seen], [True])        # (the file, as the window does)
+
     def test_the_picture_drawn_as_the_file_has_the_same_sky(self):
         """parts_final.py draws the photo once more on a frame of twice the size: with this sky, looked for no second time."""
         image = resize_photo(load_photo(self.known.path).image, W)

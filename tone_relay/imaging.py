@@ -1575,6 +1575,9 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 ai_mattes = resolve_render_mattes(image, optics, gpu=use_gpu and accelerator.enabled, require_active=True)
             if depth is _AUTO_DEPTH:
                 depth, _ = resolve_render_depth(image, optics, gpu=use_gpu and accelerator.enabled)
+            if rays_on and rays_inputs is None:
+                from . import creative_rays
+                rays_inputs = creative_rays.analysis_inputs(rays_source, gpu=use_gpu and accelerator.enabled, progress=rays_progress)
             image = rays_source = sky.lay(image, sky_progress(rays_progress))
             maps_source = maps_source if maps_source is None else sky.lay(maps_source)
         optics = replace(optics, sky=SkyEdit())
