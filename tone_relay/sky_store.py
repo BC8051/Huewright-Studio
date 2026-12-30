@@ -194,5 +194,5 @@ def load(edit):
         picture = np.ascontiguousarray(picture[..., ::-1])
         picture.flags.writeable = False
         _HELD.insert(0, (edit.photo, about['kept'], picture))
-        del _HELD[2:]
+        del _HELD[1:]                       # (72 MB: what a photo on screen shows is held by its sky.Plan)
         return picture

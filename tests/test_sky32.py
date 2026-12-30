@@ -16,7 +16,8 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from tone_relay import i18n, light_scene, look_thumbnail, model_store, scene, sky, sky_store  # noqa: E402
-from tone_relay.color import as_float, build_cube, linear_to_srgb, srgb_to_linear, to_u16  # noqa: E402
+from tone_relay.batch import BatchPhoto, process_batch  # noqa: E402
+from tone_relay.color import Color, as_float, build_cube, linear_to_srgb, srgb_to_linear, to_u16  # noqa: E402
 from tone_relay.copy_settings import chosen, modified  # noqa: E402
 from tone_relay.edit_state import EditSettings, decode_state, encode_state, look_digest, newer_features  # noqa: E402
 from tone_relay.exports import Formats, export_photo  # noqa: E402
@@ -288,6 +289,18 @@ class Pictures(unittest.TestCase):
             light_scene.forget()
             self.assertTrue(np.array_equal(view, self.file(optics)))        # exported without having been opened
 
+    def test_a_batch_of_photos_nobody_has_opened(self):
+        photos = [BatchPhoto(self.known.path, None, Color(), optics, Retouch(), (), None, None, .65, .85, .4)
+                  for optics in (self.optics, Optics(), Optics(sky=replace(self.optics.sky, photo='cd' * 32, name='gone.jpg')))]
+        folder = self.known.folder / 'batch'
+        folder.mkdir()
+        done = process_batch(photos, destination=folder, formats=Formats(png=True))
+        first, plain = (cv2.imread(str(result.outputs[0]), cv2.IMREAD_UNCHANGED)[..., ::-1] for result in done[:2])
+        self.assertTrue(np.array_equal(first, self.file(self.optics)))
+        self.assertFalse(np.array_equal(first, plain))
+        self.assertEqual(list(done[2].outputs), [])
+        self.assertIn('gone.jpg', done[2].problems[0])
+
     def test_later_steps_see_the_new_sky_and_selections_the_old(self):
         """A warm tint for the whole picture lies on the new sky; a mask of the bright parts is that of the photo."""
         image = load_photo(self.known.path, 1560).image
@@ -405,6 +418,24 @@ class Window(unittest.TestCase):
         self.assertEqual(window.current.optics.sky, sky.SkyEdit())
         self.assertTrue(np.array_equal(window.preview_pixels, plain))
         self.assertFalse(panel.knobs['height'].isVisibleTo(panel.body))
+
+    def test_the_sky_goes_to_other_photos_with_the_settings(self):
+        window = self.window
+        second = self.known.folder / 'second.png'
+        cv2.imwrite(str(second), cv2.imread(str(self.known.path))[:, ::-1])
+        window.sky_panel.add_file(self.known.sky_file)
+        self.until(lambda: window.current.optics.sky.active)
+        self.settled()
+        window._copy_photo_settings()
+        first = window.current
+        window.add_files([str(second)])
+        self.until(lambda: len(window.photos) == 2)
+        self.until(lambda: window.current is not None and window.current.path == second and window.current.photo is not None)
+        window._paste_photo_settings()
+        self.settled()
+        self.assertEqual(window.current.optics.sky, first.optics.sky)
+        self.assertEqual(window.display_ai_mattes.get('_skipped'), {})
+        self.assertIsNotNone(window.display_ai_mattes.get('_sky'))
 
     def test_a_turn_of_the_photo_keeps_the_sky_upright(self):
         window = self.window

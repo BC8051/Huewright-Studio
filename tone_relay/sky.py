@@ -215,6 +215,23 @@ class Area:
         mixed = cv2.GaussianBlur(mixed.astype(np.float32), (0, 0), 14 * unit) / np.maximum(cv2.GaussianBlur(ground, (0, 0), 14 * unit), .02)
         held = (held / (held + .06) * (1 - smoothstep(.03, .15, mixed)))[..., None]
         near = near * held + least * (1 - held)
+        # A trunk or a thick branch is broader and calmer than leaves with sky between them: it has its own colour, however
+        # pale, and is no mixture of sky and shade.
+        if leafy.any():
+            smooth = cv2.GaussianBlur(gray, (0, 0), 3.5 * unit)
+            rough = np.sqrt(np.maximum(cv2.GaussianBlur(gray * gray, (0, 0), 3.5 * unit) - smooth * smooth, 0))
+            like_sky = cv2.GaussianBlur(_project(linear, old, near)[0], (0, 0), 2.5 * unit)
+            sky_seen = cv2.GaussianBlur((np.abs(colours - linear_to_srgb(old)).max(-1) < .10 + grain).astype(np.float32), (0, 0), 4 * unit)
+            body = ((coarse < .5) & (like_sky < .7) & (sky_seen < .04) & (rough < .12 + grain)).astype(np.uint8)    # (no sky in it)
+            body = cv2.morphologyEx(cv2.morphologyEx(body, cv2.MORPH_CLOSE, disc(3)), cv2.MORPH_OPEN, disc(6))
+            _, pieces, boxes, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(body, cv2.MORPH_CLOSE, disc(9)))
+            long = np.hypot(boxes[:, 2], boxes[:, 3]) > 45 * unit       # (a calm spot between twigs is small)
+            long[0] = False
+            body = cv2.morphologyEx(body * long[pieces].astype(np.uint8), cv2.MORPH_CLOSE, disc(16))      # (over its knots)
+            body = (body * ((coarse < .5) & (like_sky < .75) & (sky_seen < .04))).astype(np.float32)
+            wood = _spread(linear, body, ((4 * unit, 1.), (12 * unit, .02)))
+            at = (smoothstep(.08, .35, cv2.GaussianBlur(body, (0, 0), 5 * unit)) * smoothstep(0., .1, leafy))[..., None]
+            near = near * (1 - at) + wood * at
         # The brightest the foreground gets nearby: what is left of a pixel when its sky is out is not brighter.
         most = cv2.dilate(np.where(outer[..., None], linear, 0), disc(9))
         most = np.maximum(cv2.GaussianBlur(most, (0, 0), 4 * unit) * held, near) * 1.15 + .01

@@ -201,6 +201,7 @@ class PreviewRenderer:
             self.portrait_settings = None
             self.hair_analysis = None
             self.hair_plan = None
+            self.sky_plan = None
         elif self.live and not based and self.working is None:
             self.working = resize_photo(source, 520)
             self.portrait_settings = None
