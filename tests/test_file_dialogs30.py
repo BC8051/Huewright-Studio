@@ -14,7 +14,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from PySide6.QtCore import QAbstractEventDispatcher, QFileInfo, QSettings, QThread, QTimer, Qt  # noqa: E402
 from PySide6.QtGui import QAbstractFileIconProvider  # noqa: E402
-from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QPushButton  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QLineEdit, QMessageBox, QPushButton  # noqa: E402
 
 from tone_relay import file_dialogs, i18n  # noqa: E402
 
@@ -36,7 +36,7 @@ class Dialogs(unittest.TestCase):
         self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
         self.seen = []
         # A timer that is started again while the window is being shown is now and then forgotten by the loop (glib) until something else
-        # wakes it: a hand on the mouse, or nobody, for ever (once in 1500 times, run 52738331987).
+        # wakes it: a hand on the mouse, or nobody, for ever (once in 1500 times here, with eight processes beside each other).
         stop, loop = Event(), QAbstractEventDispatcher.instance()
 
         def wake():
@@ -86,7 +86,9 @@ class Dialogs(unittest.TestCase):
         with patch.object(QFileDialog, 'getOpenFileNames', side_effect=AssertionError('the system was asked')), \
                 patch.object(QFileDialog, 'getExistingDirectory', side_effect=AssertionError('the system was asked')):
             def both(dialog):
-                dialog.selectFile(str(self.folder / 'a.png'))
+                # (Typed, not `selectFile`: that leaves the field as it is once it has the focus, and the window then waits for a name
+                # for ever. On the hosts it had, runs 52738331987 and 52766819549.)
+                dialog.findChild(QLineEdit).setText('a.png')
                 dialog.accept()
             self.answer(both)
             names, chosen = file_dialogs.getOpenFileNames(None, '選擇來源照片', str(self.folder), 'PNG (*.png)')
@@ -110,7 +112,6 @@ class Dialogs(unittest.TestCase):
         self.assertFalse(self.app.testAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs))
 
     def test_a_name_typed_without_its_ending_gets_it_and_a_file_there_is_asked_about(self):
-        from PySide6.QtWidgets import QLineEdit, QMessageBox
         file_dialogs.set_own(True)
 
         def typed(name):
