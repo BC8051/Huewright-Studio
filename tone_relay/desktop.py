@@ -102,6 +102,7 @@ from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
 from . import match_region, match_report
 from .moved_photos import MovedPhotos
 from .beside import SCAN, SettingsBeside
+from .closing import WorkAtClose
 from .lens_blur_panel import LensPanel, transfer
 from .creative_rays_panel import RaysPanel
 from .portrait_v2_panel import PortraitV2Panel
@@ -737,7 +738,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, QMainWindow):
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
         guard_wheel()       # scrolling a panel does not change the sliders and lists the pointer crosses
@@ -835,6 +836,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.close_stop = Event()           # set when the window begins to close: ends every job at its next step
         self.close_began = 0.
         self.close_asking = False           # a question about closing is on screen
+        self._start_closing()               # 3.2: the repairs a closing window asks about (closing.py)
         self.file_jobs = set()              # jobs that write a file the user asked for, outside of exports
         self.close_timer = QTimer(self)
         self.close_timer.setInterval(250)
@@ -3373,6 +3375,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 self.close()
         elif item is not None:
             item[1](result, error)
+            self._close_when_done()
 
     @Slot(int, object)
     def _job_progress(self, key, event):
@@ -7211,7 +7214,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
 
         def done(_, error):
             if cancel.is_set():
-                return
+                return None
             if not error and not as_asked():
                 error = '照片或設定已變更。請重試修復。'
             if not error:
@@ -7223,8 +7226,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 if shown:
                     self._queue_preview(1)
             completed(error)
+            return error
 
-        self._job(work, done, busy=False, pool=self.repair_pool, progress=progress)
+        self._job(work, self._repair_begun(shot, cancel, done), busy=False, pool=self.repair_pool, progress=progress)
 
     def _bind_edit_knob(self, knob, callback):
         knob.changed.connect(lambda: callback(knob))
@@ -8251,6 +8255,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             if unprocessed:
                 text += '\n' + tr(f'另有 {unprocessed} 張尚未處理。')
             self._message(title + '完成 · ' + str(successes) + ' 張')
+            if self.close_waits is not None and not failures and not unprocessed:
+                return                          # (the window is closed when all is done: nobody is there to read it)
             notice = QMessageBox(QMessageBox.Icon.Information, title + ('已停止' if unprocessed else '完成'),
                                  text, parent=self)
             if failures:
@@ -8342,6 +8348,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
                 return
             paths, problems = result
             self._message(f'已匯出 {len(paths)} 個檔案')
+            if self.close_waits is not None and not problems:
+                return
             dialog = QMessageBox(QMessageBox.Icon.Information, '匯出完成',
                                  '\n'.join(path.name for path in paths), parent=self)
             if formats.raw_dng:
@@ -8377,12 +8385,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
             self.close_asking = False
         if box.clickedButton() is not stop:
             return False
+        self._stop_exports()
+        return True
+
+    def _stop_exports(self):
         for cancel in (self.batch_cancel, self.lens_export_abort):
             if cancel is not None:
                 cancel.set()
         if self.batch_progress is not None:
             self.batch_progress.hide()
-        return True
 
     def _close_without_saving(self):
         """The catalog could not be written several times in a row while closing: ask before the edits are lost."""
@@ -8411,8 +8422,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         if self.closed:
             super().closeEvent(event)
             return
-        if self.close_asking or (not self.closing and (self.batch_job is not None or self.export_job is not None)
-                                 and not self._stop_export_to_close()):
+        if self.close_asking or (not self.closing and not self._may_close()):
             event.ignore()
             return
         self._stop_spot()
@@ -8641,7 +8651,8 @@ class Application(QApplication):
     def event(self, event):
         if event.type() == QEvent.Type.Quit:
             window = next((window for window in self.topLevelWidgets() if isinstance(window, MainWindow)
-                           and window.batch_progress is not None and not window.closing), None)
+                           and (window.batch_progress is not None or window.close_waits is not None)
+                           and not window.closing), None)
             if window is not None:
                 event.ignore()
                 window.close()
@@ -8686,6 +8697,7 @@ def main():
     else:
         window = MainWindow()
     window.show()
+    app.commitDataRequest.connect(window._session_ends, Qt.ConnectionType.DirectConnection)
     if one is not None:
         one.receive(lambda paths: one_window.come_forward(window, paths), lambda: window.closing or window.closed)
     if check_dir:
