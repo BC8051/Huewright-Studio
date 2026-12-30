@@ -169,6 +169,83 @@ class Paint(unittest.TestCase):
         for kept in (glint & (away < 1), ring & (away < .28), inside & (away > 1.08), ~inside):
             self.assertLess(changed(image, blue)[kept].mean(), .01)
 
+    def test_a_pale_iris_with_rings_of_other_colours(self):
+        image, analysis, (u, v, inside, ring, away, glint) = drawn()
+        rgb = srgb_to_linear(as_float(image))
+        rays = (1 + .25 * np.sin(24 * np.arctan2(v, u)))[..., None]
+        iris = ring & (away > .30) & ~glint
+        rgb[iris] = (np.float32((.30, .42, .50)) * rays)[iris]
+        gold = iris & ((away < .62) | (np.abs(np.arctan2(v, u)) < .5))              # a ring round the pupil and a sector to the rim
+        rgb[gold] = (np.float32((.55, .42, .20)) * rays)[gold]
+        image = to_u16(linear_to_srgb(np.clip(rgb, 0, 1)))
+        done = painted(image, analysis, iris_tint=1., iris_colour=K.packed((.2, .3, .8)))
+        lab = linear_to_lab(srgb_to_linear(as_float(done)))
+        for part in (gold & (away > .40) & (away < .9), iris & ~gold & (away < .9)):
+            self.assertGreater((lab[..., 2][part] < -.05).mean(), .95)              # blue, all of it
+        for part in (glint, inside & (away < .24)):
+            np.testing.assert_allclose(as_float(done)[part], as_float(image)[part], atol=.02)
+
+    def test_a_wide_pupil_is_not_the_iris(self):
+        size, x0, y0 = 128., -.85, -1.1
+        y, x = np.mgrid[:230, :256].astype(np.float32)
+        x, y = (x + .5) / size + x0, (y + .5) / size + y0
+        away = np.hypot(x - .05, y + .02)
+        light = np.where(away < .10, .003, np.where(away < .21, .16, .45)).astype(np.float32)
+        light[(np.abs(x - .13) < .025) & (np.abs(y + .06) < .03)] = .95              # (a lamp in it, on the edge of the pupil)
+        tone = np.log2(cv2.GaussianBlur(light, (0, 0), 1.) + K.FLOOR)
+        lids = np.full(len(K.X), -.20), np.full(len(K.X), .20)
+        iris, pupil = K._round_the_pupil(tone, size, x0, y0, np.array((.12, -.02)), .18, *lids)      # (the pupil's edge on its right)
+        np.testing.assert_allclose(iris, (.05, -.02, .21), atol=.02)
+        self.assertAlmostEqual(pupil, .10, delta=.02)
+        tone = np.log2(np.where(away < .21, .02, .45).astype(np.float32) + K.FLOOR)
+        self.assertIsNone(K._round_the_pupil(tone, size, x0, y0, np.array((.12, -.02)), .18, *lids)[0])      # a dark eye shows none
+
+    def lashed(self, dense):
+        """An eye whose lid ends .03 above a dark band, with or without lashes on it; the way from the photo to the Window."""
+        image, analysis, (u, v, *_) = drawn(256.)
+        eye = analysis.found['eye_look'][1].eyes[0]
+        rgb = srgb_to_linear(as_float(image))
+        band = np.interp(u, K.X, eye.upper)
+        rgb[(v > band + .02) & (v < band + .05) & (np.abs(u) < .5)] = .008
+        rgb[(v > band - .01) & (v <= band + .02) & (np.abs(u) < .5)] = (.40, .26, .20)      # the edge of the lid
+        if dense:
+            rgb[(v > band - .16) & (v < band + .03) & (np.abs(u) < .5) & (np.mod(u, .035) < .012)] = .02
+        image = to_u16(linear_to_srgb(np.clip(rgb, 0, 1)))
+        tone = np.log2(srgb_to_linear(as_float(image)) + K.FLOOR) @ np.float32((.3, .6, .1))
+        view = cv2.resize(tone, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+        root, thick = K._own_lashes(view, 128., -1.2, -1.15, eye.upper, False)
+        analysis = Analysis(analysis.faces, None)
+        analysis.found['eye_look'] = 1e9, K.Eyes((replace(eye, root=root, thick=thick),))
+        return image, analysis
+
+    def test_lashes_grow_out_of_the_dark_band(self):
+        image, analysis = self.lashed(False)
+        window, = K.windows(image, analysis)
+        cover = K.lashes(window, 1.) > .5
+        x0, y0, x1, y1 = window.box
+        light = srgb_to_linear(as_float(image[y0:y1, x0:x1])).mean(axis=-1)
+        roots = [light[rows.max(), columns[rows.argmax()]] for rows, columns in
+                 (np.nonzero(cover & (np.abs(window.x - x) < .012)) for x in np.arange(-.36, .44, .04)) if len(rows)]
+        self.assertGreater(len(roots), 15)
+        self.assertLess(np.quantile(roots, .8), .05)                                 # (the lid is .26 there)
+        thickness = [(cover & (np.abs(window.over - at) < .01)).sum() for at in (.03, .15)]
+        self.assertGreater(thickness[0], 1.5 * thickness[1])
+
+    def test_lashes_that_are_there_are_deepened(self):
+        few, analysis = self.lashed(False)
+        many, dense = self.lashed(True)
+        self.assertLess(analysis.found['eye_look'][1].eyes[0].thick[20:50].max(), .2)
+        self.assertGreater(np.median(dense.found['eye_look'][1].eyes[0].thick[20:50]), .8)
+        drawn_ = [(K.lashes(K.windows(*pair)[0], 1.) > .5).sum() for pair in ((few, analysis), (many, dense))]
+        self.assertLess(drawn_[1], .6 * drawn_[0])
+        grey = many.copy()
+        lashes = (as_float(many)[..., 1] < .2) & (as_float(few)[..., 1] > .4)        # those that were there
+        rgb = srgb_to_linear(as_float(grey))
+        rgb[lashes] = .06
+        grey = to_u16(linear_to_srgb(rgb))
+        done = painted(grey, dense, eye_lashes=1.)
+        self.assertLess(np.median(srgb_to_linear(as_float(done))[lashes]), .035)
+
     def test_a_closed_eye(self):
         image, analysis, (u, v, *_) = drawn(shut=True)
         np.testing.assert_array_equal(painted(image, analysis, iris_tint=1.), image)

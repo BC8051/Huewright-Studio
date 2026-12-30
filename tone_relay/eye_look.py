@@ -57,6 +57,9 @@ class Eye:
     brow: np.ndarray
     iris: tuple | None      # (x, y, radius), None: not to be seen
     closed: bool
+    root: np.ndarray | None = None      # at X: how far under that line the dark band of the lashes is darkest: there they grow
+    thick: np.ndarray | None = None     # at X, 0..1: how dense the lashes are that stand there already
+    pupil: float = 0.       # its radius; 0: not to be told from the iris
 
 
 @dataclass(frozen=True, eq=False)
@@ -111,6 +114,25 @@ def _lash_line(tone, size, x0, y0, model, closed):
     return model + np.interp(X, columns, shift), clear
 
 
+def _own_lashes(tone, size, x0, y0, upper, closed):
+    """(root, thick) of an Eye."""
+    columns, down = np.linspace(-.5, .56, 107), np.arange(-.005, .046, .005)
+    line = np.interp(columns, X, upper)
+    soft = cv2.GaussianBlur(tone, (0, 0), .010 * size)
+
+    def at(plane, x, y):
+        return cv2.remap(plane, np.float32((x - x0) * size - .5), np.float32((y - y0) * size - .5), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    band = at(cv2.blur(soft, (round(.06 * size), 1)), np.broadcast_to(columns[:, None], (107, len(down))), line[:, None] + down)
+    root = cv2.GaussianBlur(np.float32(down[(band < band.min(axis=1, keepdims=True) + .25).argmax(axis=1)])[None], (0, 0), 6)[0]
+    # What stands up from the line (hangs down, on a shut eye): strokes across the lid, dark and light in turn along it. A fold is
+    # one line along it.
+    reach = np.arange(.03, .12, .01)
+    rows = at(cv2.GaussianBlur(tone, (0, 0), .006 * size), np.broadcast_to(columns[:, None], (107, len(reach))), line[:, None] + (reach if closed else -reach))
+    strokes = cv2.blur(rows, (1, 13)) - rows
+    share = cv2.GaussianBlur(np.float32((strokes > .12).mean(axis=1))[None], (0, 0), 8)[0]
+    return np.interp(X, columns, root), smoothstep(.12, .32, np.interp(X, columns, share))
+
+
 def _curve(points, fall):
     """y at X through points of the mesh (x rising); beyond the ends it goes on with slope `fall` (inner, outer)."""
     x, y = points[:, 0], points[:, 1]
@@ -138,6 +160,55 @@ def _darker(tone, size, x0, y0, centre, radius, upper, lower):
     if len(values[1]) >= 6 and np.median(values[0]) > np.median(values[1]) - .12:
         return False
     return not (halves[0] and halves[1]) or max(halves[0]) < max(halves[1]) - BESIDE
+
+
+def _round_the_pupil(tone, size, x0, y0, centre, radius, upper, lower):
+    """((x, y, radius) of the iris, radius of the pupil) where a pupil is clearly seen in it, else (None, 0). The iris lies round its
+    pupil; without that the edge of a wide pupil passes for the rim of a pale iris."""
+    soft = cv2.GaussianBlur(tone, (0, 0), .008 * size)
+    y, x = np.mgrid[:tone.shape[0], :tone.shape[1]].astype(np.float32)
+    x, y = (x + .5) / size + x0, (y + .5) / size + y0
+    away = np.hypot(x - centre[0], y - centre[1]) / radius
+    open_ = (y > _at(upper, x) + .02) & (y < _at(lower, x) - .01) & (np.abs(x) < .48)
+    disc, ring = open_ & (away < 1.25), open_ & (away > .5) & (away < 1.05)
+    if disc.sum() < 60 or ring.sum() < 40:
+        return None, 0.
+    low, high = float(np.quantile(soft[disc], .02)), float(np.median(soft[ring]))
+    if high - low < 1.2:                                    # (a dark eye: pupil and iris look the same)
+        return None, 0.
+    # (a reflection often cuts the pupil in two: what is lighter and smaller than the ring of an iris is wide is filled)
+    dark = np.uint8(disc & (cv2.morphologyEx(soft, cv2.MORPH_OPEN, _disc(.043 * size)) < low + .45 * (high - low)))
+    count, labels, *_ = cv2.connectedComponentsWithStats(cv2.morphologyEx(dark, cv2.MORPH_OPEN, _disc(.02 * size)))
+    best = None
+    for k in range(1, count):
+        hull = cv2.convexHull(np.argwhere(labels == k)[:, ::-1].astype(np.int32))
+        (cx, cy), wide = cv2.minEnclosingCircle(hull)
+        own, wide = np.array(((cx + .5) / size + x0, (cy + .5) / size + y0)), wide / size
+        if .40 * radius < wide < .75 * radius and cv2.contourArea(hull) > .58 * np.pi * (wide * size) ** 2 \
+                and np.hypot(*(own - centre)) < .6 * radius and (best is None or wide > best[1]):
+            best = own, wide
+    if best is None:
+        return None, 0.
+    own, wide = best
+    turn = np.concatenate([side + np.linspace(-.60, .60, 13) for side in (0., np.pi)])
+    found = []
+    for r in np.arange(.84, 1.52, .04) * radius:
+        if r < 1.35 * wide:
+            continue
+        level = []
+        for reach in (.94, 1.13):
+            u, v = own[0] + reach * r * np.cos(turn), own[1] + reach * r * np.sin(turn)
+            free = (v > np.interp(u, X, upper) + .02) & (v < np.interp(u, X, lower) - .01) & (np.abs(u) < .49)
+            level.append(np.where(free, cv2.remap(soft, np.float32((u - x0) * size - .5)[None], np.float32((v - y0) * size - .5)[None], cv2.INTER_LINEAR)[0], np.nan))
+        step = np.clip(level[1] - level[0], -.4, .8).reshape(2, -1)
+        sides = [np.nanmedian(side) if np.isfinite(side).sum() >= 4 else 0. for side in step]
+        found.append((sum(sides) + .5 * min(sides) - .4 * (r / radius - 1) ** 2, float(r)))
+    if not found or max(found)[0] < .25:
+        return None, 0.
+    rim = float(np.mean([r for score, r in found if score > max(found)[0] - .06]))       # (several are as clear: the middle one)
+    if wide > .58 * rim:                                    # (a brown iris on the white is no pupil)
+        return None, 0.
+    return (float(own[0]), float(own[1]), rim), float(wide)
 
 
 def _blur(tone, size, x0, y0, upper):
@@ -184,9 +255,10 @@ def _eye(frame, logs, index, side, mesh):
     upper, clear = _lash_line(tone, size, x0, y0, upper, closed)
     if clear < CLEAR or _blur(tone, size, x0, y0, upper) > BLURRED:
         return None
+    root, thick = _own_lashes(tone, size, x0, y0, upper, closed)
     lower = np.maximum(lower, upper + .01) if not closed else upper + .03
     brow = np.minimum(brow, upper - .16)
-    iris = None
+    iris, pupil = None, 0.
     turn = mesh[454] - mesh[234]
     if not closed and abs(turn[2]) < 1.3 * np.hypot(*turn[:2]):       # (52 degrees: further round the iris is no circle any more)
         rim = own(mesh[list(IRIS[side])])
@@ -196,11 +268,14 @@ def _eye(frame, logs, index, side, mesh):
             curve = (np.vstack((ring[8::-1][::1], ring[15:8:-1]))[::-1] - (x0, y0)) * size - .5       # (16 points; 0 and 8 are the corners)
             found, size_found = iris_of(view, pixels, radius * size, curve)
             centre, radius = (found + .5) / size + (x0, y0), min(size_found / size, 1.25 * radius)
+            clear, pupil = _round_the_pupil(tone, size, x0, y0, centre, radius, upper, lower)
+            if clear is not None:
+                centre, radius = np.array(clear[:2]), clear[2]
         inside = np.interp(centre[0], X, upper) - .3 * radius < centre[1] < np.interp(centre[0], X, lower) + .5 * radius
-        inside = inside and _darker(tone, size, x0, y0, centre, radius, upper, lower)
+        inside = inside and (pupil > 0 or _darker(tone, size, x0, y0, centre, radius, upper, lower))
         iris = (float(centre[0]), float(centre[1]), radius) if inside and abs(centre[0]) < .5 else None
     share = lambda q: ((q[0] + .5) / w, (q[1] + .5) / h)                # noqa: E731
-    return Eye(index, side, share(inner), share(outer), tuple(down), upper, lower, brow, iris, bool(closed))
+    return Eye(index, side, share(inner), share(outer), tuple(down), upper, lower, brow, iris, bool(closed), root, thick, pupil if iris else 0.)
 
 
 def _mesh(frame, face):
@@ -284,6 +359,7 @@ class Window:
     inkable: np.ndarray     # 0..1: that, or something dark: lashes, a line that is there already
     free: np.ndarray        # 0..1: not hair, background or something worn
     soft: float             # how blurred the photo is at the lashes: sigma in pixels
+    own: np.ndarray         # 0..1: the lashes that stand on the lid already
     veil: float             # light that lies over everything, as with the sun in the lens: nothing in the eye is darker
 
 
@@ -361,10 +437,12 @@ def _window(image, eye, segments):
     opening = (np.abs(x) < .5) & (over > -.35) & (over < .12)
     veil = .9 * max(0., float(np.quantile((np.exp2(soft) - FLOOR).min(axis=-1)[opening], .01)) - .02) if opening.any() else 0.
     skin = np.maximum(skin - np.float32(veil), 1e-4)
+    own = smoothstep(.20, .60, -fine) * across * smoothstep(-.03, .0, over) * (1 - smoothstep(.20, .30, over)) * (1 - beside)
+    own = np.float32(own * (_at(eye.thick, x) if eye.thick is not None else 0) * (np.abs(x) < .75))
     level = float(np.median((skin @ np.float32((.2126, .7152, .0722)))[zone])) if zone.any() else .2
     return Window(eye, (x0, y0, x1, y1), length, x, y, over, skin, level,
                   (1 - grown(np.maximum(odd, dark), .010)) * (1 - beside), (1 - grown(thick, .008)) * (1 - beside), 1 - beside,
-                  _softness(logs @ np.float32((.3, .6, .1)), eye, (along, down, middle - (x0, y0)), length), veil)
+                  _softness(logs @ np.float32((.3, .6, .1)), eye, x, over, length), own, veil)
 
 
 def _along_lid(plane, eye, x, length, along, down):
@@ -381,20 +459,18 @@ def _along_lid(plane, eye, x, length, along, down):
     return smoothstep(.12, .40, part / np.maximum(whole, 1e-9))
 
 
-def _softness(tone, eye, axes, length):
-    """The sigma, in pixels, that would make a sharp edge as soft as the edge of the lashes is here. What is drawn gets as much:
-    sharp lashes on a face out of focus lie before the photo."""
-    along, down, middle = axes
-    steps = np.linspace(-.16, .16, 65)
-    x = np.linspace(-.30, .40, 24)[:, None]
-    y = np.interp(x[:, 0], X, eye.upper)[:, None] + steps[None]
-    px = middle[0] + length * (x * along[0] + y * down[0])
-    py = middle[1] + length * (x * along[1] + y * down[1])
-    level = np.exp2(cv2.remap(tone, np.float32(px), np.float32(py), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
-    fall = -np.diff(level, axis=1).min(axis=1) / (.005 * length)
-    height = level.max(axis=1) - level.min(axis=1)
-    sigma = height / np.maximum(fall * 2.507, 1e-6)
-    return float(np.clip(.85 * np.quantile(sigma, .12), 0, .20 * length))
+def _softness(tone, eye, x, over, length):
+    """The sigma, in pixels, that would make a sharp edge as soft as the sharpest ones of this eye are: lashes, the iris, a
+    reflection. What is drawn gets as much: sharp lashes on a face out of focus lie before the photo."""
+    level = np.exp2(tone)
+    near = _disc(max(1.5, .035 * length))
+    height = cv2.dilate(level, near) - cv2.erode(level, near)
+    place = (np.abs(x) < .5) & (over > -.35) & (over < .15)
+    if np.count_nonzero(place) < 12:
+        return 0.
+    slope = np.hypot(cv2.Scharr(level, cv2.CV_32F, 1, 0), cv2.Scharr(level, cv2.CV_32F, 0, 1)) / 32
+    strong = place & (height > .5 * np.quantile(height[place], .98))
+    return float(np.clip(.85 * np.quantile(height[strong] / np.maximum(2.507 * slope[strong], 1e-6), .05) - .3, 0, .20 * length))
 
 
 def _disc(radius):
@@ -453,16 +529,20 @@ def lashes(window, strength):
     # (from units of the eye to pixels of the window: solved from the pixels' own coordinates)
     steps = [[float(plane[0, -1] - plane[0, 0]) / max(1, w - 1), float(plane[-1, 0] - plane[0, 0]) / max(1, h - 1)] for plane in (window.x, window.y)]
     back = np.linalg.inv(np.array(steps))
-    chance = np.random.default_rng(7 + eye.side).random((LASHES, 4))
+    chance, kept = np.random.default_rng(7 + eye.side).random((LASHES, 4)), np.random.default_rng(70 + eye.side).random(LASHES)
     t = np.linspace(0, 1, 11)[:, None]
     up = 1. if eye.closed else -1.
     for i, (a, b, c, d) in enumerate(chance):
         u = (i + .5 + .6 * (a - .5)) / LASHES
         x = -.42 + .95 * u
-        root = np.array((x, np.interp(x, X, eye.upper) + .004))
-        long = (.115 + .125 * smoothstep(0., .85, u)) * (.70 + .42 * strength) * (.72 + .45 * b)
+        # They grow out of the dark band under the edge of the lid. Where lashes stand already only a few, longer ones come between.
+        deep, there = (np.interp(x, X, curve) if curve is not None else other for curve, other in ((eye.root, .004), (eye.thick, 0.)))
+        if kept[i] < .75 * there:
+            continue
+        root = np.array((x, np.interp(x, X, eye.upper) + deep * (1 if not eye.closed else .3)))
+        long = (.105 + .150 * smoothstep(0., .85, u)) * (.70 + .42 * strength) * (.72 + .45 * b) * (1 + .25 * there) + deep
         # Every third stands a little towards its neighbours: lashes hold together in small bundles.
-        lean = np.radians(-20 + 74 * u ** 1.1 + 7 * (c - .5) + (6., 0., -6.)[i % 3])
+        lean = np.radians(-20 + 80 * u ** 1.1 + 7 * (c - .5) + (6., 0., -6.)[i % 3])
         bend = np.radians(30 if not eye.closed else -14)
         first, last = lean + .9 * bend, lean - .35 * bend
         mid = root + .55 * long * np.array((np.sin(first), up * np.cos(first)))
@@ -470,7 +550,7 @@ def lashes(window, strength):
         path = (1 - t) ** 2 * root + 2 * t * (1 - t) * mid + t ** 2 * tip
         slope = np.gradient(path, axis=0)
         across = np.stack((-slope[:, 1], slope[:, 0]), 1) / np.maximum(np.linalg.norm(slope, axis=1, keepdims=True), 1e-9)
-        wide = (.0068 + .0035 * d) * (.72 + .45 * strength) * (1 - t) ** .75 + .0008
+        wide = (.0100 + .0040 * d) * (.72 + .45 * strength) * (1 - t) ** 1.15 + .0008
         points = (np.vstack((path + across * wide, (path - across * wide)[::-1])) - (window.x[0, 0], window.y[0, 0])) @ back.T
         points = ((points + .5) * fine - .5) * 16
         x0, y0 = np.maximum(np.floor(points.min(0) / 16) - 2, 0).astype(int)
@@ -500,11 +580,23 @@ def _iris(window, rgb, colour, amount):
         ring = inside > .5
     dark, bright = np.quantile(lab[..., 0][ring], (.25, .75))
     own = float(np.median(lab[..., 0][ring]))
-    # Reflections, the white and a strand of hair are lighter than the iris; the pupil is darker, or in its middle.
-    spare = 1 - smoothstep(own + .10 + .5 * (bright - own), own + .22 + .5 * (bright - own), lab[..., 0])
-    pupil = smoothstep(.30, .42, away) * (1 - (1 - smoothstep(.55, .70, away)) * smoothstep(.05, .12, own - .5 * (own - dark) - lab[..., 0]))
-    free = inside * spare * window.free * amount
-    share = (free * pupil)[..., None]
+    # The whole circle is iris, whatever colours its rings have, but for the pupil and what is mirrored in it. In a dark eye a grey
+    # light may be a mirrored window; in a pale one only what is nearly white and much lighter than its surroundings.
+    light_eye = float(smoothstep(.40, .60, own))
+    start = (1 - light_eye) * (own + .10 + .5 * (bright - own)) + light_eye * (own + .55 * (1 - own))
+    round_it = cv2.blur(lab[..., 0], (2 * round(.5 * radius * window.length) + 1,) * 2)
+    mirrored = smoothstep(start, start + .12, lab[..., 0]) * (1 - light_eye * (1 - smoothstep(.04, .10, lab[..., 0] - round_it)))
+    # The pupil: where it was found; else what is dark in the middle; in an eye as dark as its pupil a circle of the usual size.
+    middle = (away < .5) & (inside > .5)
+    deepest = float(np.quantile(lab[..., 0][middle], .02)) if np.count_nonzero(middle) >= 6 else own
+    seen = float(smoothstep(.07, .13, own - deepest))
+    usual = 1 - smoothstep(.30, .42, away)
+    if eye.pupil:
+        seen, hole = 1., 1 - smoothstep(.92, 1.08, away * radius / eye.pupil)
+    else:
+        hole = smoothstep(.35, .65, (own - lab[..., 0]) / max(own - deepest, 1e-3)) * (1 - smoothstep(.48, .64, away))
+    free = inside * (1 - mirrored) * window.free * amount
+    share = (free * (1 - seen * hole - (1 - seen) * usual))[..., None]
     goal = linear_to_lab(_lit(colour, window.level)[None])[0]
     light = own + np.clip(.75 * (goal[0] - own), -.10, .24)
     # A dark eye shows no pattern of its own to keep: a faint one of rays, as a lens has, and the shade of the lid and of the rim.
@@ -516,7 +608,7 @@ def _iris(window, rgb, colour, amount):
                    - .45 * raised * (1 - smoothstep(.02, .20, under)) + .15 * raised * smoothstep(.0, .6, (window.y - cy) / radius))
     new[..., 1:] = goal[1:] * np.clip(new[..., :1] / max(float(goal[0]), .05), .35, 1.25)
     # (round a pupil that hardly shows the old iris would stay as a brown ring)
-    centre = free * (1 - smoothstep(.30, .42, away)) * smoothstep(-.02, .06, lab[..., 0] - own + .10)
+    centre = free * (1 - seen) * usual * smoothstep(-.02, .06, lab[..., 0] - own + .10)
     mixed = lab + (new - lab) * share
     mixed[..., 0] -= .6 * centre * np.maximum(mixed[..., 0] - own + .12, 0)
     mixed[..., 1:] *= (1 - .6 * centre)[..., None]
@@ -574,8 +666,10 @@ def paint(result, image, cfg, analysis):
             aim = _lit(unpacked(cfg.eye_shadow_colour), window.level) * (window.skin @ np.float32((.2126, .7152, .0722)) / max(window.level, 1e-4))[..., None]
             stops = np.log(np.clip((aim + .002) / (window.skin + .002), .03, 12.))
             rgb = rgb * np.exp(stops * (SHADE * cfg.eye_shadow * dense)[..., None])
+        if cfg.eye_lashes:
+            rgb = rgb * np.exp2(-1.3 * cfg.eye_lashes * window.own)[..., None]
         for cover, much in ((line(window, cfg.eye_liner_length, cfg.eye_liner), min(1., 1.4 * cfg.eye_liner)) if cfg.eye_liner else (None, 0.),
-                            (lashes(window, cfg.eye_lashes), min(1., .35 + .65 * cfg.eye_lashes) * min(1., 8 * cfg.eye_lashes)) if cfg.eye_lashes else (None, 0.)):
+                            (lashes(window, cfg.eye_lashes), min(1., .50 + .85 * cfg.eye_lashes) * min(1., 8 * cfg.eye_lashes)) if cfg.eye_lashes else (None, 0.)):
             if cover is not None:
                 if window.soft > .8:
                     cover = cv2.GaussianBlur(cover, (0, 0), float(np.sqrt(window.soft ** 2 - .4)))
