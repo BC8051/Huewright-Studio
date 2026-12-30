@@ -32,6 +32,7 @@ from .look_thumbnail import _match, shown as as_shown
 from .memory_budget import available_bytes, is_memory_error
 from .narrow_rows import NarrowRow, SignButton, eye, linked, swap, to_the_left
 from .panel_widgets import Segmented
+from .scene_effects import facing
 from .widgets import photo_image
 
 SIDE = 1560                     # of the frame a photo is first shown with: the editor's preview
@@ -92,8 +93,8 @@ def _rendered(developed, native, path, step):
               settings.match_regions)
     # (light beams as the file has them, which is what the single view shows once it has settled: rays_final.py)
     renderer = PreviewRenderer(scopes=False, defer_v2=True, keep_going=True, rays_final=True)
-    pixels, _, _, _, mattes = renderer.render(native, colour, settings.optics, portrait, tuple(settings.strokes), developed.analysis,
-                                              settings.film, frame_shape=photo.size[::-1], progress=step, lens_path=path,
+    pixels, _, _, _, mattes = renderer.render(native, colour, facing(settings.optics, settings.geometry), portrait, tuple(settings.strokes),
+                                              developed.analysis, settings.film, frame_shape=photo.size[::-1], progress=step, lens_path=path,
                                               origin=photo.image)
     return as_shown(pixels, settings.geometry, settings.crop), bool(mattes.get('_skipped'))
 

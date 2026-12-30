@@ -1,0 +1,94 @@
+"""3.2 in one tree: places where a photo was not one picture everywhere (benchmarks/integration32/one_picture.py found them)."""
+from dataclasses import fields, replace
+import os
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest import mock
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+import tifffile  # noqa: E402
+
+from test_compare32 import array  # noqa: E402
+from test_sky32 import new_sky  # noqa: E402
+from tone_relay import compare_view, model_store, scene_effects, sky, sky_store, social_export  # noqa: E402
+from tone_relay.batch import BatchPhoto, as_edited  # noqa: E402
+from tone_relay.color import Color  # noqa: E402
+from tone_relay.color_gpu import accelerator  # noqa: E402
+from tone_relay.edit_state import EditSettings  # noqa: E402
+from tone_relay.exports import Formats, Target, export_targets  # noqa: E402
+from tone_relay.geometry import Geometry  # noqa: E402
+from tone_relay.imaging import Optics, resize_photo  # noqa: E402
+
+
+def for_export(path, state):
+    values = {field.name: getattr(state, field.name) for field in fields(BatchPhoto) if hasattr(state, field.name)}
+    return BatchPhoto(**{**values, 'source': path, 'preview': None, 'analysis': None, 'protect': state.skin / 100,
+                         'tone': state.tone / 100, 'chroma': state.chroma / 100})
+
+
+class Scene(unittest.TestCase):
+    """A photo, a sky picture, and in the place of the scene and depth models (not in the source package) a sky at the top."""
+    def setUp(self):
+        folder = TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.addCleanup(setattr, model_store, '_STORE', model_store.store())
+        model_store.configure_store(self.folder / 'data' / 'models')
+        self.addCleanup(accelerator.set_enabled, accelerator.enabled)
+        accelerator.set_enabled(False)
+
+        def area(image, known=None, progress=None):
+            small = resize_photo(image, sky.WORK)
+            share = np.zeros(small.shape[:2], np.float32)
+            share[:round(.4 * len(share))] = 1.
+            return sky.Area(small, share)
+
+        def near(image):
+            h, w = image.shape[:2]
+            return scene_effects.Scene((h, w), np.repeat(np.linspace(0, 1, h, dtype=np.float32)[:, None], w, 1), 'depth', .6, ())
+        for target, value in ((sky, area), (scene_effects, near)):
+            patch = mock.patch.object(target, 'look', value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        cv2.imwrite(str(self.folder / 'sky.png'), new_sky()[..., ::-1])
+        self.sky = sky_store.add(self.folder / 'sky.png').edit(across=.5)
+        down, across = np.mgrid[:480, :720].astype(np.float32)
+        pixels = np.stack((down * 60 + 9000, across * 40 + 12000, (down + across) * 25 + 15000), -1).astype(np.uint16)
+        self.photo = self.folder / 'photo.tif'
+        tifffile.imwrite(self.photo, pixels, photometric='rgb')
+
+    def file(self, state):
+        taken = []
+        cube, _ = as_edited(for_export(self.photo, state))
+        outcome, = export_targets(self.photo, (Target(None, '', Formats(tiff=True), take=lambda image: taken.append(image.copy())),), cube,
+                                  state.optics, state.portrait, state.strokes, None, state=state)
+        self.assertIsNone(outcome.error)
+        return ((taken[0].astype(np.uint32) + 128) // 257).astype(np.uint8)
+
+
+class Turned(Scene):
+    """Room 3 turns a new sky and the falling of snow against the turns of the photo (`scene_effects.facing`); what room 2 and room 1
+    draw by themselves (two photos side by side, the preview of a collage, even faces) did not, and showed the sky on its side."""
+    def test_what_is_drawn_outside_of_the_editor_has_the_sky_and_the_snow_of_the_file(self):
+        snow = replace(scene_effects.start('snow'), amount=.6, angle=30.)
+        for shape in (Geometry(turns=1), Geometry(flip=True), Geometry(turns=2, angle=4.)):
+            state = EditSettings(Color(exposure=.1), Optics(sky=self.sky, scene_effects=snow), geometry=shape)
+            file = self.file(state)
+            _, small, left_out = compare_view.develop(self.photo, state, lambda: None)
+            self.assertFalse(left_out)
+            self.assertLessEqual(np.abs(array(small).astype(int) - file).max(), 1, ('side by side', shape))
+            seen, whole = social_export.shown(for_export(self.photo, state), 720)
+            self.assertTrue(whole)
+            self.assertEqual(seen.shape, file.shape)            # (a straightened photo was 420 px long there, whatever was asked for)
+            self.assertLess(np.abs(seen / 257. - file).mean(), .6, ('collage', shape))
+
+
+if __name__ == '__main__':
+    unittest.main()

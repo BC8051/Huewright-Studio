@@ -40,6 +40,7 @@ from .look_thumbnail import _match
 from .photo_copies import file_of
 from .portrait_landmarks import EYE_OPENINGS, OUTER_LIP
 from .reshape import Reshape
+from .scene_effects import facing
 from .skin_steps import BROWS, FACE_OVAL, NOSTRILS
 
 _LOG = logging.getLogger(__name__)
@@ -331,8 +332,8 @@ def _render(shown, grade):
                                                                           method=settings.portrait.method)
     colour = (shown.colour, settings.tone / 100, settings.chroma / 100, settings.skin / 100, grade, settings.match_guard,
               settings.match_regions)
-    return shown.renderer.render(shown.photo.image, colour, settings.optics, portrait, tuple(settings.strokes), shown.analysis,
-                                 settings.film, frame_shape=shown.photo.size[::-1], lens_path=file_of(shown.path),
+    return shown.renderer.render(shown.photo.image, colour, facing(settings.optics, settings.geometry), portrait, tuple(settings.strokes),
+                                 shown.analysis, settings.film, frame_shape=shown.photo.size[::-1], lens_path=file_of(shown.path),
                                  progress=lambda *_: shown.step(''))[0]
 
 
