@@ -3968,7 +3968,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         menu = QMenu(view)
         if view is self.gallery:
             self.eyes.cell_actions(menu, index, position)
-        menu.addMenu(self.rating_menu)
+        # (Its action, not `addMenu`: that made it a child of this menu, and it went with it. After the first right click on a
+        # photo every change of the selection ended in an error, and the entries after it kept the state they had.)
+        menu.addAction(self.rating_menu.menuAction())
         menu.addAction(self.tag_action)
         for action in (self.select_all_action, self.copy_some_action, self.copy_action, self.paste_action,
                        self.reset_photo_action, self.remove_photo_action, self.save_sidecar_action,
