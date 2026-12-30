@@ -26,7 +26,7 @@ from .edit_state import EditSettings
 from .eye_view import GOLD, GROUND, INK, QUIET, _pill, developed_place, places
 from .failures import UnsupportedRaw
 from .geometry import output_size, unit_matrix
-from .i18n import exec_localized, set_tooltip, tr
+from .i18n import exec_localized, set_text, set_tooltip, tr
 from .imaging import load_photo, quick_preview
 from .look_thumbnail import _match, shown as as_shown
 from .memory_budget import available_bytes, is_memory_error
@@ -681,6 +681,9 @@ class Compare(QObject):
             window.list.setCurrentItem(shot.entry, QItemSelectionModel.SelectionFlag.ClearAndSelect)
         elif shot is not None and window.current is not shot:
             window.capture_line.show_photo(shot.file)   # (a filter has taken it out of the list: its numbers all the same)
+        if shot is not None:
+            set_text(window.file_status, shot.title)    # (no photo is open behind this view: the row below said so)
+            set_tooltip(window.file_status, '')
 
     def marking(self):
         """The photos stars and flags go to, or None when it is the selected ones as ever."""
