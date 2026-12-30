@@ -76,11 +76,11 @@ class ProofDialog(QDialog):
             self.language.addItem(name, code)
         self.language.setCurrentIndex(max(0, self.language.findData(get('client/language', window.language, type=str))))
         form.addRow('網頁語言', self.language)
-        self.size = QComboBox()
+        self.edge = QComboBox()
         for name, text in (('small', '小（1000 px）'), ('medium', '中（1400 px）'), ('large', '大（2000 px）')):
-            self.size.addItem(text, name)
-        self.size.setCurrentIndex(max(0, self.size.findData(get('client/size', 'medium', type=str))))
-        form.addRow('圖片大小', self.size)
+            self.edge.addItem(text, name)
+        self.edge.setCurrentIndex(max(0, self.edge.findData(get('client/size', 'medium', type=str))))
+        form.addRow('圖片大小', self.edge)
         row = QHBoxLayout()
         self.folder = QLineEdit(get('client/folder', '', type=str))
         self.folder.setReadOnly(True)
@@ -134,7 +134,7 @@ class ProofDialog(QDialog):
         row.addWidget(cancel)
         row.addWidget(self.start)
         layout.addLayout(row)
-        for changed in (self.size.currentIndexChanged, self.inside.toggled, self.names.toggled, self.mark.toggled, self.mark_text.textChanged, self.title.textChanged):
+        for changed in (self.edge.currentIndexChanged, self.inside.toggled, self.names.toggled, self.mark.toggled, self.mark_text.textChanged, self.title.textChanged):
             changed.connect(self.sync)
         self.sync()
 
@@ -148,13 +148,13 @@ class ProofDialog(QDialog):
         for field in (self.mark_text, self.mark_place, self.mark_strength):
             field.setEnabled(self.mark.isChecked())
         self.start.setEnabled(bool(self.folder.text() and self.title.text().strip() and (not self.mark.isChecked() or self.mark_text.text().strip())))
-        size = size_text(self.count * A_PHOTO[self.size.currentData()] * (1. if self.inside.isChecked() else .75))
+        size = size_text(self.count * A_PHOTO[self.edge.currentData()] * (1. if self.inside.isChecked() else .75))
         set_text(self.note, f'{self.count} 張照片，網頁大約 {size}。客戶收到的圖片不含檔名、相機、地點和拍攝時間。' if self.inside.isChecked() and not self.names.isChecked()
                  else f'{self.count} 張照片，圖片大約 {size}。客戶收到的圖片不含相機、地點和拍攝時間。')
 
     def keep(self):
         keep = self.window_.settings.setValue
-        for name, value in (('language', self.language.currentData()), ('size', self.size.currentData()), ('folder', self.folder.text()),
+        for name, value in (('language', self.language.currentData()), ('size', self.edge.currentData()), ('folder', self.folder.text()),
                             ('inside', self.inside.isChecked()), ('stamp', self.stamp.isChecked()), ('names', self.names.isChecked()),
                             ('mark', self.mark.isChecked()), ('mark_text', self.mark_text.text()), ('mark_place', self.mark_place.currentData()),
                             ('mark_strength', self.mark_strength.value())):
@@ -167,7 +167,7 @@ class ProofDialog(QDialog):
             text = self.mark_text.text().strip()
             mark = Watermark(text_rgba(text, QApplication.font().family(), QColor('#ffffff')), width=min(.8, .1 + .03 * len(text)),
                              opacity=self.mark_strength.value() / 100, anchor=self.mark_place.currentData())
-        return Options(self.title.text().strip(), self.language.currentData(), SIZES[self.size.currentData()], self.inside.isChecked(),
+        return Options(self.title.text().strip(), self.language.currentData(), SIZES[self.edge.currentData()], self.inside.isChecked(),
                        self.names.isChecked(), mark, number_tile if self.stamp.isChecked() else None)
 
 

@@ -138,7 +138,7 @@ class ClientProofWindow(unittest.TestCase):
         from tone_relay.exports import Formats
         from tone_relay.output_finish import EncodingOptions
         before = {path: path.read_bytes() for path in self.photos.iterdir()}
-        plain = self.make(lambda dialog: (dialog.stamp.setChecked(False), dialog.size.setCurrentIndex(0)))
+        plain = self.make(lambda dialog: (dialog.stamp.setChecked(False), dialog.edge.setCurrentIndex(0)))
         first, _ = self.page(plain)
         shot = self.shot(2)
         self.assertTrue(self.w._change_photo('曝光度', grade=replace(shot.grade, exposure=1.)) if self.w.current is shot else True)
@@ -208,6 +208,38 @@ class ClientProofWindow(unittest.TestCase):
         self.assertEqual((list(self.out.iterdir()), self.boxes), ([], []))
         self.assertIn('沒有留下任何檔案', self.w.status.text())
         self.assertIsNotNone(self.make())                               # (and it can be made after that)
+
+    def test_closed_in_the_middle_nothing_is_left(self):
+        real, begun = client_proof.make, []
+
+        def slow(entries, options, destination, store, render, *, cancelled):
+            def held(photos, folder):
+                begun.append(folder)
+                self.assertTrue(cancelled.wait_for_it(20))
+                return render(photos, folder)
+            return real(entries, options, destination, store, held, cancelled=cancelled)
+
+        class Cancel:
+            def __init__(self, asked):
+                self.asked = asked
+
+            def __call__(self):
+                return self.asked()
+
+            def wait_for_it(self, seconds):
+                end = monotonic() + seconds
+                while monotonic() < end and not self.asked():
+                    sleep(.005)
+                return self.asked()
+        with patch.object(client_proof, 'make', lambda *args, cancelled: slow(*args, cancelled=Cancel(cancelled))), \
+                self.answered(lambda dialog: (dialog.folder.setText(str(self.out)), True)[1]), \
+                patch.object(self.w, '_stop_export_to_close', lambda: (self.w._stop_exports(), True)[1]):
+            self.w.client_proof.make()
+            self.wait(lambda: begun, 'the first photo')
+            self.assertEqual(len(list(self.out.iterdir())), 1)
+            self.w.close()
+            self.wait(lambda: self.w.closed, 'closed')
+        self.assertEqual((list(self.out.iterdir()), self.w.client_proof.store.all(), self.boxes), ([], [], []))
 
     def test_an_error_is_told_and_nothing_is_left(self):
         with patch.object(client_proof.os, 'rename', side_effect=OSError(28, 'No space left on device')), \

@@ -154,6 +154,10 @@ class Making(unittest.TestCase):
             seen = []
             make(self.entries(), Options('x'), self.out, self.store, lambda photos, folder: (seen.append(1), self.render(photos, folder))[1],
                  cancelled=lambda: len(seen) > 1)
+        with self.assertRaises(Cancelled):                              # (while the last photo was made: they are all there)
+            ended = []
+            make(self.entries(), Options('x'), self.out, self.store, lambda photos, folder: (self.render(photos, folder), ended.append(1))[0],
+                 cancelled=lambda: bool(ended))
         with patch.object(client_proof.os, 'rename', side_effect=PermissionError(13, 'no')), self.assertRaises(PermissionError):
             self.make()
         with self.assertRaises(ValueError):
