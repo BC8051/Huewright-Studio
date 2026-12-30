@@ -58,6 +58,8 @@ COMMANDS = (
     ('reject', '照片', '標記為排除', ('X',), lambda w: w._set_photo_mark(flag=-1)),
     ('unflag', '照片', '取消旗標', ('U',), lambda w: w._set_photo_mark(flag=0)),
     ('delete', '照片', '刪除照片', ('Delete', 'Backspace'), lambda w: w._delete_pressed()),
+    # 3.2. Lightroom for the desktop has no key there; Shift+M was free in both programs' lists.
+    ('virtual_copy', '照片', '建立虛擬副本', ('Shift+M',), lambda w: w._make_copies()),
     ('select_none', '照片', '取消選取', ('Ctrl+D',), lambda w: w.list.clearSelection()),
     ('add', '照片', '加入照片', ('Ctrl+Shift+I',), lambda w: w.open_photos()),
     ('auto', '編輯', '自動色調', ('Shift+A',), lambda w: w._auto_tone()),
@@ -99,6 +101,9 @@ def install(window, photos_menu=None, edit_menu=None, help_menu=None, view_menu=
         photos_menu.addSeparator()
         for name in ('pick', 'reject', 'unflag'):
             photos_menu.addAction(actions[name])
+        photos_menu.addSeparator()
+        photos_menu.addAction(actions['virtual_copy'])
+        photos_menu.addAction(window.drop_copy_action)
         photos_menu.addSeparator()
         photos_menu.addAction(actions['delete'])
         photos_menu.addAction('已刪除的照片…', window._deleted_dialog)
@@ -249,7 +254,7 @@ class PreferencesDialog(QDialog):
         form.addRow(label('匯出介面'), self.export)
         self.beside = QCheckBox(BESIDE_TITLE)
         self.beside.setToolTip('RAW 是「DSCF0001.xmp」，其他照片是「DSCF0001.JPG.xmp」。照片複製到別的電腦時一起帶走，'
-                               '編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。')
+                               '編輯、評分、旗標和標籤就會跟著走。原始照片不會被改動。虛擬副本不在裡面，只存在這台電腦。')
         self.beside.setChecked(window._beside_on())
         for box in (self.beside, self.fast, self.parallel, self.confirm):
             form.addRow(box)
@@ -466,7 +471,7 @@ class LightroomCommands:
             panel.setText('')
         else:
             size = getattr(shot.photo, 'size', None) if shot.photo is not None else None
-            panel.setText(info_text(shot.path, tuple(size) if size else None))
+            panel.setText(info_text(shot.file, tuple(size) if size else None))
         panel.adjustSize()
 
     # ---- Delete, as in Lightroom ----
@@ -497,8 +502,11 @@ class LightroomCommands:
         """Lightroom's Delete: after a confirmation the photos leave the list for the Deleted list, from which
         they can be restored. The files are not touched (Lightroom's are in its cloud; ours are the user's
         originals on disk): only 'delete for good' in the Deleted list moves a file, to the system's trash."""
-        selected = self._selected_photos()
-        if not selected or self.batch_job is not None or self.export_job is not None:
+        selected, copies = self._selected_apart()
+        if not selected:                    # (3.2: only virtual copies, which are deleted for themselves)
+            self._delete_copies(copies)
+            return
+        if self.batch_job is not None or self.export_job is not None:
             return
         if self.settings.value('delete/confirm', True, type=bool):
             box = QMessageBox(self)
@@ -506,7 +514,10 @@ class LightroomCommands:
             box.setWindowTitle(tr('刪除照片'))
             box.setText(tr(f'刪除 {len(selected)} 張照片？'))
             box.setInformativeText(tr('照片會從清單移到「已刪除」，硬碟上的檔案不會被刪除。'
-                                      '之後可以在「照片 › 已刪除的照片」還原，或在那裡永久刪除。'))
+                                      '之後可以在「照片 › 已刪除的照片」還原，或在那裡永久刪除。')
+                                   + ('\n' + tr('它們的虛擬副本會一起離開清單，還原時一起回來。')
+                                      if any(self._copies_of(shot.path) for shot in selected) else '')
+                                   + ('\n' + tr(f'另外選取的 {len(copies)} 個虛擬副本會刪除，可以用復原取回。') if copies else ''))
             delete = box.addButton(tr('刪除照片'), QMessageBox.ButtonRole.DestructiveRole)
             box.addButton(tr('取消'), QMessageBox.ButtonRole.RejectRole)
             box.setDefaultButton(delete)
@@ -516,6 +527,8 @@ class LightroomCommands:
         paths = [shot.path for shot in selected]
         if not self._note_deleted(paths, time_ns()):
             return
+        if copies:
+            self._drop_copies(copies)
         self._remove_selected()
         self._message(f'已刪除 {len(paths)} 張照片，可在「已刪除的照片」還原')
 
@@ -541,10 +554,11 @@ class LightroomCommands:
             return
         for hidden in self.folder_hidden.values():
             hidden.difference_update(paths)
+        self._copies_back(paths)
         back = [path for path in paths if path in self.photo_index and self.folder is not None
                 and path.parent == self.folder and path not in self.display_paths]
         if back:
-            self._display_photos(sorted((*self.display_paths, *back), key=lambda path: path.name.casefold()))
+            self._display_photos(self._with_copies(sorted((*self.display_paths, *back), key=lambda path: path.name.casefold())))
         elif self.folder is None:           # photos that were added one by one: add them again
             again = [str(path) for path in paths if os.path.exists(path)]
             if again:

@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QCheckBox, QMessageBox
 
 from .edit_state import CatalogMark, EditSettings, _kin
 from .i18n import exec_localized, tr
+from .photo_copies import file_of, number_of
 
 SETTING = 'catalog/moved'
 CHOICES = (('ask', '每次詢問'), ('always', '一律套用之前的編輯'), ('never', '不套用'))
@@ -73,7 +74,7 @@ class MovedPhotos:
         (`stored` False: they were a long time ago.)"""
         if self.catalog is None or self.closing or self.closed:
             return
-        for path in paths:
+        for path in map(file_of, paths):
             shot = self.photo_index.get(path)
             if (shot is not None and shot.signature is not None
                     and not (stored and self.catalog.has_read(path, shot.signature))):
@@ -159,10 +160,11 @@ class MovedPhotos:
         photos, back, came = {}, {}, {}
         for path in dict.fromkeys((*paths, *held)):
             shot = self.photo_index.get(path)
-            if shot is None or shot.signature is None or path in self.moved_asked and path not in held:
+            if (shot is None or shot.signature is None or number_of(path)
+                    or path in self.moved_asked and path not in held):
                 continue
             now = held.get(path, shot.signature)
-            plain = not shot.edited and shot.catalog_mark == CatalogMark()
+            plain = not shot.edited and shot.catalog_mark == CatalogMark() and not self._copies_of(path)
             since = self.sidecar_since.pop(path, None)
             if since is not None:               # (3.1: it has the settings of the file that came with it)
                 came[path] = now, *since
@@ -190,6 +192,8 @@ class MovedPhotos:
                 row = rows.get(Path(record.old))
                 if record.takes or record.revision > (came[path][1] if row is None else max(row.stored)):
                     found[path] = record
+                elif record.copies:         # (3.2: the file has the edits of the photo, and says nothing of its copies)
+                    found[path] = replace(record, state=None, mark=None)
             return found, unsure, catalog.unprinted(signatures)
 
         def completed(result, error):
@@ -262,12 +266,14 @@ class MovedPhotos:
         shot = self.photo_index.get(path)
         if path not in came or shot is None or record.takes:
             return record
+        if record.mark is None:
+            return record
         mark = record.mark
         if not came[path][2]:                   # (the file was written elsewhere: no mark of it is taken away)
             mark = CatalogMark(mark.rating or shot.catalog_mark.rating, mark.tag or shot.catalog_mark.tag,
                                mark.flag or shot.catalog_mark.flag)
         same = record.state is None or record.state.says_the_same(EditSettings.from_edit(shot))
-        return None if same and mark == shot.catalog_mark else replace(record, mark=mark)
+        return None if same and mark == shot.catalog_mark and not record.copies else replace(record, mark=mark)
 
     def _offer_moved(self, found, unsure, doubted=frozenset()):
         """`doubted`: photos that were not compared with their settings files yet (`_names_settled`)."""
@@ -276,7 +282,7 @@ class MovedPhotos:
         if self.batch_job is not None or self.export_job is not None or self._dialog_open():
             QTimer.singleShot(700, lambda: self._offer_moved(found, unsure, doubted))       # (not on top of another question)
             return
-        touched = {change.shot.path for entry in self.undo_history for change in entry.changes if self._is_listed(change.shot)}
+        touched = {change.shot.file for entry in self.undo_history for change in entry.changes if self._is_listed(change.shot)}
         found = {path: record for path, record in found.items() if path in self.photo_index and path not in touched
                  and (record.old or record.takes)}
         doubt = tr(f'另有 {unsure} 張無法確定是哪一張，沒有套用。') if unsure else ''
@@ -323,8 +329,10 @@ class MovedPhotos:
         text = tr(f'有 {len(found)} 張照片看起來是改過檔名或搬過位置的，要套用之前的編輯嗎？')
         box = QMessageBox(QMessageBox.Icon.Question, '照片改名或搬移', text, parent=self)
         empty = sum(not record.old for record in found.values())
+        copies = sum(len(record.copies) for record in found.values())
         box.setInformativeText('\n'.join(filter(None, (
             tr('編輯、評分、旗標和標籤都會帶過來，可以用復原取消。'),
+            tr(f'{copies} 個虛擬副本也會帶過來。') if copies else '',
             tr(f'其中 {empty} 張沒有編輯過，現在顯示的是之前同名照片的編輯，會拿掉。') if empty else '', doubt))))
         box.setDetailedText('\n'.join(self._moved_line(record.old, path) if record.old else tr(f'{path.name}（沒有編輯過）')
                                       for path, record in found.items()))
@@ -360,9 +368,10 @@ class MovedPhotos:
             values = state.changes() if state is not None else {}
             if state is not None:
                 shot.settings_ready = True
-            change = PhotoChange.apply(shot, **values, catalog_mark=record.mark)
+            change = PhotoChange.apply(shot, **values, catalog_mark=shot.catalog_mark if record.mark is None else record.mark)
             if change is not None:
                 changes.append(change)
+            changes += self._bring_copies(shot, record.copies)
         # (Not of a name that another photo has by now: the record there gives way when that photo gets its own.)
         pairs = {record.old: path for path, record in found.items() if record.old and not record.there and not record.kept}
         kept = {(record.kept, record.old): path for path, record in found.items() if record.kept}
@@ -372,10 +381,14 @@ class MovedPhotos:
         # 3.1: the settings file that was left behind goes after its photo (sidecar._bring)
         self.sidecar_former.update({path: Path(old) for old, path in pairs.items()})
         self._forget_pictures([path for path, record in found.items() if record.takes or record.there or record.kept])
+        whole = [shot for path in former for shot in (self.photo_index[path], *self._copies_of(path))]
         if not changes:                     # (a photo that is back where it was, with what it already shows)
-            self._mark_saved([self.photo_index[path] for path in former])       # (it is its own from now on)
+            self._mark_saved(whole)         # (it is its own from now on)
             return
         self._record_edit('套用之前的編輯', changes)
+        self._mark_saved(whole)             # (what was there gives way as a whole, also where it was the same)
+        if any('gone' in change.after for change in changes):
+            self._list_copies()
         # 3.0 (owner: decide the best): taken back with undo, the earlier edits are offered again at the next start,
         # as after 不要. They were marked as brought over for good, and nothing could reach them any more.
         self.moved_steps = self.undo_history[-1], pairs, kept, former

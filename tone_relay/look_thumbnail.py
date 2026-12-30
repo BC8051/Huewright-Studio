@@ -22,6 +22,7 @@ import numpy as np
 from .crop import crop_pixels
 from .geometry import apply_pixels as apply_geometry
 from .imaging import load_photo, render_mask_requests
+from .photo_copies import file_of
 from . import relight2
 from .relight import shaft_uses_depth, studio_needs_depth
 from .retouch import Retouch, has_retouch
@@ -98,7 +99,7 @@ def _match(path, settings):
         return settings.match
     from . import same_scene
     try:
-        digest = same_scene.file_sha256(path)
+        digest = same_scene.file_sha256(file_of(path))
     except OSError:
         digest = None
     refused = same_scene.problem(record, settings.match, file_sha=digest,

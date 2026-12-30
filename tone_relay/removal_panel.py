@@ -328,7 +328,7 @@ class RemovalPanel(QScrollArea):
 
     def _ended_away(self, asked, error):
         """A repair has ended while its photo (or this page) was not shown."""
-        name = asked[0].path.name
+        name = asked[0].title
         if error:
             self.interrupted = asked            # offered again on its photo
             said = f'「{name}」的修復沒有套用，回到這張照片可以再修復一次。'
@@ -893,7 +893,7 @@ class RemovalPanel(QScrollArea):
         name, _ = file_dialogs.getSaveFileName(self, tr('另存 PNG…'),
                                                # (beside the photo: a bare name is in the folder the program was
                                                # started in, which on Windows is the program's own)
-                                               str(shot.path.with_name(shot.path.stem+'_cutout.png')), 'PNG (*.png)')
+                                               str(shot.file.with_name(shot.path.stem+'_cutout.png')), 'PNG (*.png)')
         if not name:
             return
         path = Path(name).with_suffix('.png')

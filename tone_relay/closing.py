@@ -43,7 +43,7 @@ class WorkAtClose:
             self.repairs.pop(cancel, None)
             failed = done(result, error)
             if failed and self.close_waits is not None:
-                self.close_failed.append((shot.path.name, failed))
+                self.close_failed.append((shot.title, failed))
         return ended
 
     def _repairs_under_way(self):

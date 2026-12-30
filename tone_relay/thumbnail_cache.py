@@ -20,6 +20,8 @@ from io import BytesIO
 import numpy as np
 from PIL import Image
 
+from .photo_copies import file_of, number_of
+
 VERSION = 1
 LOOK_TAG = b'\nHWLOOK:'
 
@@ -33,7 +35,9 @@ class ThumbnailCache:
 
     def _file(self, path, signature, side, kind=''):
         size, mtime = signature
-        key = f'{VERSION}|{Path(path).resolve()}|{size}|{mtime}|{side}{kind}'.encode('utf-8', 'surrogatepass')
+        if kind and (number := number_of(path)):        # (3.2: a virtual copy has a look of its own; the photo is the same)
+            kind += f'|copy {number}'
+        key = f'{VERSION}|{Path(file_of(path)).resolve()}|{size}|{mtime}|{side}{kind}'.encode('utf-8', 'surrogatepass')
         digest = sha1(key).hexdigest()
         return self.folder / digest[:2] / f'{digest}.jpg'
 

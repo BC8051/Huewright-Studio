@@ -30,9 +30,11 @@ class Alike:
 
 class Search:
     """One search. `listed`: path -> signature of all photos asked about; `photos`: those the catalog has nothing for.
-    `brought`: {path: whether it was written here for a photo of this name} of photos that show what a settings file says."""
+    `brought`: {path: whether it was written here for a photo of this name} of photos that show what a settings file says.
+    `copies`: only virtual copies are looked for, for photos that have their edits."""
 
-    def __init__(self, store, photos, back, stop=lambda: False, brought=None):
+    def __init__(self, store, photos, back, stop=lambda: False, brought=None, copies=False):
+        self.copies = copies
         self.store, self.photos, self.back, self.stop, self.brought = store, photos, back, stop, brought or {}
         self.listed = {**photos, **back}
         self.names = {_key(path): path for path in self.listed}
@@ -185,9 +187,10 @@ class Search:
     def run(self, wait):
         """-> ({path: MovedRecord}, how many could not be told apart)."""
         store = self.store
-        self.check_names(wait)
+        if not self.copies:
+            self.check_names(wait)
         wanted = {**self.photos, **{path: self.listed[path] for path in self.strangers}}
-        self.gather(wanted, *store._run(lambda db: store._candidates(db, {size for size, _ in wanted.values()}), wait))
+        self.gather(wanted, *store._run(lambda db: store._candidates(db, {size for size, _ in wanted.values()}, self.copies), wait))
         chosen = {path: self.decide(path, now) for path, now in wanted.items()}
         taken = {name for kin in self.groups.values() for group in kin.values() for name in group.taken or ()}
 
