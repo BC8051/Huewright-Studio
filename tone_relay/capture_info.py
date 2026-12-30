@@ -58,6 +58,7 @@ _MEANT = {1: (OUTPUT_SENSITIVITY,), 2: (EXPOSURE_INDEX,), 3: (ISO_SPEED,), 4: (O
           5: (OUTPUT_SENSITIVITY, ISO_SPEED), 6: (EXPOSURE_INDEX, ISO_SPEED)}
 _KIND = {OUTPUT_SENSITIVITY: 1, EXPOSURE_INDEX: 2, ISO_SPEED: 3}
 
+VERSION = 1                     # raised when `read` finds more or something else: who stores its answers reads the files again
 KEPT = 20000                    # files whose answer `cached` keeps
 WINDOW, READS, ASKED = 1 << 16, 64, 1 << 16     # bytes of a read; reads of a file; questions to those bytes
 LONGEST, NAME = 1 << 18, 128    # bytes of one value; characters of a name
