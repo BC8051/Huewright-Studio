@@ -62,6 +62,7 @@ from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
 from .copy_settings import CopySettingsDialog
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab, planned_tails, safe_stem
+from .export_presets import VersionNames
 from .export_simple import TAKE_REFERENCE, TAKE_REFERENCE_TIP, SimpleExportDialog, as_exported, interface as export_interface
 from .failures import UnsupportedRaw, describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
@@ -562,6 +563,8 @@ class BatchActivity(QDialog):
         self.bar.setValue(event.done)
 
 class ExportDialog(QDialog):
+    switch_once = False     # 3.2: several versions are the simple window's; 一次匯出多個版本 goes there this once
+
     def __init__(self, window, shot, folder, converter, *, batch=(), reference_ready=False,
                  paired=False, stylize_portraits=False):
         super().__init__(window)
@@ -589,7 +592,10 @@ class ExportDialog(QDialog):
         main = QVBoxLayout(body)
         main.setContentsMargins(5, 4, 10, 8)
         main.setSpacing(9)
-        main.addWidget(label(title, 'Heading'))
+        head = QHBoxLayout()
+        head.addWidget(label(title, 'Heading'), 1)
+        head.addWidget(button('一次匯出多個版本…', self.to_versions, 'Quiet'))
+        main.addLayout(head)
         if self.batch:
             main.addWidget(label(f'處理清單中的 {len(entries)} 張照片。', 'Muted'))
             self.take_reference = QCheckBox(TAKE_REFERENCE)
@@ -686,6 +692,10 @@ class ExportDialog(QDialog):
     def to_simple(self):
         self.switch_to = 'simple'
         self.reject()
+
+    def to_versions(self):
+        self.switch_once = True
+        self.to_simple()
 
     def choose_folder(self):
         selection = file_dialogs.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
@@ -8159,7 +8169,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             if dialog.switch_to is None:
                 return dialog if accepted else None
             kind = dialog.switch_to
-            self.settings.setValue('export/interface', kind)
+            if not getattr(dialog, 'switch_once', False):
+                self.settings.setValue('export/interface', kind)
             dialog.deleteLater()
 
     def _export_batch(self, *, only_selected=False):
@@ -8186,15 +8197,16 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.settings.setValue('export_workers', dialog.workers)
         if dialog.converter:
             self.settings.setValue('adobe_converter', dialog.converter)
+        versions = getattr(dialog, 'versions', ())
         self._run_batch(
             targets, reference if dialog.take_reference.isChecked() else None,
             destination, dialog.filename.text(), dialog.formats, dialog.converter,
             portrait=shot.portrait if dialog.take_portrait.isChecked() else None,
-            workers=dialog.workers,
+            workers=dialog.workers, versions=versions, role=dialog.role.text() if versions else '',
         )
 
     def _run_batch(self, shots, reference, destination=None, suffix='_Huewright', formats=None,
-                   adobe_path=None, portrait=None, workers=1):
+                   adobe_path=None, portrait=None, workers=1, versions=(), role=''):
         self._finish_drag_edit()
         shots = tuple(shots)
         for shot in shots:
@@ -8215,6 +8227,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                 tuple(self._with_checked_match(photo) for photo in entries), reference, destination=destination, suffix=suffix, formats=formats,
                 adobe_path=adobe_path, preview_side=PREVIEW, progress=report,
                 cancelled=cancel.is_set, workers=workers, keep_matched=destination is not None,
+                names=VersionNames(versions, role) if versions else None,
             )
             if destination is not None and results:
                 spent = monotonic() - began
@@ -8328,11 +8341,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self.settings.setValue('adobe_converter', dialog.converter)
         stem = dialog.filename.text()
         formats, converter, render_workers = dialog.formats, dialog.converter, dialog.workers
+        versions = getattr(dialog, 'versions', ())          # 3.2: the ticked ones of the list
+        role = dialog.role.text() if versions else ''
         args = shot.tone / 100, shot.chroma / 100, shot.skin / 100, shot.grade
         photo = self._snapshot(shot)
         state = EditSettings.from_edit(shot)
         self._message('正在準備輸出…')
-        abort = Event() if photo.optics.lens.active and formats.rendered else None
+        abort = Event() if versions or photo.optics.lens.active and formats.rendered else None
+        stopped = '已停止匯出' if versions else '已取消鏡頭模糊匯出'
+        set_text(self.lens_export_stop, '停止匯出' if versions else '取消鏡頭模糊匯出')
         self.lens_export_abort = abort
         self.lens_export_stop.setVisible(abort is not None)
         # The frame the zoomed view uses (developed already, or being developed by the warm-up) is the one the
@@ -8344,14 +8361,15 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         def work(report):
             def checked_report(message):
                 if abort is not None and abort.is_set():
-                    raise CancelledError('已取消鏡頭模糊匯出')
+                    raise CancelledError(stopped)
                 stages.append((str(message), monotonic()))
                 report(message)
             result = BatchResult(photo)
             match = self._with_checked_match(photo).match
             export_groups(photo, result, folder, stem, formats, build_cube(match, *args, film=photo.film), converter,
                           checked_report, state, render_workers=render_workers,
-                          developed=frame.get if frame is not None else None)
+                          developed=frame.get if frame is not None else None,
+                          targets=VersionNames(versions, role).targets(photo.source, 0) if versions else ())
             stages.append(('end', monotonic()))
             _perf('export of one photo: %.2f s (full-size frame %s); ' % (
                 stages[-1][1] - stages[0][1], 'ready' if ready else 'developed or awaited now') + ', '.join(
@@ -8363,7 +8381,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             self.lens_export_stop.hide()
             self._sync()
             if abort is not None and abort.is_set() and result and not result[0] and not error:
-                self._message('已取消鏡頭模糊匯出')
+                self._message(stopped)
                 return
             if not error and result is not None and not result[0]:
                 error = '\n'.join(map(tr, result[1]))
@@ -8379,6 +8397,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
             if formats.raw_dng:
                 dialog.setInformativeText('保留 RAW 的 DNG 帶有內嵌 Adobe 設定和相片描述檔。')
             if problems:
+                if versions:
+                    dialog.setInformativeText(f'{len(problems)} 個版本沒有完成，詳情可展開查看。')
                 dialog.setDetailedText('\n'.join(map(tr, problems)))
             reveal = dialog.addButton('開啟資料夾', QMessageBox.ButtonRole.ActionRole)
             done = dialog.addButton('完成', QMessageBox.ButtonRole.AcceptRole)

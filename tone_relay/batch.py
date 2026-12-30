@@ -12,7 +12,7 @@ from .crop import FULL as CROP_FULL
 from .geometry import Geometry
 from .color import Color, Match, build_cube, fit_match
 from .edit_state import EditSettings
-from .exports import Formats, OUTPUT_SUFFIXES, export_photo, photo_stem, planned_tails
+from .exports import Formats, OUTPUT_SUFFIXES, export_photo, export_targets, photo_stem, planned_tails
 from .film import Film
 from .failures import describe
 from .film_negative import Negative
@@ -140,13 +140,23 @@ def _claim_stem(photo, suffix, reserved, tails=OUTPUT_SUFFIXES):
 def _why(error, folder):
     """Why an export failed. Once the output folder is gone (deleted, its disk pulled out) the error names the file
     that was to be written, as if that were missing."""
-    if isinstance(error, OSError) and not os.path.isdir(folder):
+    if isinstance(error, (OSError, ValueError)) and not os.path.isdir(folder):
         return f'找不到輸出資料夾「{Path(folder).name}」。它可能已被移動或刪除，或所在的磁碟沒有連接。'
     return describe(error)
 
 
 def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progress, state, *, render_workers=1,
-                  developed=None):
+                  developed=None, targets=()):
+    """`targets` (`exports.Target`): the versions of this photo, in place of the one that `folder`, `stem` and `formats` say. They
+    come from one computed picture; one that fails is named in `result.problems` and holds up none of the others."""
+    if targets:
+        for outcome in export_targets(photo.source, targets, cube, photo.optics, photo.portrait, photo.strokes, photo.analysis,
+                                      adobe_path, progress, state=state, render_workers=render_workers, developed=developed,
+                                      light_frame=photo.preview):
+            result.outputs.extend(outcome.outputs)
+            if outcome.error is not None:
+                result.problems.append(f'版本「{outcome.target.name}」· {_why(outcome.error, outcome.target.destination)}')
+        return
     suffix = photo.source.suffix.lower()
     if formats.raw_dng and suffix in RAW_EXTS:
         try:
@@ -176,9 +186,10 @@ def export_groups(photo, result, folder, stem, formats, cube, adobe_path, progre
 
 def process_batch(photos, reference=None, *, destination=None, suffix='_Huewright',
                   formats=None, adobe_path=None, preview_side=1560,
-                  progress=lambda _event: None, cancelled=lambda: False, workers=1, keep_matched=False):
+                  progress=lambda _event: None, cancelled=lambda: False, workers=1, keep_matched=False, names=None):
     """`keep_matched`: a photo that has a match of its own keeps it, with its strengths; the reference is for the
-    others (a batch export; until 2.8 it overwrote matches tuned photo by photo)."""
+    others (a batch export; until 2.8 it overwrote matches tuned photo by photo). `names` (`export_presets.VersionNames`): the
+    versions every photo is exported in, in place of `suffix` and `formats`; `destination` is the window's folder then."""
     if cancelled():
         return []
     matcher = _plan_matcher(reference, preview_side)
@@ -186,16 +197,16 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
     if reference is not None and reference.same_scene is not None:
         precise = (*reference.same_scene.materialise(preview_side), reference.same_scene)
     folder = Path(destination).resolve() if destination is not None else None
-    if folder is not None and (formats is None or not folder.is_dir()):
+    if folder is not None and (formats is None and names is None or not folder.is_dir()):
         raise ValueError('請選擇匯出格式與已存在的資料夾。')
-    reserved = {item.name.casefold() for item in folder.iterdir()} if folder is not None else set()
+    reserved = {item.name.casefold() for item in folder.iterdir()} if folder is not None and names is None else set()
 
     photos = tuple(photos)
     results = {}
     progress_lock = Lock()
     completed = 0
 
-    def process_one(index, photo, stem):
+    def process_one(index, photo, stem, targets):
         heading = f'{index}/{len(photos)} · {photo.source.name}'
         def report(text):
             with progress_lock:
@@ -247,7 +258,7 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
                                      mode, mode if refitted else photo.fitted_mode, photo.film,
                                      photo.raw, photo.negative, record, guard, photo.crop, photo.geometry,
                                      photo.lens_kept, regions)
-                export_groups(photo, result, folder, stem, formats, cube, adobe_path, report, state)
+                export_groups(photo, result, folder, stem, formats, cube, adobe_path, report, state, targets=targets)
         except Exception as error:
             result.problems.append(describe(error))
         return result
@@ -270,8 +281,10 @@ def process_batch(photos, reference=None, *, destination=None, suffix='_Huewrigh
         index, photo = item
         # The endings this export writes, as the dialog for one photo looks (free_stem): with every ending there is,
         # a TIFF or PNG exported as "scan.jpg" into its own folder was named "scan_02.jpg" for the file it came from.
+        if names is not None:
+            return index, photo, None, names.targets(photo.source, index - 1)
         stem = _claim_stem(photo, suffix, reserved, planned_tails(formats)) if folder is not None else None
-        return index, photo, stem
+        return index, photo, stem, ()
 
     workers = max(1, min(int(workers), 4, len(photos)))
     if workers == 1:
