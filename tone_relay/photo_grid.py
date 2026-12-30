@@ -19,7 +19,10 @@ from .i18n import tr
 
 EDITED_ROLE = Qt.ItemDataRole.UserRole + 41     # True on the item of a photo whose settings are not the plain ones
 COPY_ROLE = Qt.ItemDataRole.UserRole + 42       # 3.2: 1, 2 ... on the item of a virtual copy (virtual_copies.py)
-MISSING_ROLE = Qt.ItemDataRole.UserRole + 43    # 3.2: True on the item of a photo of an album whose file is not there
+GROUP_ROLE = Qt.ItemDataRole.UserRole + 43      # 3.2: (place, how many, folded) on one of several similar photos (group_view.py)
+SHUT_ROLE = Qt.ItemDataRole.UserRole + 44       # 3.2: what is said of eyes that may be shut
+MISSING_ROLE = Qt.ItemDataRole.UserRole + 45    # 3.2: True on the item of a photo of an album whose file is not there
+SIGNS = EDITED_ROLE, COPY_ROLE, GROUP_ROLE, SHUT_ROLE
 BADGE = 16          # side of the "edited" badge
 BADGE_BACK, BADGE_EDGE, BADGE_MARK = QColor(18, 19, 21, 225), QColor(245, 204, 156, 150), QColor('#f5cc9c')
 
@@ -100,12 +103,70 @@ def draw_copy_badge(painter, picture, number):
     painter.restore()
 
 
+def _small(painter):
+    font = painter.font()
+    font.setPixelSize(10)
+    font.setBold(True)
+    painter.setFont(font)
+    return painter.fontMetrics()
+
+
+def group_badge_rect(picture, group, metrics, low=False):
+    """Where the badge of a group sits: in the upper right corner; `low`: at the bottom, left of the "edited" badge."""
+    place, count, folded = group
+    width = BADGE + metrics.horizontalAdvance(str(count) if folded else f'{place}/{count}') + 5
+    return QRect(picture.right() - width - (BADGE + 4 if low else 1), picture.bottom() - BADGE - 1 if low else picture.top() + 2, width, BADGE)
+
+
+def draw_group_badge(painter, picture, group, low=False):
+    """A dark tile with two sheets, one behind the other: how many photos lie folded under this one, or which of how many it is.
+    -> its rectangle"""
+    place, count, folded = group
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    tile = QRectF(group_badge_rect(picture, group, _small(painter), low))
+    painter.setPen(QPen(BADGE_EDGE, 1))
+    painter.setBrush(BADGE_MARK if folded else BADGE_BACK)
+    painter.drawRoundedRect(tile.adjusted(.5, .5, -.5, -.5), 3, 3)
+    ink = BADGE_BACK if folded else BADGE_MARK
+    ink = QColor(ink.red(), ink.green(), ink.blue())
+    painter.setPen(QPen(ink, 1.2))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    left, top = tile.left() + 4, tile.top() + 4
+    painter.drawRect(QRectF(left, top + 2.5, 6, 5.5))
+    painter.drawPolyline([QPointF(left + 2.5, top), QPointF(left + 8.5, top), QPointF(left + 8.5, top + 5.5)])
+    painter.drawText(tile.adjusted(BADGE - 2, 0, -2, 0), Qt.AlignmentFlag.AlignCenter, str(count) if folded else f'{place}/{count}')
+    painter.restore()
+    return tile.toRect()
+
+
+def draw_shut_badge(painter, picture, text, group=None):
+    """What is said of the eyes, in the upper left corner; under the badge of the group (`group`: its rectangle) where the picture is
+    too narrow for both. -> its rectangle"""
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    metrics = _small(painter)
+    tile = QRectF(picture.left() + 2, picture.top() + 2, min(metrics.horizontalAdvance(text) + 9, picture.width() - 4), BADGE)
+    if group is not None and tile.right() + 2 > group.left():
+        tile.moveTop(tile.top() + BADGE + 2)
+    painter.setPen(QPen(BADGE_EDGE, 1))
+    painter.setBrush(BADGE_BACK)
+    painter.drawRoundedRect(tile.adjusted(.5, .5, -.5, -.5), 3, 3)
+    painter.setPen(BADGE_MARK)
+    painter.drawText(tile, Qt.AlignmentFlag.AlignCenter, metrics.elidedText(text, Qt.TextElideMode.ElideRight, int(tile.width()) - 4))
+    painter.restore()
+    return tile.toRect()
+
+
 def draw_badges(painter, picture, index):
     """What the item says of its photo, on its picture."""
     if index.data(EDITED_ROLE):
         draw_edited_badge(painter, picture)
     if index.data(COPY_ROLE):
         draw_copy_badge(painter, picture, index.data(COPY_ROLE))
+    group = draw_group_badge(painter, picture, index.data(GROUP_ROLE)) if index.data(GROUP_ROLE) else None
+    if index.data(SHUT_ROLE):
+        draw_shut_badge(painter, picture, index.data(SHUT_ROLE), group)
 
 
 def draw_missing(painter, box):
@@ -142,7 +203,7 @@ class StripCells(QStyledItemDelegate):
 
     def paint(self, painter, option, index):
         super().paint(painter, option, index)
-        if index.data(EDITED_ROLE) or index.data(COPY_ROLE):
+        if any(index.data(role) for role in SIGNS):
             picture = self.picture_rect(option, index)
             if not picture.isEmpty():
                 draw_badges(painter, picture, index)

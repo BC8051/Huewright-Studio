@@ -60,6 +60,10 @@ class ThumbnailCache:
             if self._first.setdefault(where, path) != path:
                 self._shared.add(where)
 
+    def shares(self, path, signature):
+        """Whether another photo of its folder has this size and time too: then they do not say which photo it is, `content_of` does."""
+        return bool(self._shared) and (os.path.dirname(file_of(path)), *signature) in self._shared
+
     def _file(self, path, signature, side, kind=''):
         size, mtime = signature
         if kind and (number := number_of(path)):        # (3.2: a virtual copy has a look of its own; the photo is the same)

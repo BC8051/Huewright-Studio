@@ -78,3 +78,7 @@ name were read after the kills, none was wrong; two empty ones in the last way, 
 ## Tests
 
 From `tests/`: `python -m unittest test_card_import32` (42), `test_card_import_dialog32` (18). Taking it back: revert the commits; `card-import.sqlite3` may stay or be deleted (then photos are known by the destination folder only).
+
+## Decided by the owner
+
+- 2026-12-30 17:28 (Tokyo): videos are not copied along. They are counted and named by their ending before and after the import, as built.
