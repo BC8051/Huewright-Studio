@@ -2,6 +2,7 @@
 from concurrent.futures import CancelledError
 from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 import os
 from pathlib import Path
 import re
@@ -29,7 +30,7 @@ from .edit_state import EditSettings
 from .export_metadata import embed_export_metadata, read_metadata
 from .raw_engine import LEGACY
 from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, render_color, resize_photo, resolve_render_depth
-from . import light_scene, relight2
+from . import colour_spaces, light_scene, relight2
 from .lr_profile import creative_profile, make_look, photo_xmp
 from .output_finish import EncodingOptions, Sharpening, Watermark, finish_output
 from .retouch import Retouch, analyze as analyze_people, analyze_pose, needs_method, render_retouch
@@ -57,6 +58,8 @@ class Formats:
     encoding: EncodingOptions = EncodingOptions()
     plain_names: bool = False       # 2.5 simple export: "DSCF0278.jpg" in place of "DSCF0278_Rendered.jpg"
     frame: object = None            # 3.2: a border or a wider sheet round the photo (`social_layout.Frame`)
+    space: str = 'srgb'             # 3.2: the colour space of the flattened files (`colour_spaces`)
+    smooth: bool = False            # 3.2: files of 8 bits without steps in their gradients (`_encoder_rgb8`)
 
     @property
     def flattened(self):
@@ -268,18 +271,18 @@ def write_cube(path, cube):
         file.write(f'TITLE "Huewright"\nLUT_3D_SIZE {len(cube)}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n')
         np.savetxt(file, values, fmt='%.8f')
 
-def write_rendered_tiff(path, image, packet=None, *, compression='deflate', capture_tags=()):
+def write_rendered_tiff(path, image, packet=None, *, compression='deflate', capture_tags=(), icc=None):
     tags = () if packet is None else ((700, 'B', len(packet), packet, True),)
     compressed = compression != 'none'
     tifffile.imwrite(path, image, photometric='rgb', metadata=None,
                      compression=compression if compressed else None, predictor=2 if compressed else None,
-                     iccprofile=SRGB_PROFILE.tobytes(), software='Huewright',
+                     iccprofile=icc or SRGB_PROFILE.tobytes(), software='Huewright',
                      rowsperstrip=64, extratags=tags + capture_tags)
 
 def _png_chunk(kind, payload):
     return struct.pack('>I', len(payload)) + kind + payload + struct.pack('>I', zlib.crc32(kind + payload))
 
-def write_png16(path, image, packet, *, compression=4, exif=None):
+def write_png16(path, image, packet, *, compression=4, exif=None, icc=None, name='sRGB ICC'):
     ok, encoded = cv2.imencode('.png', cv2.cvtColor(image, cv2.COLOR_RGB2BGR),
                                [cv2.IMWRITE_PNG_COMPRESSION, compression])
     if not ok:
@@ -288,7 +291,7 @@ def write_png16(path, image, packet, *, compression=4, exif=None):
     with Path(path).open('wb') as file:
         # IHDR is followed by the color profile and international XMP text chunks.
         file.write(block[:33])
-        file.write(_png_chunk(b'iCCP', b'sRGB ICC\0\0' + zlib.compress(SRGB_PROFILE.tobytes())))
+        file.write(_png_chunk(b'iCCP', name.encode('latin-1') + b'\0\0' + zlib.compress(icc or SRGB_PROFILE.tobytes())))
         file.write(_png_chunk(b'iTXt', b'XML:com.adobe.xmp\0\0\0\0\0' + packet))
         if exif is not None:
             file.write(_png_chunk(b'eXIf', exif[6:]))
@@ -298,11 +301,11 @@ def _resource_block(number, payload):
     return (b'8BIM' + struct.pack('>H2xI', number, len(payload))
             + payload + bytes(len(payload) % 2))
 
-def write_psd16(path, image, packet):
+def write_psd16(path, image, packet, *, icc=None):
     h, w = image.shape[:2]
     if max(h, w) > 30000 or image.nbytes >= 2**31 - 1024*1024:
         raise ValueError('影像超出 PSD 尺寸限制，可改用 TIFF。')
-    resources = (_resource_block(1039, SRGB_PROFILE.tobytes()) + _resource_block(1060, packet))
+    resources = (_resource_block(1039, icc or SRGB_PROFILE.tobytes()) + _resource_block(1060, packet))
     with Path(path).open('wb') as file:
         file.write(struct.pack('>4sH6xHIIHH', b'8BPS', 1, 3, h, w, 16, 3))
         file.write(struct.pack('>II', 0, len(resources)))
@@ -421,12 +424,42 @@ def jpeg_arguments(encoding):
     return {**quality, 'subsampling': encoding.jpeg_subsampling}
 
 
-def _encoder_rgb8(image):
+def keeps_grain(kind, quality):
+    """Whether a file of this type and quality still has the grain of `_encoder_rgb8` in it. Below, the compression takes it for noise
+    and drops it, and its steps are as wide as before (measured on a gradient: from 0.41 of a step to 0.20 at 95, but to 0.52 at 92)."""
+    return kind == 'jpeg' and quality >= 95 or kind == 'webp' and quality >= 100
+
+
+def _encoder_rgb8(image, smooth=False):
+    """8 bits for JPEG and WebP. `smooth`: what lies between two of their steps becomes a mixture of both, in place of a line where
+    one ends and the next begins (`_grain`). A colour that is one of the steps stays as it is, white and a border too."""
     output = np.empty(image.shape, dtype=np.uint8)
+    grain = None
+    if smooth:
+        grain = _grain()
+        grain = np.tile(grain, (1, image.shape[1] // grain.shape[1] + 1))[:, :image.shape[1], None]     # (one for all three: no colour in it)
     for start in range(0, len(image), 128):
         stripe = image[start:start + 128].astype(np.uint32)
-        output[start:start + 128] = (stripe + 128) // 257
+        output[start:start + 128] = (stripe + (128 if grain is None else grain[start % 256:start % 256 + len(stripe)])) // 257
     return Image.fromarray(output)
+
+
+@lru_cache(maxsize=1)
+def _grain(side=256):
+    """What is added before the division: every number from 0 to 256 equally often, neighbours unlike each other, so that the grain
+    is as fine as it can be. The same in every run and on every computer: whole numbers only, and `RandomState` is frozen for good."""
+    rank = np.random.RandomState(3202).permutation(side * side).reshape(side, side).astype(np.int64)
+    near = 1, 6, 15, 20, 15, 6, 1
+    for _ in range(3):                      # each takes its place by how it differs from those around it
+        around = rank
+        for axis in (0, 1):
+            around = sum(weight * np.roll(around, step - 3, axis) for step, weight in enumerate(near))
+        order = np.argsort((rank * sum(near) ** 2 - around).ravel(), kind='stable')
+        rank = np.empty(side * side, np.int64)
+        rank[order] = np.arange(side * side)
+        rank = rank.reshape(side, side)
+    return (rank * 257 // rank.size).astype(np.uint32)
+
 
 def _remove_left_overs(destination, age=24 * 3600):
     """Folders and files of this name are the unfinished output of a program that was ended (a crash, a power cut):
@@ -792,46 +825,55 @@ def _write_rendered(image, outcome, state, metadata, progress):
     elif formats.flattened and (formats.long_edge or formats.watermark is not None or formats.sharpening.active):
         progress('正在處理輸出尺寸、銳化與浮水印…')
         image = finish_output(image, formats.long_edge, formats.watermark, sharpening=formats.sharpening)
+    icc = None                                  # (that of sRGB, and nothing of the picture is touched)
+    if formats.flattened and formats.space != colour_spaces.USUAL:
+        # Last of all: the borders, the watermark and the reduction were made in sRGB like the photo, and go along.
+        progress('正在轉換色彩空間…')
+        image, icc = colour_spaces.convert(image, formats.space), colour_spaces.profile(formats.space)
     exif, capture_tags = None, ()
     encoding = formats.encoding
     if formats.flattened and encoding.preserve_metadata:
         found = metadata()
-        packet, exif, capture_tags = embed_export_metadata(packet, found, image.shape)
+        packet, exif, capture_tags = embed_export_metadata(packet, found, image.shape, formats.space)
         if not any(found):
             progress('來源沒有可匯出的拍攝和著作資料。')
     if formats.tiff:
         progress('正在寫入 16-bit TIFF…')
         tif = stage / (stem + output_tail('_Rendered.tif', formats))
         write_rendered_tiff(tif, image, packet, compression=encoding.tiff_compression,
-                            capture_tags=capture_tags)
+                            capture_tags=capture_tags, **({} if icc is None else {'icc': icc}))
         outputs.append(tif)
     if formats.png:
         progress('正在寫入 16-bit PNG…')
         target = stage / (stem + output_tail('_Rendered.png', formats))
-        write_png16(target, image, packet, compression=encoding.png_compression, exif=exif)
+        write_png16(target, image, packet, compression=encoding.png_compression, exif=exif,
+                    **({} if icc is None else {'icc': icc, 'name': colour_spaces.SPACES[formats.space].name}))
         outputs.append(target)
     if formats.psd:
         progress('正在寫入 16-bit 平面 PSD…')
         target = stage / (stem + output_tail('_Rendered.psd', formats))
-        write_psd16(target, image, packet)
+        write_psd16(target, image, packet, **({} if icc is None else {'icc': icc}))
         outputs.append(target)
     if formats.jpeg or formats.webp:
         for name, wanted, limit in (('WebP', formats.webp, 16383), ('JPEG', formats.jpeg, 65500)):
             if wanted and max(image.shape[:2]) > limit:
                 raise ValueError(f'{name} 的長邊上限是 {limit} px，這張是 {max(image.shape[:2])} px。'
                                  '請縮小輸出尺寸，或改用 TIFF。')
-        rgb = _encoder_rgb8(image)
-        extra = {'icc_profile': SRGB_PROFILE.tobytes(), 'xmp': packet}
+        extra = {'icc_profile': icc or SRGB_PROFILE.tobytes(), 'xmp': packet}
         if exif is not None:
             extra['exif'] = exif
         if formats.jpeg:
             progress('正在寫入 JPEG…')
             target = stage / (stem + output_tail('_Rendered.jpg', formats))
+            smooth = formats.smooth and keeps_grain('jpeg', encoding.jpeg_quality)
+            rgb = _encoder_rgb8(image, smooth)
             rgb.save(target, 'JPEG', **jpeg_arguments(encoding), **extra)
             outputs.append(target)
         if formats.webp:
             progress('正在寫入 WebP…')
             target = stage / (stem + output_tail('_Rendered.webp', formats))
+            smooth = formats.smooth and encoding.webp_lossless
+            rgb = _encoder_rgb8(image, smooth)
             rgb.save(target, lossless=encoding.webp_lossless, quality=encoding.webp_quality,
                      method=4, **extra)
             outputs.append(target)

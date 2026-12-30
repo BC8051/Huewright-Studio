@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QFileDialog, 
 from . import file_dialogs
 from .i18n import set_text, tr
 from .output_finish import ANCHORS, EncodingOptions, Sharpening, Watermark, finish_output, resize_output
+from .output_space import OutputSpace, smooth_box
 from .widgets import label, photo_pixmap
 
 _ANCHOR_LABELS = ('左上', '上方', '右上', '左方', '中央', '右方', '左下', '下方', '右下')
@@ -99,6 +100,10 @@ class OutputFinishControls(QWidget):
                                          [('關閉', 'none'), ('螢幕', 'screen'),
                                           ('霧面相紙', 'matte'), ('亮面相紙', 'glossy')])
         self.sharp_strength = self._spin(size, '銳化強度', 'export_sharpen_strength', 0, 100, 60, '%')
+        self.output_space = OutputSpace(settings.value('export_space', 'srgb', type=str))
+        size.addRow(label('色彩空間'), self.output_space)
+        self.smooth = smooth_box(settings.value('export_smooth', False, type=bool))
+        size.addRow(self.smooth)
         box.addLayout(size)
         box.addWidget(label('尺寸、銳化與浮水印適用 JPEG、PNG、TIFF、WebP 與 PSD。', 'Muted', True))
 
@@ -299,6 +304,7 @@ class OutputFinishControls(QWidget):
                   'export_webp_quality': self.webp_quality.value(),
                   'export_tiff_compression': self.tiff_mode.currentData(),
                   'export_png_compression': self.png_compression.value(),
-                  'export_preserve_metadata': self.capture_metadata.isChecked()}
+                  'export_preserve_metadata': self.capture_metadata.isChecked(),
+                  'export_space': self.output_space.space(), 'export_smooth': self.smooth.isChecked()}
         for key, value in values.items():
             self.settings.setValue(key, value)
