@@ -681,9 +681,7 @@ class Compare(QObject):
             window.list.setCurrentItem(shot.entry, QItemSelectionModel.SelectionFlag.ClearAndSelect)
         elif shot is not None and window.current is not shot:
             window.capture_line.show_photo(shot.file)   # (a filter has taken it out of the list: its numbers all the same)
-        if shot is not None:
-            set_text(window.file_status, shot.title)    # (no photo is open behind this view: the row below said so)
-            set_tooltip(window.file_status, '')
+            set_text(window.file_status, shot.title)
 
     def marking(self):
         """The photos stars and flags go to, or None when it is the selected ones as ever."""
@@ -693,6 +691,9 @@ class Compare(QObject):
     # ---- kept in step with the window
     def sync(self):
         """Settings may have changed (an undo, a paste, a slider)."""
+        shot = self.panes[self.active].shot if self.on else None
+        if shot is not None and self.window.current is not shot:        # (taken out of the list, see `_follow`)
+            set_text(self.window.file_status, shot.title)
         if self.on and any(pane.shot is not None and self._stale(pane.shot) for pane in self.panes):
             self.feed()
 

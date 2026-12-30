@@ -4960,7 +4960,8 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, VirtualCopies, Se
         if shot is None or shot.photo is None:
             refused = shot is not None and shot.path in self.unsupported and shot not in self.loading
             set_text(self.file_status, '正在載入來源照片' if shot in self.loading else
-                     f'{shot.title}   ·   {tr(self._unsupported_title(shot))}' if refused else '尚未載入照片')
+                     f'{shot.title}   ·   {tr(self._unsupported_title(shot))}' if refused else
+                     shot.title if shot is not None and self.gallery_open else '尚未載入照片')     # (the grid opens none)
             set_tooltip(self.file_status, self.unsupported[shot.path] if refused else '')
             return
         w, h = shot.photo.size

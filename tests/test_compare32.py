@@ -489,6 +489,8 @@ class Window(unittest.TestCase):
         self.assertEqual((w.capture_line.path, w.file_status.text()), (shots[0].path, 'a.jpg'))
         c.activate(RIGHT)
         self.assertEqual((w.capture_line.path, w.file_status.text()), (shots[1].path, 'b.jpg'))
+        w._sync()
+        self.assertEqual(w.file_status.text(), 'b.jpg')     # (it was 'no photo loaded', in the grid too)
         w.key_actions['reject'].trigger()                   # out of the list, still the photo that is looked at
         for _ in range(3):
             self.app.processEvents()
