@@ -10,7 +10,9 @@ LENS_DONE = {('vd', ''): '{lens}：已校正暗角與變形。', ('v', ''): '{le
              ('d', 'v'): '{lens}：已校正變形。相機關閉了暗角校正，要套用請選「全部套用（含相機關閉的）」。'}
 LENS_LEFT = {'vd': '{lens}：檔案有暗角與變形的資料，沒有套用。', 'v': '{lens}：檔案有暗角的資料，沒有套用。',
              'd': '{lens}：檔案有變形的資料，沒有套用。'}
-# 3.2: numbers nobody has laid beside the camera's JPEG for this lens (`lens_checked`).
+# 3.2: the same of numbers that are not the file's.
+LENS_THERE = {'vd': '{lens}：有暗角與變形的資料，沒有套用。', 'v': '{lens}：有暗角的資料，沒有套用。', 'd': '{lens}：有變形的資料，沒有套用。'}
+# Numbers nobody has laid beside the camera's JPEG for this lens (`lens_checked`).
 LENS_UNCHECKED = '{lens}：有這支鏡頭的資料，還沒有驗證過，沒有套用。可以自己打開：選「全部套用（含相機關閉的）」。'
 
 
@@ -47,7 +49,5 @@ def sentence(info, mode, kept):
     off = ''.join(part for part, name in (('v', 'vignetting'), ('d', 'distortion'))
                   if mode == 'embedded' and not info.chosen and part in has and name in info.off)
     done = ''.join(part for part in has if part in wanted and part not in off)
-    text = LENS_DONE[done, off] if done or off else LENS_LEFT[has]
-    if text is LENS_LEFT[has] and info.profile not in ('', 'file'):
-        text = text.replace('檔案有', '有')
-    return text.format(lens=info.lens or '鏡頭')
+    left = LENS_LEFT if info.profile in ('', 'file') else LENS_THERE
+    return (LENS_DONE[done, off] if done or off else left[has]).format(lens=info.lens or '鏡頭')

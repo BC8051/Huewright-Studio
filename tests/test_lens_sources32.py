@@ -365,7 +365,7 @@ class Window(records.Window):
         self.settled()
         self.assertEqual((shot.raw.lens_profile[:1], w.lens_source.currentData()), ('~', ''))   # back to 自動, which finds it by itself
         self.choose('off')
-        self.assertEqual(self.line(), 'Test 50mm F1.4：檔案有暗角與變形的資料，沒有套用。'.replace('檔案有', '有'))
+        self.assertEqual(self.line(), 'Test 50mm F1.4：有暗角與變形的資料，沒有套用。')
         w._use_lens_source(shot, name)
         self.settled()
         self.assertEqual((shot.raw.lens_correction, shot.raw.lens_profile), ('embedded', name))

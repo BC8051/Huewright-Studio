@@ -163,6 +163,9 @@ class Window(records.Window):
         w._redo()
         self.settled()
         self.assertEqual(self.where(), after)
+        w._save_catalog()                                           # (its record is that of a photo that was developed with it)
+        self.wait(lambda: not w.pending_saves and not w.jobs, 'save')
+        self.assertTrue(w.catalog.read_many([w.current.path])[w.current.path].raw.lens_settled)
         choose('vignetting')                                        # the same picture as before any of it
         np.testing.assert_allclose(self.where(), before, atol=2e-3)
         kept = EditSettings.from_edit(w.current)                    # and it is what is stored

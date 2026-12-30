@@ -275,10 +275,13 @@ class LensCorrection:
                 shot.compare_options = comparison_options(shot.decoded_options)
             if shot.edited:
                 self._mark_saved((shot,))
-        elif shot.edited:
-            self._settle_lens(shot)
+        elif shot.edited and self._settle_lens(shot):
+            self._mark_saved((shot,))           # (it was stored before it was developed, as one that still takes what is brought)
 
     def _settle_lens(self, shot):
-        """An edited photo takes nothing that is brought along later, once it has been developed with what there was."""
+        """An edited photo takes nothing that is brought along later, once it has been developed with what there was. True when that
+        is new."""
         if not shot.raw.lens_settled and shot.photo is not None and shot.decoded_options is not None and shot.decoded_options[0] == shot.raw:
             shot.raw = replace(shot.raw, lens_settled=True)
+            return True
+        return False
