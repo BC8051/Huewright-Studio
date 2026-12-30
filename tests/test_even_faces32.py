@@ -38,7 +38,7 @@ class Folder(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(folder.name).resolve()         # (a Mac and a Windows host name it by a link or a short name)
 
     def photo(self, name, linear, stops=0., light=5500, **options):
         return made.save(self.folder / f'{name}.jpg', made.taken(linear, stops, light, **options))
@@ -269,6 +269,11 @@ class Window(Folder):
         shown = patch.object(even_faces, 'exec_localized', self.boxes.append)
         shown.start()
         self.addCleanup(shown.stop)
+        # What the status row said, all of it: on a slow computer the next message has taken its place before a test looks.
+        self.said, say = [], self.w._message
+        said = patch.object(self.w, '_message', lambda text, *given: (self.said.append(text), say(text, *given))[1])
+        said.start()
+        self.addCleanup(said.stop)
         self.addCleanup(self.settled)
 
     def settled(self):
@@ -352,7 +357,7 @@ class Window(Folder):
             self.paste_onto(1)
         self.assertEqual(shots[1].grade, shots[0].grade)
         self.assertEqual(self.boxes, [])
-        self.assertIn('已貼上 1 張照片的設定', w.status.text())
+        self.assertIn('已貼上 1 張照片的設定', self.said)
 
     def test_pasted_a_second_time(self):
         """The photos have the settings already: there is only the correction, a step of its own."""
@@ -404,7 +409,7 @@ class Window(Folder):
             self.paste_onto(1)
         self.assertEqual(shots[1].grade, shots[0].grade)
         self.assertLessEqual(called.call_count, 1)
-        self.assertIn('來源照片沒有找到臉', w.status.text())
+        self.assertTrue(any('來源照片沒有找到臉' in text for text in self.said), self.said)
 
     def test_the_choice_is_remembered(self):
         w = self.w

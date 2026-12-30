@@ -1568,7 +1568,7 @@ class Eyes(QObject):
             menu.addAction(window.key_actions['eye_developed'])
         menu.addAction('回到照片', self.leave)
         menu.addSeparator()
-        menu.addMenu(window.rating_menu)
+        menu.addAction(window.rating_menu.menuAction())     # (not `addMenu`: the menu would go with this one)
         for name in ('pick', 'reject', 'unflag'):
             menu.addAction(window.key_actions[name])
         exec_localized(menu, position)

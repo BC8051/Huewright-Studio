@@ -6,10 +6,14 @@
 
 # 3.2, room 2: photo management and batches (feature/3.2-library, 2026-12-30)
 
-- Ledger `library_32`; accounts in `docs/studio/CATALOG-3.2.md`, `VIRTUAL-COPIES-3.2.md`, `EVEN-FACES-3.2.md`, `FILTER-SORT-3.2.md`. From `integration/3.1` @ `5ee92b5`, with `fix/3.1.1` merged in.
+- Ledger `library_32`; accounts in `docs/studio/CATALOG-3.2.md`, `VIRTUAL-COPIES-3.2.md`, `EVEN-FACES-3.2.md`, `FILTER-SORT-3.2.md`, `STEPS-SNAPSHOTS-3.2.md`, `COMPARE-3.2.md`, `CARD-IMPORT-3.2.md`. From `integration/3.1` @ `5ee92b5`, with `fix/3.1.1` merged in.
 - **A photo of the list may be a virtual copy**: its `path` is one that cannot exist. Read `shot.file`, show `shot.title`, keep by `shot.path`; outside of the window `photo_copies.file_of(path)`. Nothing of a copy is written beside the photo. `EditStore` refuses a copy's path in the tables of the photos.
 - `EditStore.find_moved` asks `moved_search.py`; a new table with records of photos needs its place there, in `_TABLES`, in the repair and with `left_records`.
 - A photo and its copies have one source file: results of `process_batch` are matched by their order, not by the file.
+- Undo, redo and a click in the list of the steps go through `history_steps._through_steps`; what a step brings with it (renamed photos, copies) belongs in there, once for each step.
+- Snapshots: table `photo_snapshots`, `snapshots.py`. The card import has a journal of its own, `<data>/card-import.sqlite3`. **Nothing below the source of an import may be opened for writing** (a test with an audit hook looks).
+- While two photos are side by side (`window.compare.on`) `gallery_open` is true and no photo is opened behind it; keys go through `Compare.takes`.
+- A menu for one right click takes a menu of the menu bar in with `addAction(menu.menuAction())`, never `addMenu`.
 - How photos were taken is kept in `<data>/facts` (`photo_facts.py`); raise `READER` when what is read changes.
 - Rollback: revert the merges. 3.1.0 opens the catalog as it is; the copies are then not seen.
 
@@ -21,7 +25,12 @@
 - Closing: `closing.WorkAtClose._may_close`. A new kind of work that must not vanish at the close goes in there. A test that closes a window while a repair runs replaces `window._ask_repairs`.
 - The mask overlay is kept by what it shows (`desktop._grade_tint`, two of them). Something new that changes the coverage of a mask must be in `grade_choices.mask_shape`.
 - Reproduce, from `tests/`: `python -m unittest test_capture_info32 test_capture_line32 test_closing_repairs32 test_file_names32 test_mask_key32 test_ori32 test_small_photos32 test_strip_selected32 test_value_column32`.
-- Rollback: revert the merges; no record, catalog or `.xmp` format changed.
+- AI selections and the regions of the content guard are found on the frame before 細節 › AI 降噪, in the window and in the file. A new way to change `optics` goes through `denoise_order.settled` (an edit) or `.pasted`. `Optics.denoise_order` 1 (3.1.0) is not written; 2 stands in the record with `features: {selections: 2}`, which 3.1.0 names as something newer and leaves alone.
+- Creative Rays: `PreviewRenderer.render` puts `_rays_waiting` into its mattes when the light is at the preview's quality only; `rays_final.py` works the file's out.
+- `cameras.one_colour(raw)`: a sensor without colour filters. A new step of the develop that treats colours must leave it alone.
+- On macOS `commitDataRequest` comes with every quit: ask `quit_reason.ordinary()`.
+- Tests: the suite counts a skipped test as failed. A test that needs samples, an earlier version or a system is not there without them (`del` at the end of the module). Do not wait with `QTest.qWait` for work on another thread: it takes that thread nearly all of its time.
+- Rollback: revert the merges; an edit with `denoise_order` 2 is then exported as 3.1.0 would.
 
 # 3.1.0, Build 31000: published 2026-12-30 (tag v3.1.0 @ 7607cbe). New work starts from `integration/3.1`
 

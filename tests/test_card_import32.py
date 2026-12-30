@@ -70,7 +70,7 @@ class CardImport32Tests(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.base = Path(folder.name)
+        self.base = Path(folder.name).resolve()
         self.card, self.target, self.second = (self.base / name for name in ('card', 'photos', 'backup'))
         for each in (self.card / 'DCIM', self.target, self.second):
             each.mkdir(parents=True)
