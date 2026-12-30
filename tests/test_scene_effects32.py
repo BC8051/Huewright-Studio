@@ -405,8 +405,8 @@ class Window(unittest.TestCase):
         self.addCleanup(setattr, model_store, '_STORE', model_store.store())
         self.window = MainWindow(settings=QSettings(str(Path(folder.name) / 'a.ini'), QSettings.Format.IniFormat),
                                  data_dir=Path(folder.name) / 'data')
-        self.addCleanup(self.window.close)
         self.known = Known(self)
+        self.addCleanup(self.shut)                  # (first of all: before the folders are gone)
         self.window.models_checked = True
         self.window.add_files([str(self.known.path)])
         self.until(lambda: self.window.current is not None and self.window.current.photo is not None)
@@ -418,6 +418,11 @@ class Window(unittest.TestCase):
             self.app.processEvents()
             self.assertLess(monotonic(), end)
             sleep(.005)
+
+    def shut(self):
+        """Close, and wait for it: a window with work left closes later, and stores the last edit into its folder first."""
+        self.window.close()
+        self.until(lambda: self.window.closed)
 
     def settled(self):
         window = self.window
