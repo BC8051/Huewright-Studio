@@ -63,6 +63,15 @@ class ThumbnailCache:
         except (OSError, ValueError):
             return None
 
+    def forget(self, path, signature, side=168):
+        """Another photo has this name by now, and the same size and time (3.2, moved_photos.py)."""
+        if signature is not None:
+            for kind in ('', '|look'):
+                try:
+                    self._file(path, signature, side, kind).unlink(missing_ok=True)
+                except OSError:
+                    pass
+
     def put_look(self, path, signature, side, image, digest):
         if digest:
             self.put(path, signature, side, image, look=digest)

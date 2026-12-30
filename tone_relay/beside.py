@@ -51,7 +51,7 @@ class SettingsBeside:
         self.sidecar_taken = {}                     # path -> (file name, signature, revisions, mark): read, not to be written
         self.sidecar_seen = {}                      # path -> signature of the file the user is to be asked about
         self.sidecar_over = {}                      # path -> signature of the file the user has decided against
-        self.sidecar_since = {}                     # path -> (when, whether by this catalog) the file of a new photo was written
+        self.sidecar_since = {}         # path -> (when, whether by this catalog, for a photo of which name) the file of a new photo was written
         self.sidecar_former = {}                    # path -> where a photo that was renamed or moved was before
         self.sidecar_failed = {}                    # path -> (Record, times tried)
         self.sidecar_told = set()
@@ -92,6 +92,8 @@ class SettingsBeside:
     # ---- edits that were just made ----
     def _write_beside(self, edits, marks, in_catalog=True, failed=()):
         """The edits and marks (path -> record) the catalog has just stored go beside their photos."""
+        if in_catalog:
+            self._prints_soon(path for path in {**edits, **marks} if path not in failed)
         if not self._beside_on():
             return
         for path in {**edits, **marks}:
@@ -238,7 +240,10 @@ class SettingsBeside:
         """On a worker: (what has to be compared, the photos there was no time for)."""
         if not self._beside_on():
             return (), ()
-        photos = {path: self._stored_at(path) for path in paths if self._may_have_file(path)}
+        # (3.2: a photo that may have another one's name by now is compared when that is known, `_look_for_moved`. The file
+        # of its name can be the other one's, and which of the two is right cannot be seen from it.)
+        waits = self._names_in_doubt(paths) if isinstance(paths, dict) else frozenset(self.names_doubted)
+        photos = {path: self._stored_at(path) for path in paths if self._may_have_file(path) and path not in waits}
         try:
             return look(self.sidecars, photos, names, monotonic() + seconds)
         except Exception as error:      # noqa: BLE001 - the folder opens with what the catalog has
@@ -371,7 +376,8 @@ class SettingsBeside:
                     marked.append(shot)
                 if not has_edits and not has_mark:      # (a photo that was moved: the catalog can have something later)
                     own = contents.saved[0] == self.sidecars.identity
-                    self.sidecar_since[path] = (max(contents.saved[1:]) if own else item.signature[1] + LATE), own
+                    self.sidecar_since[path] = ((max(contents.saved[1:]) if own else item.signature[1] + LATE), own,
+                                                Path(contents.photo).name)
                 change = _change(shot, values)
                 if change is not None and shown:
                     steps.append(change)

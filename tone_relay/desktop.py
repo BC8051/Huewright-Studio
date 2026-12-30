@@ -847,6 +847,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, Q
         self.display_paths = ()
         self.photo_index = {}
         self.catalogued, self.moved_asked = set(), set()     # moved_photos: photos with a record; looked up already
+        self._start_prints()                # 3.2: and what they look like, for those size and time do not tell apart
         self.imported_paths = {}
         self.folder = None
         self.folder_request = 0
