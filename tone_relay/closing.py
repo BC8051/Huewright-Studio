@@ -61,9 +61,16 @@ class WorkAtClose:
             self._stop_exports()
             return True
         repairs = self._repairs_under_way()
-        if self.close_waits is not None and (repairs or self._exporting()):
+        if self.close_waits is not None and (repairs or self._exporting() or self.card_import.under_way):
             self.close_waits.raise_()
             return False
+        if self.card_import.under_way and self.isVisible():
+            answer = self._ask_import()
+            if answer != 'stop':
+                if answer == 'wait':
+                    self._wait_to_close()
+                return False
+            self.card_import.give_up()
         if not repairs or not self.isVisible():
             return not self._exporting() or self._stop_export_to_close()
         self.close_asking = True
@@ -95,6 +102,22 @@ class WorkAtClose:
         exec_localized(box)
         return {wait: 'wait', stop: 'stop'}.get(box.clickedButton(), 'stay')
 
+    def _ask_import(self):
+        """As `_ask_repairs`, for photos that are being copied from a memory card (3.2, card_import.py)."""
+        box = QMessageBox(QMessageBox.Icon.Question, '記憶卡匯入仍在進行',
+                          tr('現在關閉會停止匯入。已匯入的檔案會保留；下次打開「從記憶卡匯入」，可以從中斷的地方接著。'), parent=self)
+        wait = box.addButton('等完成後關閉', QMessageBox.ButtonRole.AcceptRole)
+        stop = box.addButton('停止並關閉', QMessageBox.ButtonRole.DestructiveRole)
+        stay = box.addButton('取消', QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(wait)
+        box.setEscapeButton(stay)
+        self.close_asking = True
+        try:
+            exec_localized(box)
+        finally:
+            self.close_asking = False
+        return {wait: 'wait', stop: 'stop'}.get(box.clickedButton(), 'stay')
+
     # ---- the wait ----
     def _wait_to_close(self):
         self.close_failed = []
@@ -112,6 +135,7 @@ class WorkAtClose:
         repairs, exporting = self._repairs_under_way(), self._exporting()
         lines = [tr(f'還有 {len(repairs)} 項修復正在計算（{_named(repairs)}）。')] if repairs else []
         lines += [tr('匯出仍在進行。')] if exporting else []
+        lines += [tr('記憶卡匯入仍在進行。')] if self.card_import.under_way else []
         self.close_waits.setText('\n'.join((*lines, tr('完成並存好之後，視窗會自動關閉。'))))
         localize(self.close_waits)
 
@@ -140,7 +164,7 @@ class WorkAtClose:
         """A job has ended while the window waits."""
         if self.close_waits is None:
             return
-        if self._repairs_under_way() or self._exporting():
+        if self._repairs_under_way() or self._exporting() or self.card_import.under_way:
             self._tell_wait()
             return
         box = self.close_waits
