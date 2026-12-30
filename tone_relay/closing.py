@@ -31,6 +31,7 @@ class WorkAtClose:
         self.repairs = {}               # its Event -> the photo; every repair that was begun and has not ended
         self.close_waits = None         # the notice on screen while the window waits for them
         self.close_failed = []          # (name, why) of those that failed meanwhile
+        self.close_answered = False     # 停止並關閉 was pressed there: nothing is asked again
         self.session_told = None        # when the system said that the session ends
 
     # ---- repairs ----
@@ -55,7 +56,7 @@ class WorkAtClose:
     # ---- the question ----
     def _may_close(self):
         """Before anything is ended. False: the window stays open, for good or until its work is done."""
-        if self._session_is_ending():
+        if self.close_answered or self._session_is_ending():
             self._stay_open()
             self._stop_exports()
             return True
@@ -122,8 +123,11 @@ class WorkAtClose:
         if stop:
             for cancel in self.repairs:
                 cancel.set()
-            self._stop_exports()
-            self.close()
+            self.close_answered = True
+            try:
+                self.close()
+            finally:
+                self.close_answered = False
 
     def _stay_open(self):
         """The window no longer waits to be closed."""

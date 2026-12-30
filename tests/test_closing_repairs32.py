@@ -15,10 +15,11 @@ from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PySide6.QtCore import QEvent  # noqa: E402
+from PySide6.QtCore import QEvent, QTimer  # noqa: E402
+from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 import test_removal_resume30 as resume  # noqa: E402
-from tone_relay import closing as closing_work, desktop, i18n, sidecar  # noqa: E402
+from tone_relay import closing as closing_work, desktop, i18n, removal, sidecar  # noqa: E402
 from tone_relay.edit_state import EditStore  # noqa: E402
 
 
@@ -42,6 +43,8 @@ class Window(resume.Base):
 
         self.enterContext(patch.object(
             desktop, 'PreviewRenderer', lambda **options: Slow() if options == {'scopes': False} else real(**options)))
+        # (and the preview of an applied repair: LaMa itself is not what is tested)
+        self.enterContext(patch.object(removal, '_cached_fill', lambda region, alpha, *_: region[alpha > 0]))
         super().setUp()
         self.asked, self.answer = [], 'stay'
 
@@ -244,6 +247,107 @@ class Window(resume.Base):
         self.export_gate.set()
         self.closes()
         self.assertEqual((list(out.iterdir()), self.stored('photo0.png')), ([], (0, 0)))
+
+    def test_both_can_be_stopped_during_the_wait_without_a_second_question(self):
+        self.ask()
+        out = self.export()
+        self.answer = 'wait'
+        self.w.close()
+        next(button for button in self.w.close_waits.buttons() if button.text() == '停止並關閉').click()
+        self.app.processEvents()
+        self.assertEqual((len(self.asked), self.notices, self.w.closing), (1, [], True))
+        self.export_gate.set()
+        self.closes()
+        self.assertEqual((list(out.iterdir()), self.stored('photo0.png')), ([], (0, 0)))
+
+    def test_an_export_of_one_photo_that_has_no_stop_of_its_own(self):
+        """The same with 匯出 for one photo: it ends at its next step, once the window is closing."""
+        from tone_relay.exports import Formats
+        self.ask()
+        out, asked = self.root / 'one', []
+        out.mkdir()
+        gate, began = Event(), Event()
+        self.addCleanup(gate.set)
+
+        def slow(photo, result, folder, stem, formats, cube, converter, report, state, **_):
+            began.set()
+            gate.wait(60)
+            report('正在寫入')
+            (folder / 'late.jpg').write_bytes(b'x')
+        dialog = SimpleNamespace(folder=SimpleNamespace(text=lambda: str(out)), filename=SimpleNamespace(text=lambda: 'x'),
+                                 workers=1, converter=None, formats=Formats(jpeg=True))
+        self.w._ask_export = lambda *_, **__: dialog
+        self.enterContext(patch.object(desktop, 'export_groups', slow))
+        self.enterContext(patch.object(desktop, 'exec_localized', lambda box, *_: asked.append(box.text())))
+        self.w._export()
+        self.wait(began.is_set, 'the export began')
+        self.answer = 'wait'
+        self.w.close()
+        self.assertEqual(self.asked, [(['photo0.png'], True)])
+        next(button for button in self.w.close_waits.buttons() if button.text() == '停止並關閉').click()
+        self.app.processEvents()
+        self.assertEqual((len(self.asked), asked, self.w.closing), (1, [], True))
+        gate.set()
+        self.closes()
+        self.assertEqual(list(out.iterdir()), [])
+
+    def test_the_notice_of_an_export_with_failures_and_the_repair_ends_meanwhile(self):
+        """The notice is a window in front of the one that waits: it is read first, and then the window closes."""
+        self.notice(True)
+
+    def test_the_notice_of_an_export_with_failures_and_the_repair_goes_on(self):
+        self.notice(False)
+
+    def notice(self, repair_first):
+        from tone_relay.exports import Formats
+        self.ask()
+        out = self.root / 'out'
+        out.mkdir()
+        gate, began = Event(), Event()
+        self.addCleanup(gate.set)
+        real = desktop.process_batch
+
+        def failing(photos, *args, progress, **options):
+            began.set()
+            gate.wait(60)
+            results = real(photos, *args, progress=progress, **options)
+            results[0].problems.append('the disk is full')
+            return results
+        with patch.object(desktop, 'process_batch', failing):
+            self.w._run_batch(self.w.photos, None, out, '_x', Formats(jpeg=True), None)
+            self.wait(began.is_set, 'the export began')
+            self.answer = 'wait'
+            self.w.close()
+            waits = self.w.close_waits
+            gate.set()
+            seen = []
+
+            def read():
+                box = QApplication.activeModalWidget()
+                if not isinstance(box, QMessageBox) or box is waits:
+                    QTimer.singleShot(20, read)
+                    return
+                if repair_first and not self.w.photos[0].strokes:       # (it is read while the repair ends)
+                    self.gate.set()
+                    QTimer.singleShot(20, read)
+                    return
+                if not seen:
+                    seen.append((box.text(), self.w.closing))
+                    QTimer.singleShot(900, read)                        # (longer than the window looks again)
+                    return
+                seen.append(self.w.closing)
+                next(button for button in box.buttons() if button.text() == '完成').click()
+            QTimer.singleShot(0, read)
+            self.wait(lambda: len(seen) == 2, 'read')
+        self.assertIn('1 張有格式或處理錯誤', seen[0][0])
+        self.assertEqual((seen[0][1], seen[1]), (False, False))         # (not closed under the notice)
+        if not repair_first:
+            self.app.processEvents()
+            self.assertTrue(self.w.close_waits is waits and waits.isVisible() and waits.isEnabled())
+            self.assertIs(QApplication.activeModalWidget(), waits)
+            self.gate.set()
+        self.closes()
+        self.assertEqual(self.stored('photo0.png'), (1, 1))
 
     # ---- the end of the session ----
     def test_the_system_shuts_down(self):
