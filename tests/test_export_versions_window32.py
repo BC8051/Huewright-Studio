@@ -24,6 +24,7 @@ from tone_relay.export_simple import SimpleExportDialog  # noqa: E402
 from tone_relay.export_versions import Photo, VersionEditor  # noqa: E402
 from tone_relay.file_names import NameRule, Part  # noqa: E402
 from tone_relay.i18n import DEFAULT_LANGUAGE, LANGUAGES, localize, set_language  # noqa: E402
+from tone_relay.social_layout import Frame  # noqa: E402
 
 RULE = NameRule((Part('date', form='YYMMDD'), Part('time', form='SS-MM'), Part('role'), Part('number'), Part('version')))
 
@@ -233,10 +234,12 @@ class Editor(Case):
 
     def test_everything_comes_out_as_it_went_in(self):
         whole = Preset('k', '客戶', 'webp', 1234, 70, False, 'matte', 45, {'watermark_text': '© 林', 'watermark_opacity': 40, 'watermark_later': [1]}, 'web/large',
-                       replace(RULE, separator='~', undated='?', use_changed=True, more={'later': 1}), {'border': {'width': 3}})
+                       replace(RULE, separator='~', undated='?', use_changed=True, more={'later': 1}), {'shadow': {'width': 3}},
+                       Frame(.0333, '4:5', '#203040', {'corner': 2}))
         for preset, languages in ((whole, LANGUAGES), *((one, LANGUAGES[-1:]) for one in (
                 *BUILT_IN, replace(whole, kind='raw_dng', watermark=None, folder=str(self.folder), rule=None),
-                replace(whole, rule=NameRule((Part('later', more={'x': 1}), Part('number', start=0, digits=6))))))):
+                replace(whole, rule=NameRule((Part('later', more={'x': 1}), Part('number', start=0, digits=6))), frame=Frame(.1, '5:7')),
+                replace(whole, frame=Frame(colour='#000000'))))):
             for language, _ in languages:
                 found = self.editor(preset, language).result_preset()
                 if preset.watermark is not None:
@@ -253,6 +256,28 @@ class Editor(Case):
             self.assertLessEqual(scroll.widget().minimumSizeHint().width(), scroll.viewport().width(), language)
             for button in (editor.done_button, editor.mark_settings, editor.rule.more):
                 self.assertGreaterEqual(button.width(), button.sizeHint().width(), (language, button.text()))
+
+    def test_a_border_and_a_wider_sheet(self):
+        editor = self.editor(replace(BUILT_IN[1], long_edge=2000))
+        self.assertFalse(editor.paper.isEnabled())
+        self.assertIsNone(editor.result_preset().frame)
+        editor.ratio.setCurrentIndex(editor.ratio.findData('4:5'))
+        editor.border.slider.setValue(10)
+        editor.paper.picker.setCurrentIndex(1)
+        self.assertTrue(editor.paper.isEnabled())
+        found = editor.result_preset()
+        self.assertEqual(found.frame, Frame(.05, '4:5', '#000000'))
+        self.assertEqual(found.formats().frame, found.frame)
+        editor._preview()
+        self.assertEqual(editor.facts.text(), '1600 × 2000 px · 3.2 MP')
+        shown = editor.picture.source.toImage()
+        self.assertAlmostEqual(shown.width() / shown.height(), .8, delta=.01)
+        middle, corner = shown.pixelColor(shown.width() // 2, shown.height() // 2), shown.pixelColor(2, 2)
+        self.assertEqual((middle.name(), corner.name()), ('#757575', '#000000'))
+        self.assertIn('4:5 直式', export_versions.in_words(found))
+        self.assertIn('邊框 5%', export_versions.in_words(found))
+        editor.kind.setCurrentIndex(editor.kind.findData('raw_dng'))
+        self.assertEqual([control.isEnabled() for control in (editor.border, editor.ratio, editor.paper)], [False] * 3)
 
     def test_a_name_put_together(self):
         editor = self.editor(BUILT_IN[0])

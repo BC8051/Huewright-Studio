@@ -125,24 +125,24 @@ class Sheets(Case):
         held = {}
 
         def look(text):
-            held.setdefault(text.split(' ')[0], tracemalloc.get_traced_memory()[0])
+            held.setdefault(text.split(' · ')[0], tracemalloc.get_traced_memory()[0])
         tracemalloc.start()
         self.addCleanup(tracemalloc.stop)
         social_export.collage((photos * 5)[:9], Collage((3, 3, 3), (Cell(),) * 9), 600, self.target(), look)
-        begun = [held[f'{number}/9'] for number in range(1, 10)]
+        begun = [held[f'拼圖 {number}/9'] for number in range(1, 10)]
         self.assertLess(max(begun) - min(begun), 1e6)               # (a photo that was kept would be 9 MB more, each)
 
     def test_what_is_said_and_what_goes_wrong(self):
         said = []
         layout = Collage((1, 2), (Cell(),) * 3)
         social_export.collage(self.entries, layout, 100, self.target(), said.append)
-        self.assertIn('2/3 · p1.jpg · 正在套用局部修飾和顏色…', said)
+        self.assertIn('拼圖 2/3 · p1.jpg · 正在套用局部修飾和顏色…', said)
         broken = replace(self.entries[1], source=self.folder / 'gone.jpg')
         with self.assertRaisesRegex(ValueError, '「gone.jpg」無法處理'):
             social_export.collage([self.entries[0], broken, self.entries[2]], layout, 100, self.target('b'))
 
         def stop(text):
-            if text.startswith('3/3'):
+            if text.startswith('拼圖 3/3'):
                 raise CancelledError('stop')
         with self.assertRaises(CancelledError):
             social_export.collage(self.entries, layout, 100, self.target('c'), stop)

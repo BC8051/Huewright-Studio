@@ -10,8 +10,9 @@ computes it once. A border, which any photo can have, is part of a preset (`expo
 """
 from . import social_layout
 from .batch import BatchPhoto, as_edited
-from .color import Color, build_cube
+from .color import Color
 from .exports import Formats, Target, _delivered, export_picture, export_targets
+from .failures import describe
 from .imaging import Optics
 from .output_finish import Sharpening
 from .retouch import Retouch
@@ -44,7 +45,7 @@ def collage(photos, layout, long_edge, target, progress=lambda _s: None, *, shar
     places = social_layout.boxes(layout, sheet.shape[1], sheet.shape[0])
     for number, (photo, box, cell) in enumerate(zip(photos, places, layout.cells), 1):
         _one(photo, lambda image: social_layout.put(sheet, box, image, cell, sharpening=sharpening), progress,
-             f'{number}/{len(photos)} · {photo.source.name}')
+             f'拼圖 {number}/{len(photos)} · {photo.source.name}')
     return export_picture(sheet, target, progress)
 
 
@@ -59,7 +60,7 @@ def before_after(photo, pair, long_edge, target, progress=lambda _s: None, *, ma
                 held['sheet'] = social_layout.blank(*size, pair.colour)
             social_layout.put(held['sheet'], held['places'][which], image, sharpening=sharpening, mark=marks[which])
         return take
-    for which, (one, said) in enumerate(((without_edit(photo), '1/2 · 修圖前'), (photo, '2/2 · 修圖後'))):
+    for which, (one, said) in enumerate(((without_edit(photo), '前後對照 1/2 · 修圖前'), (photo, '前後對照 2/2 · 修圖後'))):
         _one(one, lay(which), progress, said)
     return export_picture(held['sheet'], target, progress)
 
@@ -68,7 +69,7 @@ def _one(photo, take, progress, heading):
     try:
         finished(photo, take, lambda text: progress(f'{heading} · {text}'))
     except (OSError, ValueError, MemoryError) as error:
-        raise ValueError(f'「{photo.source.name}」無法處理：{error}') from None
+        raise ValueError(f'「{photo.source.name}」無法處理：{describe(error)}') from None
 
 
 def shown(photo, side, *, analyse=True):
