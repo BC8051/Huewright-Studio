@@ -2300,25 +2300,29 @@
   "portrait_32": {
     "agent": "Claude (room 3 of three, two agents at the owner's wish)",
     "branch": "feature/3.2-portrait",
-    "base": "integration/3.1 @ 5ee92b5, fix/3.1.1 merged @ 6957253",
+    "base": "integration/3.1 @ 5ee92b5, fix/3.1.1 merged @ f083d0f",
     "owner": "2026-12-30 09:40 (Tokyo): section 5 of the orders of the three rooms; form in the face and closed eyes as samples only, shown first. 12:17: zoom with the pinch of the touchpad, not with the logic of a wheel",
-    "status": "first batch merged, hosted tests running; second (colour templates, another sky) under way; not merged into integration, not packaged, not released",
+    "status": "first and second batch merged; third (eye make-up, effects of a scene) under way; not merged into integration, not packaged, not released",
     "known": [
       "hands and clothes of persons who overlap can go to the wrong one",
       "a slide of two fingers cannot be told from the wheel on Windows",
       "no trackpad was at hand: the events are those of the Qt sources, made in the tests",
-      "no photo of the owner, no RAW with several persons, no physical Mac or Windows"
+      "no photo of the owner, no RAW with several persons, no physical Mac or Windows",
+      "white make-up is taken for skin by a colour template (third batch)",
+      "gaps closed in by hair keep the old sky (third batch); white roofs and snow before a white sky, haze on the horizon, the sun in the picture; no reflections in water"
     ],
     "tests": "see docs/studio/PEOPLE-3.2.md; stored edits against v3.1.0: 432 pictures and 300 results of 60 records, 0 differ",
-    "evidence": "docs/studio/PORTRAIT-3.2.md, docs/studio/PEOPLE-3.2.md, tests/test_one_person32.py, tests/test_touchpad32.py",
+    "evidence": "docs/studio/PORTRAIT-3.2.md, PEOPLE-3.2.md, COLOUR-TEMPLATES-3.2.md, SKY-3.2.md, PORTRAIT-SAMPLES-3.2.md; tests/test_one_person32.py, test_touchpad32.py, test_face_form32.py, test_parts_final32.py, test_colour_templates32.py, test_sky32.py",
     "owner_2": "2026-12-30 13:19 (Tokyo): Face Form into the program, yes; closed eyes: no photos to test with, set aside; preview of a match on parts nearer to the file, yes",
     "done": [
       "5-1 match on parts, preview against export: the cause is the colour table on reduced pixels, not the outline; program unchanged",
       "5-2 one_person.py, one_person_panel.py: single persons of a photo with several",
-      "5-5 samples in benchmarks/portrait_samples: not in the program, the owner decides",
       "touchpad.py: a pinch zooms, a slide moves",
       "face_form.py: Face Form (臉部立體)",
-      "parts_final.py: the window has a match on parts as the file does, a moment after the preview"
+      "parts_final.py: the window has a match on parts as the file does, a moment after the preview",
+      "5-5 closed eyes: samples only, set aside by the owner (no photos to test with)",
+      "5-3 colour_template.py, colour_template_panel.py: the colours of a character for other photos and batches",
+      "5-6 sky.py, sky_panel.py, sky_store.py: another sky; not ticked at first when settings are copied"
     ]
   }
 }
