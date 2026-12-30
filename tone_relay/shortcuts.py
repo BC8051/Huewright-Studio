@@ -11,26 +11,22 @@ actions, the menus and the overview are made from; a single letter or digit acts
 the keyboard (a text field claims its keys before the window's shortcuts are looked at).
 """
 from dataclasses import replace
-from io import BytesIO
 import os
 from pathlib import Path
 import sqlite3
-import struct
 from time import time_ns
 
 import numpy as np
-from PIL import Image
 from PySide6.QtCore import QFile, QItemSelectionModel, Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                                QFormLayout, QHBoxLayout, QHeaderView, QLabel, QListWidget, QListWidgetItem,
                                QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from . import capture_info
 from .beside import TITLE as BESIDE_TITLE
-from .export_metadata import heif_header, raw_tags
 from .failures import describe
 from .i18n import LANGUAGES, exec_localized, listed as in_a_row, tr
-from .imaging import HEIF_EXTS, RAW_EXTS
 from .sidecar import companions
 from .widgets import label
 
@@ -268,43 +264,11 @@ class PreferencesDialog(QDialog):
 # ---- the photo's information ----------------------------------------------------------------------------------------
 
 def photo_info(path):
-    """Camera, lens, exposure and date of a photo file from its EXIF ({} when it has none that is understood).
-    A RAF's are read from the JPEG the camera embeds, without developing anything."""
-    path = Path(path)
-    try:
-        if path.suffix.lower() == '.raf':
-            with open(path, 'rb') as file:
-                head = file.read(92)
-                if head[:15] != b'FUJIFILMCCD-RAW':
-                    return {}
-                start, length = struct.unpack('>2I', head[84:92])
-                file.seek(start)
-                image = Image.open(BytesIO(file.read(min(length, 64 << 20))))
-        elif path.suffix.lower() in HEIF_EXTS:
-            image = heif_header(path)
-        else:
-            image = Image.open(path)
-        exif = image.getexif()
-        detail = exif.get_ifd(0x8769)
-    except Exception:       # any unreadable or unusual file: no information, never an error for the user
-        try:
-            exif, detail = raw_tags(path) if path.suffix.lower() in RAW_EXTS else ({}, {})
-        except Exception:
-            return {}
-    text = lambda value: str(value).strip('\x00 ').strip() if value else ''
-    number = lambda value: float(value) if value else 0.
-    make, model = text(exif.get(0x010F)), text(exif.get(0x0110))
-    # (Canon and Nikon write their name into the model as well: "Canon EOS 70D")
-    info = {'camera': model if model.lower().startswith(make.lower().split(' ')[0]) and make else f'{make} {model}'.strip(),
-            'lens': text(detail.get(0xA434)), 'date': text(detail.get(0x9003) or exif.get(0x0132))}
-    try:
-        focal, stop, time, iso = (number(detail.get(tag)) for tag in (0x920A, 0x829D, 0x829A, 0x8827))
-    except (TypeError, ValueError, ZeroDivisionError):
-        focal = stop = time = iso = 0.
-    info['focal'] = f'{focal:g} mm' if focal else ''
-    info['aperture'] = f'f/{stop:g}' if stop else ''
-    info['shutter'] = (f'1/{round(1 / time)} s' if time < .4 else f'{time:g} s') if time else ''
-    info['iso'] = f'ISO {iso:g}' if iso else ''
+    """Camera, lens, exposure and date of a photo file as text ({} when it says nothing), from `capture_info`."""
+    found = capture_info.read(path)
+    info = {'camera': found.camera, 'lens': found.lens, 'date': capture_info.taken_text(found.taken),
+            'focal': capture_info.focal_text(found.focal), 'aperture': capture_info.aperture_text(found.aperture),
+            'shutter': capture_info.shutter_text(found.shutter), 'iso': capture_info.iso_text(found.iso)}
     return {key: value for key, value in info.items() if value}
 
 
