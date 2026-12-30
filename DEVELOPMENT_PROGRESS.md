@@ -2,7 +2,8 @@
 
 - Ledger `library_32`. Batch one: the edits of a burst come back after a rename, virtual copies, pasted settings evened out by the faces, filter and order by how photos were taken.
 - A photo edited before keeps its record; 3.1.0 and 3.0.1 open the catalog and leave the new tables alone (tried with their own code).
-- Batches two and three follow. Not in `integration/3.1`, not in `main`, no package.
+- Batch two: the list of the edit steps and named snapshots, two photos side by side, import from a memory card (nothing on the card is changed, every copy is read back and compared).
+- Batch three follows. Not in `integration/3.1`, not in `main`, no package.
 
 ## 3.1.1: faults of 3.1.0, and the numbers of the photo under the histogram — fix/3.1.1 (2026-12-30, Claude, with two agents at the owner's wish)
 
