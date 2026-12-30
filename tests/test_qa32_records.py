@@ -21,7 +21,9 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import test_moved_prints32 as moved  # noqa: E402
-from tone_relay import sidecar  # noqa: E402
+from tone_relay import card_import, sidecar  # noqa: E402
+from tone_relay.card_journal import Journal  # noqa: E402
+from tone_relay.client_proof import Item, Selections  # noqa: E402
 from tone_relay.color import Color, build_cube  # noqa: E402
 from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, encode_state, file_signature  # noqa: E402
 from tone_relay.exports import Formats, export_photo  # noqa: E402
@@ -416,6 +418,46 @@ class Exchanged(moved.Window):
             w = self.open(self.window())
             self.assertEqual(self.wrong(w), {})
             self.close(w)
+
+
+class SmallDatabases(Folder):
+    """The journal of the card import and the selections of the clients, damaged behind a sound first page."""
+    def damaged(self, file, where=.55):
+        data = bytearray(file.read_bytes())
+        self.assertGreater(len(data), 5 * 4096)
+        at = int(len(data) // 4096 * where) * 4096
+        data[at:at + 4096] = bytes(range(256)) * 16
+        file.write_bytes(data)
+
+    def test_a_card_can_be_imported_and_nothing_comes_twice(self):
+        for number in range(120):
+            self.photo(f'card/DCIM/DSCF{number:04}.JPG')
+        target, file = self.folder / 'photos', self.folder / 'data' / 'card-import.sqlite3'
+        target.mkdir()
+
+        def run():
+            with Journal(file) as journal:
+                return card_import.run(card_import.scan(self.folder / 'card'), card_import.Choice(self.folder / 'card', target), journal)
+        self.assertEqual(run().copied, 120)
+        self.damaged(file)
+        result = run()
+        self.assertEqual((result.copied, result.failed, Path(result.lost).is_file()), (0, [], True))
+        self.assertEqual(len(list(target.iterdir())), 120)
+
+    def test_which_number_is_which_photo_is_known_as_far_as_it_can_be_read(self):
+        store = Selections(self.folder / 'data' / 'client-selections.sqlite3')
+        items = [Item(number, self.folder / f'DSCF{number:04}.JPG', 0, 100, 5, f'1.{number}') for number in range(1, 201)]
+        for code in ('BBBBB', 'CCCCC', 'DDDDD'):
+            store.add(code, 'spring', items)
+        self.damaged(store.file)
+        again = Selections(store.file)
+        again.add('FFFFF', 'summer', items)
+        self.assertEqual({selection.code for selection in again.all()}, {'BBBBB', 'CCCCC', 'DDDDD', 'FFFFF'})
+        self.assertEqual(again.items('FFFFF'), items)
+        there = [item for code in ('BBBBB', 'CCCCC', 'DDDDD') for item in again.items(code)]
+        self.assertGreater(len(there), 300)
+        self.assertLessEqual({(item.number, item.file) for item in there}, {(item.number, item.file) for item in items})
+        self.assertEqual(len(list(store.file.parent.glob('client-selections.damaged-*'))), 1)
 
 
 class FullDisk(Folder):
