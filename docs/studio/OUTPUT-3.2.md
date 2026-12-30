@@ -66,6 +66,7 @@ The whole of this branch (its program is the one of b9ec23b) beside v3.1.0, on t
 | develop settings, lens modes, distortion, geometry, crop, film, lamps, masks (`benchmarks/edited32/whole.py`): pixels of the thumbnail | 32 records, 15 RAW files and a JPEG | none |
 | the same: pixels of the 16-bit TIFF at full size, by the batch | 32 | none |
 | the same: record as it is written again, name of the thumbnail | 64 | 16: the 8 records of CR3 and ORF files, as meant |
+| glow, halation, bloom, diffusion, light shafts, relight, retouching, reshape: pixels of the TIFF | 9 (and 9 that need a depth model, which was not here: the same message) | none |
 | 16 RAW files in 5 develops, unedited | 80 | 4: the OM-3, as meant: its lens is corrected now (LENS-CORRECTION-3.2.md) |
 
 **The 8 records**: `frame` is 3 in place of 2, and where the lens correction was not off already it is `off` with `lens_kept`: the photo keeps the picture
@@ -87,7 +88,9 @@ SQLite calls every catalog sound. To see that the check sees something, one phot
 changed, and nothing else. What an earlier version does not know it leaves out: an edited OM-3 is not corrected there, the 70D has no lens
 correction and counts as unedited. Whoever edits such a photo there writes over the newer settings, as the message says.
 
-Not looked at: Mac and Windows (these digests are of one machine), Lens Blur, Creative Rays and portrait V2 in old edits.
+Creative Rays: 35 files of `fix/3.1.1` beside v3.1.0, none different (`benchmarks/rays32`); nothing of it changed since. Not looked at: Mac and Windows (these
+digests are of one machine), Lens Blur and portrait V2, for which the models were not at hand or not switched on: not a line of `lens_blur.py`,
+`depth*.py`, `retouch.py`, `portrait_v2/` differs from v3.1.0.
 
 ## Not known
 
