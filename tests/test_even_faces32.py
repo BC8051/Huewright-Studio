@@ -235,7 +235,7 @@ class Window(Folder):
         cls.data = TemporaryDirectory(ignore_cleanup_errors=True)
         cls.w = desktop.MainWindow(settings=QSettings(str(Path(cls.data.name) / 'p.ini'), QSettings.Format.IniFormat),
                                    data_dir=cls.data.name)
-        cls.w.settings.setValue('beside/on', False)
+        cls.w.settings.setValue('xmp/auto', False)
         cls.w.show()
 
     @classmethod

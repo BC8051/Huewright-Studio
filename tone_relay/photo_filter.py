@@ -398,7 +398,8 @@ class PhotoFilter:
             else:
                 self._facts_there(refresh=True)
         self.facts_told = 0.
-        self.facts_job = self._job(work, ended, busy=False, pool=self.facts_pool, progress=read_some), stop, self.facts_source
+        # (It goes on by itself, and is light: a thumbnail that is being drawn in the background does not give way to it.)
+        self.facts_job = self._quiet_job(work, ended, busy=False, pool=self.facts_pool, progress=read_some), stop, self.facts_source
         self._sync_facts()
 
     def _facts_there(self, refresh=False):

@@ -40,7 +40,7 @@ class GroupView32Tests(unittest.TestCase):
     def window(self):
         settings = QSettings(str(self.base / 'p.ini'), QSettings.Format.IniFormat)
         settings.setValue('delete/confirm', False)
-        settings.setValue('beside/on', False)
+        settings.setValue('xmp/auto', False)
         settings.setValue('copies/told', True)
         w = self.desktop.MainWindow(settings=settings, data_dir=self.base / 'data')
         w.background_looks = False
@@ -206,7 +206,8 @@ class GroupView32Tests(unittest.TestCase):
         asked, came = [], []
 
         def answer(box):
-            asked.append((box.windowTitle(), box.text(), {button.text() for button in box.buttons()}))       # (their order is the system's)
+            # (The order of the buttons is the system's; on a Mac such a box has no title.)
+            asked.append((box.text(), {button.text() for button in box.buttons()}))
             next(button for button in box.buttons() if button.text().startswith(press)).click()
         with patch.object(group_view, 'exec_localized', answer), \
                 patch.object(self.w, '_ask_export', lambda *_, batch=(), **__: came.append([shot.title for shot in batch])), \
@@ -218,12 +219,12 @@ class GroupView32Tests(unittest.TestCase):
         self.open()
         self.g.fold_all(True)
         asked, came = self.exported('只處理看得到的')
-        self.assertEqual(asked, [('批次匯出', '有 4 張照片收合在相似組裡，現在看不到。要包含它們嗎？', {'只處理看得到的 3 張', '全部 7 張', '取消'})])
+        self.assertEqual(asked, [('有 4 張照片收合在相似組裡，現在看不到。要包含它們嗎？', {'只處理看得到的 3 張', '全部 7 張', '取消'})])
         self.assertEqual(came, [['a1.jpg', 'b.jpg', 'c1.jpg']])
         self.assertEqual(self.exported('全部')[1], [['a1.jpg', 'a2.jpg', 'a3.jpg', 'a4.jpg', 'b.jpg', 'c1.jpg', 'c2.jpg']])
         self.assertEqual(self.exported('取消')[1], [])
         asked, came = self.exported('全部', selected=('a1.jpg', 'b.jpg'))
-        self.assertEqual((asked[0][2], came), ({'只處理看得到的 2 張', '全部 5 張', '取消'}, [['a1.jpg', 'a2.jpg', 'a3.jpg', 'a4.jpg', 'b.jpg']]))
+        self.assertEqual((asked[0][1], came), ({'只處理看得到的 2 張', '全部 5 張', '取消'}, [['a1.jpg', 'a2.jpg', 'a3.jpg', 'a4.jpg', 'b.jpg']]))
         self.g.fold_all(False)
         self.choose('b.jpg')
         self.assertEqual(self.exported('-'), ([], [['a1.jpg', 'a2.jpg', 'a3.jpg', 'a4.jpg', 'b.jpg', 'c1.jpg', 'c2.jpg']]))

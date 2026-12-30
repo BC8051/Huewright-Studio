@@ -203,7 +203,7 @@ class Batch3(Folder):
             exif.get_ifd(0x8769)[36867] = f'2026:12:15 10:00:{second:02}'
             Image.fromarray(image).save(self.photos / name, quality=92, exif=exif)
         settings = QSettings(str(self.folder / 'p.ini'), QSettings.Format.IniFormat)
-        settings.setValue('beside/on', False)
+        settings.setValue('xmp/auto', False)
         self.w = w = desktop.MainWindow(settings=settings, data_dir=self.folder / 'data')
         w.background_looks = False
         self.addCleanup(self.close)

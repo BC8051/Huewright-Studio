@@ -48,7 +48,7 @@ class ClientProofWindow(unittest.TestCase):
     def start(self):
         settings = QSettings(str(self.base / 'p.ini'), QSettings.Format.IniFormat)
         settings.setValue('delete/confirm', False)
-        settings.setValue('beside/on', False)
+        settings.setValue('xmp/auto', False)
         settings.setValue('copies/told', True)
         self.w = self.desktop.MainWindow(settings=settings, data_dir=self.base / 'data')
         self.w.background_looks = False
@@ -144,7 +144,7 @@ class ClientProofWindow(unittest.TestCase):
         self.assertTrue(self.w._change_photo('曝光度', grade=replace(shot.grade, exposure=1.)) if self.w.current is shot else True)
         self.w._record_edit('曝光度', [self.desktop.PhotoChange.apply(shot, grade=replace(shot.grade, exposure=1.))])
         second, _ = self.page(self.make())
-        self.assertIn(b'SECRET', next(self.photos.iterdir()).read_bytes())
+        self.assertIn(b'SECRET', self.shot(1).file.read_bytes())
         exported = self.base / 'exported'
         exported.mkdir()
         process_batch((self.w._snapshot(shot, checked=True),), None, destination=exported, suffix='', preview_side=self.desktop.PREVIEW,

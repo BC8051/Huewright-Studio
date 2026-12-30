@@ -47,7 +47,7 @@ class Window(unittest.TestCase):
         cls.scene = made.person()
         cls.data = TemporaryDirectory(ignore_cleanup_errors=True)
         settings = QSettings(str(Path(cls.data.name) / 'p.ini'), QSettings.Format.IniFormat)
-        settings.setValue('beside/on', False)
+        settings.setValue('xmp/auto', False)
         cls.w = desktop.MainWindow(settings=settings, data_dir=cls.data.name)
         cls.w.background_looks = False
         cls.w.resize(1380, 865)

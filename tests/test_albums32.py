@@ -330,7 +330,7 @@ class Window(StepsWindow):
         w.rating_filter.setCurrentIndex(0)
         w._sort_chosen('name', True)
         self.assertEqual(self.shown(w), ['y.tif', 'c.tif', 'a.tif'])
-        w._sort_chosen('added')
+        w._sort_chosen(photo_filter.AS_ADDED)
         self.assertEqual(self.shown(w), ['a.tif', 'c.tif', 'y.tif'])
         self.settled(w)
         # Copying settings from the photo of one folder to that of another, and an export of the album

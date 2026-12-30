@@ -228,7 +228,7 @@ class Window(unittest.TestCase):
 
     def start(self):
         settings = QSettings(str(self.data / 'p.ini'), QSettings.Format.IniFormat)
-        settings.setValue('beside/on', False)
+        settings.setValue('xmp/auto', False)
         w = self.desktop.MainWindow(settings=settings, data_dir=str(self.data))
         w.background_looks = False
         w._alert = lambda title, error: self.fail(f'{title}: {error}')

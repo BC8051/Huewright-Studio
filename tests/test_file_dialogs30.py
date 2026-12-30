@@ -5,13 +5,14 @@ list are drawn by the program, and its words are in the language of the interfac
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event, Thread
 from time import monotonic, sleep
 import unittest
 from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PySide6.QtCore import QFileInfo, QSettings, Qt, QTimer  # noqa: E402
+from PySide6.QtCore import QAbstractEventDispatcher, QFileInfo, QSettings, QThread, QTimer, Qt  # noqa: E402
 from PySide6.QtGui import QAbstractFileIconProvider  # noqa: E402
 from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QPushButton  # noqa: E402
 
@@ -34,12 +35,23 @@ class Dialogs(unittest.TestCase):
         self.addCleanup(file_dialogs.set_own, False)
         self.addCleanup(i18n.set_language, i18n.DEFAULT_LANGUAGE)
         self.seen = []
+        # A timer that is started again while the window is being shown is now and then forgotten by the loop (glib) until something else
+        # wakes it: a hand on the mouse, or nobody, for ever (once in 1500 times, run 52738331987).
+        stop, loop = Event(), QAbstractEventDispatcher.instance()
+
+        def wake():
+            while not stop.wait(.1):
+                loop.wakeUp()
+        waker = Thread(target=wake, daemon=True)
+        waker.start()
+        self.addCleanup(waker.join)
+        self.addCleanup(stop.set)
 
     def answer(self, act):
         """`act(dialog)` once the own window is open; it must end it."""
         def look():
             dialog = QApplication.activeModalWidget()
-            if not isinstance(dialog, QFileDialog):
+            if not isinstance(dialog, QFileDialog) or not QThread.currentThread().loopLevel():     # (before `exec` waits, an answer is lost)
                 self.timer.start(5)
                 return
             self.seen.append(dict(native=not dialog.testOption(QFileDialog.Option.DontUseNativeDialog),
