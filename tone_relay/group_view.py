@@ -72,9 +72,14 @@ class Groups:
         self.menu.aboutToShow.connect(self.sync)
         self.button = SignButton('相似照片', sheets)
         self.button.setObjectName('Quiet')
-        self.button.clicked.connect(lambda: exec_localized(self.menu, self.button.mapToGlobal(self.button.rect().bottomLeft())))
+        self.button.clicked.connect(self._open_menu)
         row.addWidget(self.button)
         self.sync()
+
+    def _open_menu(self):
+        # (Not `exec_localized`, which deletes what it has shown: this menu stays, it is the one in 檢視 too.)
+        localize(self.menu)
+        self.menu.popup(self.button.mapToGlobal(self.button.rect().bottomLeft()))
 
     def _action(self, title, run, checkable=False):
         action = QAction(title, self.menu)
