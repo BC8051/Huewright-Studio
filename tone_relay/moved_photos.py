@@ -262,7 +262,7 @@ class MovedPhotos:
         def forget(_):
             for path, signature in asked:
                 cache.forget(path, signature)
-                eyes._kept('forget', path)
+                eyes._kept('replaced', path)
         self._job(forget, lambda *_: self._queue_thumbnails(), busy=False, pool=self.prints_pool)
 
     def _later_than_the_file(self, path, record, came):

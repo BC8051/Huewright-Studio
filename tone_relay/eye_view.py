@@ -296,6 +296,10 @@ class EyeCells(photo_grid.PhotoCells):
             painter.drawPixmap(small, icon.pixmap(small.size(), dpr))
         if index.data(photo_grid.EDITED_ROLE):
             photo_grid.draw_edited_badge(painter, box)
+        if index.data(photo_grid.GROUP_ROLE):               # (3.2: above are the words of this view and the number of faces)
+            photo_grid.draw_group_badge(painter, box, index.data(photo_grid.GROUP_ROLE), low=True)
+        if index.data(photo_grid.SHUT_ROLE):
+            photo_grid.draw_shut_badge(painter, box, index.data(photo_grid.SHUT_ROLE))
         text, line = index.data(Qt.ItemDataRole.DisplayRole) or '', photo_grid.caption_box(cell)
         painter.setFont(option.font)
         painter.setPen(photo_grid.TEXT_SELECTED if selected else photo_grid.TEXT)
@@ -904,7 +908,8 @@ class Eyes(QObject):
     def known(self, shot):
         """The `Record` of a photo, or None. What was found in an earlier state of the file is forgotten."""
         record = self.records.get(shot.path)
-        if record is not None and record.signature != shot.signature:
+        node = lambda signature: getattr(signature, 'node', '')         # (3.2: another file of the same size and time under this name)
+        if record is not None and (record.signature != shot.signature or node(record.signature) != node(shot.signature)):
             for held in (self.cells, self.pieces):
                 for key in [key for key in held.items if key[0] == shot.path]:
                     held.drop(key)
@@ -1264,6 +1269,7 @@ class Eyes(QObject):
         with self._lock:
             if self._store is None:
                 self._store = eyes.EyeStore(self.folder)
+                self._store.shares = self.window.thumb_cache.shares     # (3.2: which photos size and time do not tell apart)
             return self._store
 
     def _feed(self):

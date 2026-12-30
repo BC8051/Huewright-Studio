@@ -30,6 +30,7 @@ from .i18n import exec_localized, set_text, set_tooltip, tr
 from .imaging import load_photo, quick_preview
 from .look_thumbnail import _match, shown as as_shown
 from .memory_budget import available_bytes, is_memory_error
+from .narrow_rows import NarrowRow, SignButton, eye, linked, swap, to_the_left
 from .panel_widgets import Segmented
 from .widgets import photo_image
 
@@ -460,8 +461,8 @@ class Compare(QObject):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(4)
 
-        def make(text, action, tip, checkable=False, role='Quiet'):
-            button = QPushButton(text)
+        def make(text, action, tip, checkable=False, role='Quiet', sign=None):
+            button = SignButton(text, sign) if sign is not None else QPushButton(text)
             if role:
                 button.setObjectName(role)
             button.setCheckable(checkable)
@@ -470,17 +471,18 @@ class Compare(QObject):
             set_tooltip(button, tip)
             row.addWidget(button)
             return button
-        self.keep_button = make('換到左邊', lambda: self.promote(), '右邊的照片換到左邊留著比，右邊換成下一張（↑）')
-        self.swap_button = make('左右互換', lambda: self.swap(), '兩張照片左右互換')
+        self.keep_button = make('換到左邊', lambda: self.promote(), '右邊的照片換到左邊留著比，右邊換成下一張（↑）', sign=to_the_left)
+        self.swap_button = make('左右互換', lambda: self.swap(), '兩張照片左右互換', sign=swap)
         row.addStretch(1)
-        self.link_button = make('連動', lambda on: self.set_linked(on), '放大和移動時兩張一起動；按住 Shift 拖曳只移動一張', True, 'Tab')
-        self.eyes_button = make('對齊眼睛', lambda on: self.set_to_eyes(on), '兩張都移到自己的眼睛，同樣的放大倍率（Y）；N 換下一張臉', True, 'Tab')
+        self.link_button = make('連動', lambda on: self.set_linked(on), '放大和移動時兩張一起動；按住 Shift 拖曳只移動一張', True, 'Tab', sign=linked)
+        self.eyes_button = make('對齊眼睛', lambda on: self.set_to_eyes(on), '兩張都移到自己的眼睛，同樣的放大倍率（Y）；N 換下一張臉', True, 'Tab', sign=eye)
         self.zoom_choice = Segmented(['全圖', '50%', '100%', '200%'], '顯示比例')
         for button in self.zoom_choice.findChildren(QPushButton):
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.zoom_choice.changed.connect(lambda index: self.zoom_to(ZOOMS[index]))
         row.addWidget(self.zoom_choice)
         self.back_button = make('返回', lambda: self.leave(), '回到原來的檢視（Esc）', role='')
+        self.fit = NarrowRow(self.bar, row, (self.swap_button, self.keep_button, self.link_button, self.eyes_button))
         self._sync_bar()
         return self.bar
 

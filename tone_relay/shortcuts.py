@@ -45,6 +45,8 @@ COMMANDS = (
     ('eye_developed', '檢視', '到眼睛，顯影後 100%', ('Shift+Y',), lambda w: w.eyes.show_developed()),
     # 3.2: Lightroom's key (Alt+C; Option+C on a Mac) for its Compare view.
     ('side_by_side', '檢視', '兩張並排比較', ('Alt+C',), lambda w: w.compare.toggle()),
+    # 3.2: folds and opens the similar photos of the selected ones (group_view.py); S was free here.
+    ('fold_similar', '檢視', '收合／展開相似照片', ('S',), lambda w: w.groups.toggle()),
     ('zoom_in', '檢視', '放大', ('Ctrl+=', 'Ctrl++'), lambda w: w._zoom_step(1)),
     ('zoom_out', '檢視', '縮小', ('Ctrl+-',), lambda w: w._zoom_step(-1)),
     ('full_screen', '檢視', '全螢幕', ('F',), lambda w: w._toggle_full_screen()),
@@ -117,7 +119,7 @@ def install(window, photos_menu=None, edit_menu=None, help_menu=None, view_menu=
         help_menu.addAction(actions['shortcuts'])
     if view_menu is not None:
         view_menu.addSeparator()
-        for name in ('eyes', 'next_face', 'eye_developed', 'side_by_side'):
+        for name in ('eyes', 'next_face', 'eye_developed', 'side_by_side', 'fold_similar'):
             view_menu.addAction(actions[name])
     return actions
 
@@ -523,7 +525,9 @@ class LightroomCommands:
                                       '之後可以在「照片 › 已刪除的照片」還原，或在那裡永久刪除。')
                                    + ('\n' + tr('它們的虛擬副本會一起離開清單，還原時一起回來。')
                                       if any(self._copies_of(shot.path) for shot in selected) else '')
-                                   + ('\n' + tr(f'另外選取的 {len(copies)} 個虛擬副本會刪除，可以用復原取回。') if copies else ''))
+                                   + ('\n' + tr(f'另外選取的 {len(copies)} 個虛擬副本會刪除，可以用復原取回。') if copies else '')
+                                   + ('\n' + tr(f'收合在相似組裡的 {away} 張不會刪除，會留在清單裡。')
+                                      if (away := self.groups.away(selected)) else ''))
             delete = box.addButton(tr('刪除照片'), QMessageBox.ButtonRole.DestructiveRole)
             box.addButton(tr('取消'), QMessageBox.ButtonRole.RejectRole)
             box.setDefaultButton(delete)

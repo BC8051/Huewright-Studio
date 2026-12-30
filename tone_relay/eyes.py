@@ -19,8 +19,9 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from . import eyes_camera, imaging
-from .edit_state import same_file
+from .edit_state import file_signature, same_file
 from .portrait_landmarks import EYE_OPENINGS, SIDE, _landmarker, _window
+from .thumbnail_cache import content_of
 
 VERSION = 1             # of the search: raise it when `find` answers otherwise, and what was kept is searched again
 
@@ -1036,14 +1037,20 @@ class EyeStore:
 
     A small database, because two programs and several threads may write at once. It is worth nothing that the photos do
     not give again, except the places the user chose: a file that is damaged is put aside and begun anew, one that is held
-    by another program is passed over, and what cannot be written is still held for this session. Nothing here raises."""
+    by another program is passed over, and what cannot be written is still held for this session. Nothing here raises.
+
+    3.2: two frames of a burst can have one size and one time; when their names are exchanged, path, size and time are the other one's.
+    `shares(path, signature)` says of which photos that is so (`ThumbnailCache.shares`). Of those, and of no others, a small part of the content is
+    read, and `eyes_of` keeps of which picture the rows under a path are. When it is another one by now, they go along with their picture:
+    a place set by hand is not lost, and not shown on the wrong photo. The rows stay under the path, where earlier versions look."""
     LIMIT = 100_000                 # photos that are kept, those searched first go first
     WAIT = .5                       # seconds for another program that writes at this moment
     NAME = 'eyes.sqlite3'
 
-    def __init__(self, folder):
+    def __init__(self, folder, shares=None):
         self.folder = folder
         self.file = Path(folder) / self.NAME
+        self.shares = shares or (lambda path, signature: False)
         self._lock, self._session, self._writes, self._ready = Lock(), OrderedDict(), 0, False
 
     def _connect(self):
@@ -1053,6 +1060,11 @@ class EyeStore:
             if not self._ready:
                 db.execute('CREATE TABLE IF NOT EXISTS eyes (path TEXT NOT NULL, chosen INTEGER NOT NULL, size INTEGER,'
                            ' mtime INTEGER, finder INTEGER, found TEXT, used REAL, PRIMARY KEY (path, chosen)) WITHOUT ROWID')
+                # 3.2: how far the eyes are open (eyelids.py), beside the places and not in them: earlier versions read those.
+                db.execute('CREATE TABLE IF NOT EXISTS lids (path TEXT PRIMARY KEY, size INTEGER, mtime INTEGER, reader INTEGER,'
+                           ' seen TEXT, used REAL) WITHOUT ROWID')
+                db.execute('CREATE TABLE IF NOT EXISTS eyes_of (path TEXT PRIMARY KEY, content TEXT) WITHOUT ROWID')
+                db.execute('CREATE INDEX IF NOT EXISTS eyes_of_content ON eyes_of (content)')
                 self._ready = True
             return db
         except BaseException:
@@ -1087,6 +1099,35 @@ class EyeStore:
         # (a name with bytes that are no UTF-8, or half a character from Windows, as `sidecar._key` writes it)
         return str(Path(path).absolute()).encode('utf-8', 'backslashreplace').decode('utf-8')
 
+    def _content(self, path, signature):
+        """'' for a photo whose size and time tell it from the others of its folder: nothing is read."""
+        return content_of(path) if self.shares(path, tuple(signature)) else ''
+
+    @staticmethod
+    def _settle(db, key, content):
+        """Make the rows under `key` those of the picture `content`. Those of another picture wait under '#' and its content."""
+        if not content:
+            return
+        before = db.execute('SELECT content FROM eyes_of WHERE path = ?', (key,)).fetchone()
+        if before is not None and before[0] == content:
+            return
+        db.execute('BEGIN IMMEDIATE')
+        source = db.execute("SELECT path FROM eyes WHERE path = ? UNION SELECT path FROM lids WHERE path = ?", (f'#{content}',) * 2).fetchone()
+        source = source or db.execute('SELECT path FROM eyes_of WHERE content = ? AND path != ?', (content, key)).fetchone()
+        for table in ('eyes', 'lids'):
+            # (Rows from before this was known are taken for those of the photo that has the name, unless it is known better.)
+            if before is not None or source is not None:
+                away = f'#{before[0]}' if before is not None else f'?{key}'
+                db.execute(f'UPDATE OR REPLACE {table} SET path = ? WHERE path = ?', (away, key))
+            if source is not None:
+                names = [row[1] for row in db.execute(f'PRAGMA table_info({table})')][1:]
+                db.execute(f'INSERT OR REPLACE INTO {table} (path, {", ".join(names)}) SELECT ?, {", ".join(names)} FROM {table} WHERE path = ?',
+                           (key, source[0]))
+                if source[0].startswith('#'):
+                    db.execute(f'DELETE FROM {table} WHERE path = ?', (source[0],))
+        db.execute('INSERT OR REPLACE INTO eyes_of VALUES (?, ?)', (key, content))
+        db.execute('COMMIT')
+
     def _hold(self, key, chosen, signature, found):
         with self._lock:
             self._session[key, chosen] = signature, found
@@ -1098,14 +1139,15 @@ class EyeStore:
         """The `Found` that is kept, or None."""
         if signature is None:
             return None
-        key = self._key(path)
+        key, content = self._key(path), self._content(path, signature)
         with self._lock:
-            held = [self._session.get((key, chosen)) for chosen in (1, 0)]
+            held = [self._session.get((key + content, chosen)) for chosen in (1, 0)]
         for one in held:
             if one is not None and same_file(one[0], signature):
                 return one[1]
 
         def read(db):
+            self._settle(db, key, content)
             rows = db.execute('SELECT chosen, size, mtime, finder, found FROM eyes WHERE path = ? ORDER BY chosen DESC',
                               (key,)).fetchall()
             for chosen, size, mtime, finder, text in rows:
@@ -1119,7 +1161,7 @@ class EyeStore:
         kept = self._do(read)
         if kept is None:
             return None
-        self._hold(key, kept[0], tuple(signature), kept[1])
+        self._hold(key + content, kept[0], tuple(signature), kept[1])
         return kept[1]
 
     def put(self, path, signature, found):
@@ -1128,10 +1170,11 @@ class EyeStore:
             self._write(path, signature, found, 1 if found.source == 'user' else 0)
 
     def _write(self, path, signature, found, chosen):
-        key, signature = self._key(path), tuple(signature)
-        self._hold(key, chosen, signature, found)
+        key, content, signature = self._key(path), self._content(path, signature), tuple(signature)
+        self._hold(key + content, chosen, signature, found)
 
         def write(db):
+            self._settle(db, key, content)
             db.execute('INSERT OR REPLACE INTO eyes VALUES (?, ?, ?, ?, ?, ?, ?)',
                        (key, chosen, *signature, VERSION, _written(found), time()))
             self._writes += 1
@@ -1151,8 +1194,63 @@ class EyeStore:
 
     def forget(self, path):
         """Take the user's place back; the photo is searched again."""
-        key = self._key(path)
+        key, content = self._key(path), self._content_now(path)
         with self._lock:
             for chosen in (0, 1):
-                self._session.pop((key, chosen), None)
-        self._do(lambda db: db.execute('DELETE FROM eyes WHERE path = ?', (key,)) and None)
+                self._session.pop((key + content, chosen), None)
+
+        def forget(db):
+            self._settle(db, key, content)
+            for table in ('eyes', 'lids'):
+                db.execute(f'DELETE FROM {table} WHERE path = ?', (key,))
+        self._do(forget)
+
+    def replaced(self, path):
+        """Another photo has this name by now, and the same size and time (moved_photos.py): what is kept goes along with its picture
+        where that can be told, else it is forgotten."""
+        if not self._content_now(path):
+            self.forget(path)
+
+    def _content_now(self, path):
+        try:
+            return self._content(path, file_signature(Path(path)))
+        except (OSError, ValueError, TypeError):
+            return ''
+
+    def lids(self, signatures, reader):
+        """{path: text} of what `keep_lids` was given for those of `signatures` (path -> signature) that still are what they were.
+        Photos whose content has to be asked are left out: `lids_of` answers for one at a time."""
+        paths = {self._key(path): path for path in signatures if not self.shares(path, tuple(signatures[path]))}
+        names = list(paths)
+
+        def ask(db):
+            found = {}
+            for start in range(0, len(names), 500):
+                part = names[start:start + 500]
+                for key, size, mtime, text in db.execute('SELECT path, size, mtime, seen FROM lids WHERE reader = ? AND path IN '
+                                                         f'({",".join("?" * len(part))})', (reader, *part)):
+                    if same_file((size, mtime), signatures[paths[key]]):
+                        found[paths[key]] = text
+            return found
+        return (self._do(ask) or {}) if names else {}
+
+    def lids_of(self, path, signature, reader):
+        """The same for one photo, whatever it shares with others, or None."""
+        key, content = self._key(path), self._content(path, signature)
+
+        def ask(db):
+            self._settle(db, key, content)
+            row = db.execute('SELECT size, mtime, seen FROM lids WHERE path = ? AND reader = ?', (key, reader)).fetchone()
+            return row[2] if row is not None and same_file(row[:2], signature) else None
+        return self._do(ask)
+
+    def keep_lids(self, path, signature, text, reader):
+        key, content, signature = self._key(path), self._content(path, signature), tuple(signature)
+
+        def write(db):
+            self._settle(db, key, content)
+            db.execute('INSERT OR REPLACE INTO lids VALUES (?, ?, ?, ?, ?, ?)', (key, *signature, reader, text, time()))
+            self._writes += 1
+            if self._writes % 500 == 1:
+                db.execute('DELETE FROM lids WHERE used < (SELECT used FROM lids ORDER BY used DESC LIMIT 1 OFFSET ?)', (self.LIMIT,))
+        self._do(write)
