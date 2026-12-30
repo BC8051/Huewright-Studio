@@ -17,9 +17,14 @@ fails where the name exists. So a file with a proper name is whole, whenever the
 Known again by content. A photo that was imported before is not copied a second time, whatever it or its card is called now. Size and
 both ends (64 KB each: the time, the serial number of the shot and the end of the packed picture) find it quickly; if its name and time are
 those it had then too, that is enough, otherwise it is read in full and its SHA-256 decides. The same for a file that
-lies in the destination without the journal knowing it (copied by hand). An .xmp goes with its photo: many have the same content."""
+lies in the destination without the journal knowing it (copied by hand). An .xmp goes with its photo: many have the same content.
+
+**What was imported once and is not there any more is imported again** (`Choice.missing`). It may have been moved or deleted on
+purpose; but it may as well exist nowhere but on the card, and the user empties the card after an import. A copy too many is deleted in
+a moment, a photo too few is gone. `Row.there` and `Result.tally` say of every file in which places it lies, not that all is well."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 import errno
@@ -27,6 +32,7 @@ from functools import cached_property
 import hashlib
 import json
 import logging
+import mmap
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -38,6 +44,7 @@ from uuid import uuid4
 
 from . import capture_info, file_names
 from .adobe import is_camera_raw, move_new
+from .card_journal import Busy
 from .failures import _NO_SPACE, _WINDOWS_FULL, describe
 from .file_names import NameRule, Part, Subject, Taken, folded
 from .imaging import PHOTO_EXTS
@@ -51,7 +58,7 @@ FOLDERS = '', 'YYYY-MM-DD', 'YYYYMMDD', 'YYYY/YYYY-MM-DD'       # the folders by
 SHAPES = 200                            # different names around the number for which the highest one is looked up
 RULE = NameRule((Part('date', form='YYYYMMDD'), Part('role'), Part('number', start=1, digits=3)), use_changed=True)
 _STAGE = re.compile(r'\.huewright-[0-9a-f]{32}\.part')
-_SYSTEM = {'$recycle.bin', 'system volume information', 'recycler', 'lost.dir', 'found.000'}
+_SYSTEM = {'$recycle.bin', 'system volume information', 'recycler'}
 # What cameras make at the top of a card. A disk on which one of the photographer's own folders is called DCIM has others beside it.
 _CAMERA_FOLDERS = {'dcim', 'misc', 'private', 'clip', 'mp_root', 'avf_info', 'avchd', 'sony', 'nikon', 'canonmsc', 'eosmisc',
                    'pana_grp', 'ap_dl', 'm4root', 'xdroot', 'contents', 'photo', 'video', 'ricoh', 'leica', 'sigma', 'gopro', 'dji'}
@@ -226,11 +233,13 @@ class Choice:
     role: str = ''
     folders: str = ''               # the form of the folder by date, one of FOLDERS
     go_on: bool = True              # the numbers go on behind those that are there
-    again: bool = False             # also what was imported before
+    missing: bool = True            # once more what was imported before and is not where it was put any more
+    again: bool = False             # everything once more
 
     def to_json(self):
         return json.dumps({'target': str(self.target), 'second': str(self.second or ''), 'rule': self.rule.to_data(),
-                           'role': self.role, 'folders': self.folders, 'go_on': self.go_on, 'again': self.again})
+                           'role': self.role, 'folders': self.folders, 'go_on': self.go_on, 'missing': self.missing,
+                           'again': self.again})
 
     @classmethod
     def from_json(cls, text, source):
@@ -241,7 +250,7 @@ class Choice:
             if rule is None or not data['target'] or data['folders'] not in FOLDERS:
                 return None
             return cls(Path(source), Path(data['target']), Path(data['second']) if data['second'] else None, rule,
-                       str(data['role']), data['folders'], data['go_on'] is True, data['again'] is True)
+                       str(data['role']), data['folders'], data['go_on'] is True, data['missing'] is True, data['again'] is True)
         except (KeyError, TypeError, ValueError):
             return None
 
@@ -355,7 +364,7 @@ def _dated(families, items, stopped, report):
 # ---- content ----------------------------------------------------------------------------------------------------------------
 
 def _from_disk(file):
-    """What is read next comes from the disk, not from the memory of the system, where it allows that."""
+    """What is read next comes from the disk, not from the memory of the system, where it allows that (Windows: `_unbuffered`)."""
     try:
         if hasattr(os, 'posix_fadvise'):
             os.posix_fadvise(file.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
@@ -367,17 +376,46 @@ def _from_disk(file):
 
 
 def digest_of(path, stopped=_never, tell=None):
-    """The SHA-256 of a file, read from the disk. `tell(bytes)` hears of every piece."""
-    digest, buffer = hashlib.sha256(), memoryview(bytearray(CHUNK))
+    """The SHA-256 of a file, read from the disk as far as the system lets one. `tell(bytes)` hears of every piece."""
+    if os.name == 'nt':
+        try:
+            with _unbuffered(path) as file, closing(mmap.mmap(-1, CHUNK)) as pages:
+                return _digest(file, pages, stopped, tell, True)
+        except OSError as error:            # (some drives refuse it: then it may come from the memory of the system)
+            _LOG.info('%s is read the usual way: %s', path, error)
     with open(path, 'rb', buffering=0) as file:
         _from_disk(file)
-        while count := file.readinto(buffer):
-            digest.update(buffer[:count])
+        return _digest(file, bytearray(CHUNK), stopped, tell)
+
+
+def _digest(file, buffer, stopped, tell, once=False):
+    """`once`: a short piece is the last one. Windows does not read on from there without its buffer."""
+    digest = hashlib.sha256()
+    with memoryview(buffer) as view:
+        while count := file.readinto(view):
+            digest.update(view[:count])
             if stopped():
                 raise Stopped
             if tell is not None:
                 tell(count)
+            if once and count < len(view):
+                break
     return digest.hexdigest()
+
+
+def _unbuffered(path):
+    """Windows: a file whose content does not come from the memory of the system (FILE_FLAG_NO_BUFFERING). It is read in whole
+    sectors into memory that begins at one, which the pages of an `mmap` do."""
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+    create = ctypes.WinDLL('kernel32', use_last_error=True).CreateFileW
+    create.restype = wintypes.HANDLE
+    create.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    handle = create(str(path), 0x80000000, 7, None, 3, 0x20000000 | 0x08000000, None)       # read, shared, existing, sequential
+    if handle == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    return open(msvcrt.open_osfhandle(handle, os.O_RDONLY), 'rb', buffering=0)
 
 
 def ends_of(path, size):
@@ -400,7 +438,8 @@ class Known:
     rel: str
     digest: str
     sure: bool
-    made: float | None = None
+    made: float | None = None       # when it was imported; None: not by the program
+    stands: str = ''                # '' (it lies there), 'missing' (not any more), 'away' (its drive is not connected)
 
 
 @dataclass(frozen=True)
@@ -410,8 +449,12 @@ class Row:
     shot: int
     name: str = ''                  # its new name below the places, with '/'; '' for one that is skipped
     places: tuple = ()              # where it is to be copied to
-    why: str = ''                   # 'imported', 'missing' (imported, and not where it was put any more), 'settings' (the .xmp of a
-    was: str = ''                   # photo that is there already), 'twice' (the card has it twice); and the file meant
+    there: tuple = ()               # where it lies already
+    # Why it is skipped: 'imported', 'there' (the same photo lies there, not imported by the program), 'settings' (an .xmp whose photo is
+    # there already, and other settings with it or none), 'twice' (the card has it twice). Skipped, or copied once more: 'missing' (it was
+    # imported and is not where it was put any more), 'away' (the drive it was put on is not connected).
+    why: str = ''
+    was: str = ''                   # the file `why` is about
     made: float | None = None       # when it was imported
     check: bool = False             # it looks like one that is there: read in full before it is skipped
 
@@ -453,9 +496,14 @@ def _standing(path):
     return path
 
 
+def _disk(path):
+    """The number of the disk a folder is on. A drive that was pulled out can leave its folder behind, on the disk of the system."""
+    return os.stat(path).st_dev
+
+
 def _device(path):
     try:
-        return os.stat(_standing(path)).st_dev
+        return _disk(_standing(path))
     except OSError:
         return None
 
@@ -501,6 +549,7 @@ class _Planner:
         self.index, self.first = 0, None
         self.seen = None            # told of a photo that lies in a place without the journal knowing it, once it was read
         self.sizes = set() if choice.again else journal.sizes()
+        self.connected = {}         # root of an earlier import -> whether it is there
 
     # ---- the places ----
     def _listed(self, place, folder):
@@ -544,7 +593,7 @@ class _Planner:
         return self.found.ends[key]
 
     def _known(self, item, folder, digest):
-        """place -> `Known` of one photo. With its `digest` only what has the same one."""
+        """place -> `Known` of one photo; None -> a copy that lies somewhere else. With its `digest` only what has the same one."""
         if self.choice.again:
             return {}
         known = {}
@@ -554,12 +603,15 @@ class _Planner:
             _LOG.warning('Import: %s cannot be read: %s', item.path.name, error)
             return {}
         # (Of several copies the one below the place chosen now: the rest of its shot is put beside it.)
-        for copy in sorted(copies, key=lambda copy: Path(copy.root) != self.roots.get(copy.place)):
-            if copy.place in self.roots and copy.place not in known and digest in (None, copy.digest):
-                sure = digest is not None or (copy.name, copy.changed) == (item.path.name, item.changed)
-                known[copy.place] = Known(copy.path, copy.rel, copy.digest, sure, copy.made)
+        # One that lies there counts before one that did, whatever place that was.
+        found = [(self._stands(copy), copy) for copy in copies if digest in (None, copy.digest)]
+        for stands, copy in sorted(found, key=lambda pair: (bool(pair[0]), Path(pair[1].root) != self.roots.get(pair[1].place))):
+            sure = digest is not None or (copy.name, copy.changed) == (item.path.name, item.changed)
+            place = copy.place if copy.place in self.roots else None
+            if place not in known:
+                known[place] = Known(copy.path, copy.rel, copy.digest, sure, copy.made, stands)
         for place in self.roots:
-            if place in known:
+            if place in known and not known[place].stands:
                 continue
             self._listed(place, folder)
             for path in self.files[place, folder].get(item.size, ()):
@@ -571,34 +623,40 @@ class _Planner:
                     continue
                 if same:
                     rel = PurePosixPath(folder, path.name).as_posix()
-                    known[place] = Known(path, rel, digest or '', digest is not None, state.st_mtime)
+                    known[place] = Known(path, rel, digest or '', digest is not None)
                     if digest and self.seen is not None:
                         self.seen(item, place, digest, rel)
                     break
         return known
 
+    def _stands(self, copy):
+        """'' where the file of an earlier import still lies (by its size), 'missing' or 'away' where it does not."""
+        if copy.root not in self.connected:
+            self.connected[copy.root] = os.path.isdir(copy.root)
+        if not self.connected[copy.root]:
+            return 'away'
+        try:
+            return '' if os.stat(copy.path).st_size == copy.size else 'missing'
+        except OSError:
+            return 'missing'
+
     # ---- one shot ----
     def decide(self, number, digests=None):
         """(its rows without their names, whether a new name is needed). `digests`: path -> SHA-256 of what was read in full."""
         shot, digests = self.found.shots[number], digests or {}
-        folder, places = self.folder(shot), tuple(self.roots)
+        folder = self.folder(shot)
         photos = [path for path in shot.family.paths if not _is_note(path)]
         known = {path: self._known(self.found.items[path], folder, digests.get(path)) for path in photos}
+        made = {path: self._photo(number, path, known[path]) for path in photos}
         rows, brothers = [], []
         for path, tail in zip(shot.family.paths, shot.family.tails):
             if _is_note(path):
-                rows.append(self._note(number, path, tail, photos, known))
-                continue
-            there = known[path]
-            todo = tuple(place for place in places if place not in there)
-            brothers += [copy.rel[:-len(tail)] for copy in there.values() if tail and folded(copy.rel).endswith(folded(tail))]
-            check = any(not copy.sure for copy in there.values())
-            if todo:
-                rows.append(Row(self.found.items[path], number, places=todo, check=check))
+                photo = _note_photo(path, photos)
+                rows.append(self._note(number, path, tail, photo, made[photo], known[photo]))
             else:
-                copy = there[MAIN]
-                rows.append(Row(self.found.items[path], number, why='imported' if os.path.lexists(copy.path) else 'missing',
-                                was=str(copy.path), made=copy.made, check=check))
+                rows.append(made[path])
+                brothers += [copy.rel[:-len(tail)] for copy in known[path].values()
+                             if tail and not copy.stands and folded(copy.rel).endswith(folded(tail))]
         # The rest of a shot whose RAW, say, is there already gets the name that one has.
         waiting = [(row, tail) for row, tail in zip(rows, shot.family.tails) if row.places and not row.name]
         for stem in dict.fromkeys(brothers):
@@ -606,25 +664,42 @@ class _Planner:
                 return self._named(rows, shot, stem), False
         return rows, bool(waiting)
 
-    def _note(self, number, path, tail, photos, known):
-        """The row of an .xmp: it goes where its photo goes."""
-        item = self.found.items[path]
-        photo = _note_photo(path, photos)
-        there = known[photo]
-        todo = tuple(place for place in self.roots if place not in there)
-        if len(todo) == len(self.roots):
+    def _photo(self, number, path, known):
+        """The row of a photo."""
+        item, lying = self.found.items[path], [place for place, copy in known.items() if not copy.stands]
+        # What was put into a place and is not there now: a backup is made again. In the destination a photo is missing because it was
+        # sorted out, as long as it lies anywhere else; when it does not, it may be on the card only (see the module's text).
+        todo = tuple(place for place in self.roots if place not in lying and
+                     (place not in known or self.choice.missing and (place == SECOND or not lying)))
+        if not known:
             return Row(item, number, places=todo)
+        copy = known[lying[0]] if lying else next(iter(known.values()))
+        why = copy.stands or ('imported' if copy.made else 'there')
+        return Row(item, number, places=todo, there=tuple(place for place in self.roots if place in lying),
+                   why=why if copy.stands or not todo else '', was=str(copy.path), made=copy.made,
+                   check=any(not copy.sure for copy in known.values()) and not (todo and not lying))
+
+    def _note(self, number, path, tail, photo, row, known):
+        """The row of an .xmp: it goes where its photo goes."""
+        item, lying = self.found.items[path], next((copy for copy in known.values() if not copy.stands), None)
+        if lying is None:
+            return replace(row, item=item, check=False)
         # Its photo was imported earlier: then the .xmp was too, or the program ended between the two, or it has changed since.
-        copy = there[min(there)]
-        imported = {(note.place, note.digest) for note in self.journal.notes_of(copy.digest)} if copy.digest else set()
-        digest = digest_of(path, self.stopped) if imported else ''
-        name = copy.rel[:-len(photo.suffix)] if copy.rel.lower().endswith(photo.suffix.lower()) else ''
-        missing = tuple(place for place in self.roots if place in todo or (place, digest) not in imported and name and
-                        there[place].path == self.roots[place] / there[place].rel and os.path.lexists(there[place].path)
-                        and self._is_free(name + tail, (place,)))
-        if missing and name and self._is_free(name + tail, missing):
-            return self._claimed(Row(item, number, places=missing), name + tail)
-        return Row(item, number, why='imported' if (min(there), digest) in imported else 'settings', was=str(copy.path), made=copy.made)
+        try:
+            digest = digest_of(path, self.stopped)
+        except OSError:
+            digest = ''
+        there = {note.place for note in self.journal.notes_of(lying.digest) if note.digest == digest and not self._stands(note)}
+        name = lying.rel[:-len(photo.suffix)] if folded(lying.rel).endswith(folded(photo.suffix)) else ''
+        beside = tuple(place for place in row.there if place not in there and name and self._is_free(name + tail, (place,))
+                       and known[place].path == self.roots[place] / lying.rel)
+        with_photo = tuple(place for place in row.places if place not in there)
+        todo = tuple(sorted({*beside, *with_photo}))
+        if not self._is_free(name + tail, todo):
+            beside, todo = (), with_photo
+        made = Row(item, number, places=todo, there=tuple(place for place in self.roots if place in there), was=str(lying.path),
+                   made=lying.made, why='' if todo else 'imported' if there else 'settings')
+        return self._claimed(made, name + tail) if beside else made
 
     def _is_free(self, name, places):
         folder, _, last = name.rpartition('/')
@@ -788,6 +863,16 @@ def recover(journal):
         journal.dropped(copy.id)
 
 
+def tidy(journal):
+    """`recover` when the window for an import opens, not only when the next one begins. Nothing while another one runs."""
+    if journal.unfinished():
+        try:
+            with journal.alone():
+                recover(journal)
+        except Busy:
+            pass
+
+
 # ---- the run ------------------------------------------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -834,6 +919,16 @@ class Result:
     @property
     def skipped(self):
         return self.plan.skipped
+
+    @property
+    def tally(self):
+        """Of all files of the plan, how many lie in which places now: {(MAIN, SECOND): 80, (MAIN,): 3, (): 1}. What this import has
+        copied was read back; what lay there before was read back when it was imported."""
+        count = Counter()
+        for number, row in enumerate(self.plan.rows):
+            copied = {place for place, state in self.states.get(number, {}).items() if state == 'copied'}
+            count[tuple(sorted(copied | set(row.there)))] += 1
+        return count
 
     @property
     def folders(self):
@@ -967,10 +1062,8 @@ class _Run:
         if lacking:
             raise NoRoom(lacking)
         begun = monotonic()
-        self.source_device = os.stat(self.found.source).st_dev
-        self.devices = {}
-        for place, root in self.planner.roots.items():
-            self.devices[place] = os.stat(root).st_dev
+        self.source_disk = _disk(self.found.source)
+        self.disks = {place: _disk(root) for place, root in self.planner.roots.items()}
         self.report(('plan', self.plan))
         run = self.journal.begin(self.found.source, self.choice.to_json())
         self.run = run
@@ -1055,7 +1148,7 @@ class _Run:
         """An .xmp does not go where its photo has not gone: it would be the settings of nothing, or later of another photo."""
         row, of = self.rows[at], self._photo_of(self.rows[at])
         if self.rows[of].why == 'twice' and not self.rows[of].places:
-            self.rows[at] = replace(row, places=(), name='', why='settings', was=self.rows[of].was, made=self.rows[of].made)
+            self.rows[at] = replace(row, places=(), name='', there=(), why='settings', was=self.rows[of].was, made=self.rows[of].made)
             self.report(('row', at, self.rows[at]))
             return
         without = [place for place in row.places if self.states.get(of, {}).get(place, 'copied') != 'copied']
@@ -1193,7 +1286,8 @@ class _Run:
     def _finish(self, at, row, out, digest, state, attempt):
         """What was written is read back; if it is the photo it gets its name. False: it was not, and may be tried again."""
         note = _is_note(row.item.path)
-        twin = None if note or self.choice.again else self.journal.have(digest, state.st_size, out.place)
+        twins = () if note or self.choice.again else self.journal.have(digest, state.st_size, out.place)
+        twin = next((copy for copy in twins if not self.planner._stands(copy)), None)
         if twin is not None:
             # (The card has the same photo twice: it was copied a moment ago under another name.)
             self._skip(at, out.place, twin)
@@ -1233,7 +1327,7 @@ class _Run:
     def _skip(self, at, place, twin):
         row = self.rows[at]
         places = tuple(each for each in row.places if each != place)
-        self.rows[at] = replace(row, places=places, why='twice', was=str(twin.path), made=twin.made, name=row.name if places else '')
+        self.rows[at] = replace(row, places=places, there=(*row.there, place), why='twice', was=str(twin.path), made=twin.made, name=row.name if places else '')
         self.report(('row', at, self.rows[at]))
 
     # ---- what can be lost on the way ----
@@ -1248,14 +1342,14 @@ class _Run:
     def _place_is_gone(self, place):
         """A drive that was pulled out. Its folder may still stand, on the disk of the system: nothing is to be written there."""
         try:
-            return os.stat(self.planner.roots[place]).st_dev != self.devices[place]
+            return _disk(self.planner.roots[place]) != self.disks[place]
         except OSError:
             return True
 
     def _card_is_gone(self, row):
         """Whether it is the card, not one bad file: its folder cannot be read, or files that were not touched yet cannot."""
         try:
-            if os.stat(self.found.source).st_dev != self.source_device:
+            if _disk(self.found.source) != self.source_disk:
                 return True
             os.listdir(self.found.source)
         except OSError:

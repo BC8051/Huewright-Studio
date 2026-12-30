@@ -1,11 +1,15 @@
 """Kill an import in the middle of a copy, again and again (3.2, orders 4-7).
 
-    python benchmarks/card_import32/kill.py [kills] [folder to work in]
+    python benchmarks/card_import32/kill.py [kills] [folder to work in] [run | run-link | run-empty]
 
 An import into a destination and a second place runs in a process of its own (tests/card_import_child32.py) and is ended with
 SIGKILL after a random time. After every kill each file that has a proper name, in both places, is read and compared with the
 photo it has to be. The next run goes on with what is left. When a card is through, the two places must hold exactly what a run
-without a kill has made (names and content), no temporary file, and the card must be what it was; then a new round begins."""
+without a kill has made (names and content), no temporary file, and the card must be what it was; then a new round begins.
+
+The last step of a file: 'run' as the system does it (a rename that fails where the name exists), 'run-link' as on a system without
+that call (a hard link), 'run-empty' as on a disk that has neither: there an empty file holds the name for a moment. It is the one thing a kill
+can leave under a proper name; it is counted by itself, and the next run removes it."""
 from collections import Counter
 import hashlib
 import os
@@ -36,7 +40,7 @@ def fresh(base, name):
     return [*places, base / name / 'card-import.sqlite3']
 
 
-def main(kills=60, work=None):
+def main(kills=60, work=None, step='run'):
     random.seed(32)
     with TemporaryDirectory(dir=work) as folder:
         base = Path(folder)
@@ -48,7 +52,7 @@ def main(kills=60, work=None):
                 write(card / f'DCIM/100_FUJI/DSCF{number:04}.xmp', b'<x/>')
         before = state(card)
         straight = fresh(base, 'straight')
-        done = child((card, *straight))
+        done = child((card, *straight), step)
         out, err = done.communicate()
         assert done.returncode == 0, err
         wanted = content(straight[0])
@@ -59,7 +63,7 @@ def main(kills=60, work=None):
             rounds += 1
             places = fresh(base, f'round{rounds}')
             while True:
-                run = child((card, *places))
+                run = child((card, *places), step)
                 until = random.uniform(.15, .75)
                 try:
                     run.wait(until)
@@ -74,6 +78,9 @@ def main(kills=60, work=None):
                                 size = path.stat().st_size
                                 found['temporary files left behind'] += 1
                                 found['of them cut in the middle'] += size not in (0, *{p.stat().st_size for p in straight[0].iterdir()})
+                                continue
+                            if step == 'run-empty' and not path.stat().st_size:
+                                found['empty files that held a name'] += 1
                                 continue
                             named += 1
                             digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -93,7 +100,7 @@ def main(kills=60, work=None):
             for place in places[:2]:
                 assert content(place) == wanted, sorted(set(content(place).items()) ^ set(wanted.items()))[:6]
         assert state(card) == before
-        print(f'{killed} kills in {rounds} rounds; every round ended with the names and the content of the run without a kill')
+        print(f'{step}: {killed} kills in {rounds} rounds; every round ended with the names and the content of the run without a kill')
         for text, count in found.items():
             print(f'  {text}: {count}')
         print('  wrong files under a proper name:', found['WRONG FILES UNDER A PROPER NAME'])
@@ -101,4 +108,4 @@ def main(kills=60, work=None):
 
 
 if __name__ == '__main__':
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 60, sys.argv[2] if len(sys.argv) > 2 else None)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 60, *sys.argv[2:4])

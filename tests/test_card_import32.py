@@ -9,12 +9,13 @@ import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from PIL import Image
 
-from tone_relay import card_import, sidecar
+from tone_relay import card_import, card_journal, sidecar
 from tone_relay.card_import import Choice, MAIN, SECOND, make_plan, recover, refusal, run, scan
 from tone_relay.card_journal import Busy, Journal
 from tone_relay.file_names import NameRule, Part
@@ -207,11 +208,11 @@ class CardImport32Tests(unittest.TestCase):
     def test_what_is_no_photo_is_counted_and_what_the_system_made_is_not_seen(self):
         self.burst(1)
         for name in ('DCIM/100_FUJI/DSCF0002.MOV', 'DCIM/100_FUJI/._DSCF0001.JPG', '.Trashes/501/DSCF0009.JPG',
-                     'System Volume Information/DSCF0008.JPG', 'DCIM/100_FUJI/DSCF0003.MOV'):
+                     'System Volume Information/DSCF0008.JPG', 'DCIM/100_FUJI/DSCF0003.MOV', 'FOUND.000/FILE0000.CHK'):
             write(self.card / name, b'x')
         found = scan(self.card)
         self.assertEqual([path.name for path in found.items], ['DSCF0001.JPG'])
-        self.assertEqual(found.others, {'.MOV': 2})
+        self.assertEqual(found.others, {'.MOV': 2, '.CHK': 1})
 
     # ---- the card ----
     def test_nothing_on_the_card_is_touched(self):
@@ -264,18 +265,20 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(done.stdout)
 
-    @unittest.skipUnless(hasattr(os, 'geteuid') and os.geteuid() == 0, 'needs an administrator, who becomes a user without rights')
     def test_a_card_without_write_permission(self):
         self.burst(3)
-        for folder, _, files in os.walk(self.card):
-            for name in files:
-                os.chmod(Path(folder, name), 0o444)
-            os.chmod(folder, 0o555)
         (self.base / 'data').mkdir()
-        for each in (self.target, self.second, self.base / 'data', self.base):
-            os.chmod(each, 0o777)
+        inside = [Path(folder, name) for folder, folders, files in os.walk(self.card) for name in (*files, '')]
+        for path in inside:
+            os.chmod(path, 0o444 if path.is_file() else 0o555)
+        self.addCleanup(lambda: [os.chmod(path, 0o755) for path in reversed(inside)])
+        # (An administrator may write anywhere: then the import runs as a user without rights.)
+        root = hasattr(os, 'geteuid') and os.geteuid() == 0
+        if root:
+            for each in (self.target, self.second, self.base / 'data', self.base):
+                os.chmod(each, 0o777)
         before = state(self.card)
-        report = self.audited('nobody')
+        report = self.audited(*(['nobody'] if root else []))
         self.assertEqual((report['left'], report['bad']), (0, []))
         self.assertEqual(state(self.card), before)
         self.assertEqual(len(content(self.target)), 3)
@@ -285,7 +288,10 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
         inside = self.card / 'DCIM' / 'copy'
         inside.mkdir()
         link = self.base / 'link'
-        link.symlink_to(inside)
+        try:
+            link.symlink_to(inside)
+        except OSError:                                         # (Windows lets not every user make one)
+            link = inside
         self.assertEqual(refusal(self.choice()), '')
         for place in (self.card, inside, link):
             self.assertEqual(refusal(self.choice(target=place)), 'inside')
@@ -361,11 +367,77 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
         last = [event for event in events if isinstance(event, card_import.Progress)][-1]
         self.assertEqual((last.files, last.bytes), (last.all_files, last.all_bytes))
 
-    def test_one_that_was_imported_and_is_gone_is_named(self):
-        self.burst(2)
+    def test_one_that_was_imported_and_is_gone_is_imported_again(self):
+        """It may be nowhere but on the card. Only what is gone, and only as long as the user leaves it so."""
+        self.burst(3)
+        note = write(self.card / 'DCIM/100_FUJI/DSCF0001.JPG.xmp', b'<x/>')
         self.run_it()
+        self.assertEqual([row.why for row in self.plan().rows], ['imported'] * 4)
         (self.target / '20261215_初音_001.JPG').unlink()
-        self.assertEqual([row.why for row in self.plan().rows], ['missing', 'imported'])
+        (self.target / '20261215_初音_001.JPG.xmp').unlink()
+        plan = self.plan()
+        self.assertEqual([(row.why, row.places, row.name) for row in plan.rows],
+                         [('missing', (MAIN,), '20261215_初音_004.JPG'), ('missing', (MAIN,), '20261215_初音_004.JPG.xmp'),
+                          ('imported', (), ''), ('imported', (), '')])
+        self.assertEqual(plan.rows[0].was, str(self.target / '20261215_初音_001.JPG'))
+        left = self.run_it(self.choice(missing=False))
+        self.assertEqual((left.copied, [row.why for row in left.skipped], left.tally),
+                         (0, ['missing', 'missing', 'imported', 'imported'], {(): 2, (MAIN,): 2}))
+        result = self.run_it()
+        self.assertEqual((result.copied, result.tally), (2, {(MAIN,): 4}))
+        self.assertEqual((self.target / '20261215_初音_004.JPG.xmp').read_bytes(), note.read_bytes())
+        # One that is there with another size is not the photo any more.
+        with open(self.target / '20261215_初音_002.JPG', 'ab') as file:
+            file.write(b'changed')
+        self.assertEqual([row.why for row in self.plan().rows], ['imported', 'imported', 'missing', 'imported'])
+
+    def test_a_drive_that_is_not_connected_is_told_from_a_photo_that_is_gone(self):
+        self.burst(1)
+        self.run_it()
+        away = self.target.rename(self.base / 'unplugged')
+        elsewhere = self.base / 'elsewhere'
+        elsewhere.mkdir()
+        row, = self.plan(self.choice(target=elsewhere)).rows
+        self.assertEqual((row.why, row.places, row.name), ('away', (MAIN,), '20261215_初音_001.JPG'))
+        away.rename(self.target)
+        row, = self.plan(self.choice(target=elsewhere)).rows
+        self.assertEqual((row.why, row.places), ('imported', ()))
+
+    def test_what_was_sorted_out_does_not_come_back_while_the_backup_has_it(self):
+        self.burst(2)
+        self.run_it(self.choice(second=self.second))
+        (self.target / '20261215_初音_001.JPG').unlink()
+        for choice in (self.choice(second=self.second), self.choice()):
+            row, other = self.plan(choice).rows
+            self.assertEqual((row.why, row.places, row.was), ('imported', (), str(self.second / '20261215_初音_001.JPG')))
+        self.assertEqual(self.run_it(self.choice(second=self.second)).tally, {(SECOND,): 1, (MAIN, SECOND): 1})
+        # The backup is what is there for nothing but this: it is made again.
+        (self.second / '20261215_初音_002.JPG').unlink()
+        plan = self.plan(self.choice(second=self.second))
+        self.assertEqual([(row.places, row.name) for row in plan.rows], [((), ''), ((SECOND,), '20261215_初音_002.JPG')])
+        # And with the last one gone too it is only on the card.
+        (self.second / '20261215_初音_001.JPG').unlink()
+        self.assertEqual([row.places for row in self.plan(self.choice(second=self.second)).rows], [(MAIN, SECOND), (SECOND,)])
+
+    def test_only_the_backup_has_it(self):
+        """The destination was full: the next import, without a backup, still brings it into the destination."""
+        self.burst(1)
+        with patch.object(card_import._Out, 'write', self.full_at(MAIN, 0)):
+            self.assertEqual(self.run_it(self.choice(second=self.second)).tally, {(SECOND,): 1})
+        result = self.run_it()
+        self.assertEqual((result.copied, len(content(self.target))), (1, 1))
+
+    def full_at(self, place, size):
+        """What writes, on a disk that has room for `size` bytes in this place."""
+        former, used = card_import._Out.write, []
+
+        def written(out, view):
+            if out.place == place:
+                used.append(len(view))
+                if sum(used) > size:
+                    return out.fail(OSError(errno.ENOSPC, 'No space left on device'))
+            former(out, view)
+        return written
 
     def test_a_backup_added_later_gets_the_names_of_the_first_copies(self):
         self.burst(3)
@@ -382,7 +454,7 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
         source = self.card / 'DCIM/100_FUJI/DSCF0001.JPG'
         write(self.target / 'mine.jpg', source.read_bytes())
         plan = self.plan()
-        self.assertEqual([(row.why, row.name) for row in plan.rows], [('imported', ''), ('', '20261215_初音_001.JPG')])
+        self.assertEqual([(row.why, row.name) for row in plan.rows], [('there', ''), ('', '20261215_初音_001.JPG')])
         self.assertEqual(plan.rows[0].was, str(self.target / 'mine.jpg'))
         self.assertEqual(self.run_it().copied, 1)
         self.assertEqual(sorted(content(self.target)), ['20261215_初音_001.JPG', 'mine.jpg'])
@@ -451,26 +523,17 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
         self.assertEqual(self.run_it(self.choice(second=self.second)).copied, 1)        # (the next run brings what is missing)
         self.assertEqual(content(self.target), content(self.second))
 
-    def small_disk(self, size):
-        """A disk of its own of that many kilobytes."""
-        place = self.base / 'small'
-        place.mkdir()
-        if sys.platform != 'linux' or subprocess.run(['mount', '-t', 'tmpfs', '-o', f'size={size}k', 'tmpfs', str(place)],
-                                                     capture_output=True).returncode:
-            self.skipTest('a small disk cannot be made here')
-        self.addCleanup(subprocess.run, ['umount', '-l', str(place)], capture_output=True)
-        return place
-
     def test_too_little_room_is_said_before_anything_is_copied(self):
         for number in range(1, 5):
             raw(self.card / f'DCIM/A/DSCF{number:04}.RAF', number)
-        small = self.small_disk(1000)
-        with patch.object(card_import, 'SPARE', 0):
+        with patch.object(card_import, '_disk', lambda path: 2 if self.second in (Path(path), *Path(path).parents) else 1), \
+                patch.object(card_import.shutil, 'disk_usage', lambda path: SimpleNamespace(
+                    free=10 ** 6 if 'backup' in str(path) else 10 ** 12)), patch.object(card_import, 'SPARE', 0):
             with self.assertRaises(card_import.NoRoom) as caught:
-                self.run_it(self.choice(second=small))
-            room, = caught.exception.rooms
-            self.assertEqual((room.places, room.need > 1_200_000, room.free <= 1000 * 1024), ((SECOND,), True, True))
-        self.assertEqual((list(self.target.iterdir()), list(small.iterdir())), ([], []))
+                self.run_it(self.choice(second=self.second))
+        room, = caught.exception.rooms
+        self.assertEqual((room.places, room.need > 1_200_000, room.free), ((SECOND,), True, 10 ** 6))
+        self.assertEqual((list(self.target.iterdir()), list(self.second.iterdir())), ([], []))
         # Two places on one disk need the room twice.
         both = card_import.rooms(self.choice(second=self.second), {MAIN: 5, SECOND: 7})
         self.assertEqual([(room.places, room.need) for room in both], [((MAIN, SECOND), 12)])
@@ -478,36 +541,45 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
     def test_a_disk_that_becomes_full_is_said_and_the_other_place_goes_on(self):
         for number in range(1, 7):
             raw(self.card / f'DCIM/A/DSCF{number:04}.RAF', number)
-        small = self.small_disk(1000)
-        with patch.object(card_import, 'rooms', lambda *_: []):         # (another program fills it meanwhile)
-            result = self.run_it(self.choice(second=small))
+        with patch.object(card_import._Out, 'write', self.full_at(SECOND, 1_000_000)):
+            result = self.run_it(self.choice(second=self.second))
         self.assertEqual((result.given_up, result.copied, result.left), ({SECOND: 'full'}, 6, 3))
+        self.assertEqual(result.tally, {(MAIN, SECOND): 3, (MAIN,): 3})
         self.assertEqual({why for _, _, why in result.failed}, {'full'})
-        self.assertEqual((len(content(self.target)), len(content(small))), (6, 3))
-        for name, digest in content(small).items():
+        for name, digest in content(self.second).items():
             self.assertEqual(content(self.target)[name], digest)
-        with patch.object(card_import, 'rooms', lambda *_: []):         # (it is the destination that is full)
-            result = self.run_it(self.choice(target=small, again=True))
-        self.assertEqual((result.given_up, result.copied, result.cancelled), ({MAIN: 'full'}, 0, False))
-        self.assertEqual(result.left, 6)
-        self.assertEqual(list(small.glob('.*')), [])
+        self.nothing_half()
+        with patch.object(card_import._Out, 'write', self.full_at(MAIN, 0)):
+            result = self.run_it(self.choice(again=True))
+        self.assertEqual((result.given_up, result.copied, result.cancelled, result.left), ({MAIN: 'full'}, 0, False, 6))
+        self.assertEqual(result.tally, {(): 6})
+        self.nothing_half()
 
     def test_a_drive_that_is_pulled_out_is_given_up(self):
-        """Its folder still stands, now on the disk of the system: nothing may be written there."""
+        """Its folder is gone, or still stands, now on the disk of the system: nothing may be written there."""
         self.burst(4)
-        place = self.small_disk(1000)
-        self.enterContext(patch.object(card_import, 'SPARE', 0))
-        copied = []
+        former = card_import._disk
+        for stands in (False, True):
+            with self.subTest(stands=stands):
+                gone = []
 
-        def report(event):
-            if event[0:1] == ('state',) and event[2:] == (SECOND, 'copied') if isinstance(event, tuple) else False:
-                copied.append(event)
-                if len(copied) == 2:
-                    subprocess.run(['umount', '-l', str(place)], check=True)
-        result = self.run_it(self.choice(second=place), report=report)
-        self.assertEqual((result.given_up, result.copied, result.left), ({SECOND: 'gone'}, 4, 2))
-        self.assertEqual(list(place.iterdir()), [])
-        self.assertEqual(len(content(self.target)), 4)
+                def disk(path):
+                    if gone and self.second in (Path(path), *Path(path).parents):
+                        if stands:
+                            return former(path) + 1
+                        raise FileNotFoundError(errno.ENOENT, 'gone', str(path))
+                    return former(path)
+
+                def report(event):
+                    if isinstance(event, tuple) and event[0] == 'state' and event[2:] == (SECOND, 'copied'):
+                        if len(content(self.second)) in (2, 6):
+                            gone.append(True)
+                with patch.object(card_import, '_disk', disk):
+                    result = self.run_it(self.choice(second=self.second, again=True), report=report)
+                self.assertEqual((result.given_up, result.copied, result.left), ({SECOND: 'gone'}, 4, 2))
+                self.assertEqual(result.tally, {(MAIN, SECOND): 2, (MAIN,): 2})
+                self.assertEqual(len(content(self.second)), 2 if not stands else 6)
+                self.run_it(self.choice(second=self.second))
 
     def test_a_card_that_is_pulled_out(self):
         for number in range(1, 7):
@@ -519,7 +591,8 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
                 copied.append(event)
                 if len(copied) == 2:
                     self.card.rename(self.base / 'away')
-        result = self.run_it(report=report)
+        with patch.object(card_import._Ahead, 'begin', lambda *_: None):    # (Windows renames no folder with an open file)
+            result = self.run_it(report=report)
         self.assertEqual((result.card_gone, result.copied, result.left, result.failed), (True, 2, 4, []))
         self.nothing_half()
         # The card is back, its drive has another name: the rest follows, with the numbers it would have had.
@@ -638,17 +711,16 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
 
     # ---- the program ends ----
     def test_ended_at_every_step(self):
-        """The process is killed (SIGKILL) at each step of the second file: no partial or wrong file has a proper name, and the
+        """The process is killed (SIGKILL; TerminateProcess on Windows) at each step of the second file: no partial or wrong file has a proper name, and the
         next run ends with exactly what a run without a fault gives."""
-        if not hasattr(signal, 'SIGKILL'):
-            self.skipTest('no such signal here')
         self.burst(3)
         raw(self.card / 'DCIM/100_FUJI/DSCF0002.RAF', 2, 600_000)
         write(self.card / 'DCIM/100_FUJI/DSCF0002.xmp', b'<x/>')
         self.run_it(self.choice(second=self.second))
         wanted = content(self.target)
         self.assertEqual(wanted, content(self.second))
-        for step in ('stage', 'chunk', 'flushed', 'read back', 'verified', 'empty', 'linked', 'named', 'done', 'moved both'):
+        steps = 'stage', 'chunk', 'flushed', 'read back', 'verified', 'named', 'done', 'moved both'
+        for step in steps if os.name == 'nt' else (*steps, 'empty', 'linked'):
             with self.subTest(step=step):
                 for place in (self.target, self.second):
                     for path in place.iterdir():
@@ -657,7 +729,7 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
                     path.unlink()
                 done = subprocess.run([sys.executable, str(ROOT / 'tests/card_import_child32.py'), step, str(self.card), str(self.target),
                                        str(self.second), str(self.base / 'data/card-import.sqlite3')], cwd=ROOT, capture_output=True, text=True)
-                self.assertEqual(done.returncode, -signal.SIGKILL, done.stderr)
+                self.assertEqual(done.returncode, signal.SIGTERM if os.name == 'nt' else -signal.SIGKILL, done.stderr)
                 for place in (self.target, self.second):
                     for name, digest in content(place).items():
                         if not name.endswith('.part') and not (step == 'empty' and not (place / name).stat().st_size):
@@ -678,11 +750,43 @@ print(json.dumps({'left': result.left, 'read': read, 'bad': seen}))
             self.assertEqual((journal.unfinished(), mine.exists(), other.read_bytes()), ([], True, b'other'))
 
     def test_one_import_at_a_time(self):
+        """Another window has the lock; a program that was killed does not keep it."""
         self.burst(1)
-        with self.journal() as journal, journal.alone():
-            with self.assertRaises(Busy):
-                self.run_it()
+        code = ('import sys, time; from pathlib import Path; from tone_relay.card_journal import Journal\n'
+                'with Journal(Path(sys.argv[1])) as journal, journal.alone(): print("held", flush=True); time.sleep(60)')
+        other = subprocess.Popen([sys.executable, '-c', code, str(self.base / 'data/card-import.sqlite3')], cwd=ROOT, stdout=subprocess.PIPE)
+        self.addCleanup(other.stdout.close)
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        self.assertEqual(other.stdout.readline().strip(), b'held')
+        with patch.object(card_journal, 'WAIT', 1), self.assertRaises(Busy):
+            self.run_it()
+        self.assertEqual(list(self.target.iterdir()), [])
+        other.kill()
         self.assertEqual(self.run_it().copied, 1)
+        self.assertTrue(Path(f'{self.base}/data/card-import.sqlite3.lock').exists())        # (the file stays, the lock does not)
+
+    def test_a_disk_without_locks_does_not_keep_the_user_out(self):
+        self.burst(1)
+        locks = ('msvcrt.locking' if os.name == 'nt' else 'fcntl.flock')
+        with patch(locks, side_effect=OSError(errno.ENOLCK, 'No locks available')), self.assertLogs('tone_relay.card_journal', 'WARNING'):
+            self.assertEqual(self.run_it().copied, 1)
+
+    def test_what_is_read_back_is_the_whole_file(self):
+        """Whatever its length; on Windows it is read in whole sectors, past the memory of the system."""
+        path = self.base / 'file'
+        with patch.object(card_import, 'CHUNK', 1 << 16):
+            for size in (0, 1, 511, 4095, 4096, 65535, 65536, 65537, 200_000):
+                data = os.urandom(size)
+                path.write_bytes(data)
+                told = []
+                self.assertEqual(card_import.digest_of(path, tell=told.append), hashlib.sha256(data).hexdigest())
+                self.assertEqual(sum(told), size)
+                if os.name == 'nt':
+                    with card_import._unbuffered(path) as file:             # (it is not refused here)
+                        self.assertEqual(file.read(0), b'')
+        with self.assertRaises(FileNotFoundError):
+            card_import.digest_of(self.base / 'not there')
 
     def test_a_damaged_journal_is_put_aside(self):
         self.burst(2)

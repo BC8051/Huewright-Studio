@@ -12,13 +12,15 @@ an earlier version of the program, which does not know this file, leaves it alon
 A `Journal` belongs to the thread that opened it, and is opened for one job:  `with Journal(path) as journal: ...`"""
 from contextlib import contextmanager
 from dataclasses import dataclass
+import errno
 import logging
 import os
 from pathlib import Path
 import sqlite3
-from time import strftime, time
+from time import sleep, strftime, time
 
 _LOG = logging.getLogger(__name__)
+WAIT = 10                       # times .2 s the lock is asked for again
 _TABLES = """
 CREATE TABLE IF NOT EXISTS run(id INTEGER PRIMARY KEY, begun REAL NOT NULL, ended REAL, source TEXT NOT NULL,
     choice TEXT NOT NULL, open INTEGER NOT NULL);
@@ -56,6 +58,35 @@ class Copy:
     @property
     def path(self):
         return Path(self.root, self.rel)
+
+
+def _locked(file):
+    """Take the lock. False: there are no locks on this disk (a home folder in the network); the program itself lets only one of
+    its windows run (one_window.py)."""
+    try:
+        if os.name == 'nt':
+            import msvcrt
+            file.seek(0)
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as error:
+        if error.errno in (errno.EAGAIN, errno.EWOULDBLOCK, errno.EACCES, errno.EDEADLK):
+            raise Busy from error
+        _LOG.warning('The card import runs without a lock: %s', error)
+        return False
+    return True
+
+
+def _unlocked(file):
+    if os.name == 'nt':
+        import msvcrt
+        file.seek(0)
+        msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(file.fileno(), fcntl.LOCK_UN)
 
 
 def _text(value):
@@ -107,26 +138,22 @@ class Journal:
 
     @contextmanager
     def alone(self):
-        """For as long as an import runs: no other process cleans up behind it, or imports the same files."""
+        """For as long as an import runs: no other process cleans up behind it, or imports the same files. The system takes the lock
+        from a program that has ended, however it ended (Windows not at once: it is asked for more than once). The file stays."""
         with open(f'{self.path}.lock', 'a+b') as file:
-            try:
-                if os.name == 'nt':
-                    import msvcrt
-                    file.seek(0)
-                    msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
-                else:
-                    import fcntl
-                    fcntl.flock(file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError as error:
-                raise Busy from error
+            for attempt in range(WAIT + 1):
+                try:
+                    held = _locked(file)
+                    break
+                except Busy:
+                    if attempt == WAIT:
+                        raise
+                    sleep(.2)
             try:
                 yield
             finally:
-                if os.name == 'nt':
-                    file.seek(0)
-                    msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
-                else:
-                    fcntl.flock(file.fileno(), fcntl.LOCK_UN)
+                if held:
+                    _unlocked(file)
 
     # ---- runs ----
     def begin(self, source, choice):
@@ -184,9 +211,8 @@ class Journal:
         return self._copies("made IS NOT NULL AND owner = ? AND owner != ''", owner)
 
     def have(self, digest, size, place):
-        """A photo of this content in this place, or None."""
-        found = self._copies("made IS NOT NULL AND owner = '' AND digest = ? AND size = ? AND place = ?", digest, size, place)
-        return found[0] if found else None
+        """The photos of this content imported into this place."""
+        return self._copies("made IS NOT NULL AND owner = '' AND digest = ? AND size = ? AND place = ?", digest, size, place)
 
     def _copies(self, where, *values):
         rows = self.db.execute('SELECT id, run, place, name, size, changed, ends, digest, owner, root, rel, stage, made FROM copy '
