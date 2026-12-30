@@ -17,7 +17,7 @@ from .color import Color, build_cube
 from .curves import IDENTITY
 from . import frame_change
 from .edit_state import EditSettings, before_lens, decode_state, encode_state
-from .imaging import RAW_EXTS
+from .imaging import FULL_NAME_XMP, RAW_EXTS
 from .lr_profile import CRS, RDF, _crs, make_look, ns, photo_xmp
 
 STATE_NS = 'https://tonerelay.photo/ns/edits/1.0/'
@@ -240,7 +240,7 @@ def later_sidecar_settings(source, stored_at):
     shown without a word."""
     source = Path(source)
     try:
-        if stored_at is None or source.suffix.lower() not in RAW_EXTS - {'.dng'}:
+        if stored_at is None or not is_camera_raw(source):
             return None
         sidecar = _sidecar_path(source)
         if sidecar.stat().st_mtime_ns <= stored_at + 2_000_000_000:        # (two seconds: the clocks of file systems)
@@ -273,15 +273,16 @@ def read_photo_settings(source, notes=None, beside=True):
 
 
 def is_camera_raw(source):
-    """A RAW file whose settings Adobe's programs keep in the .xmp beside it (in a DNG they are inside)."""
-    return Path(source).suffix.lower() in RAW_EXTS - {'.dng'}
+    """A RAW file whose settings Adobe's programs keep in the .xmp beside it, NAME.xmp (in a DNG they are inside; an .ORI
+    they do not open, and NAME.xmp is that of the .ORF)."""
+    return Path(source).suffix.lower() in RAW_EXTS - FULL_NAME_XMP
 
 
 def embedded_settings(source, notes=None):
     """The settings in the XMP inside a DNG, TIFF, JPEG or another picture that is no camera RAW; else None."""
     source = Path(source)
     try:
-        if is_camera_raw(source):
+        if source.suffix.lower() in RAW_EXTS - {'.dng'}:
             return None
         if source.suffix.lower() in ('.dng', '.tif', '.tiff'):
             with tifffile.TiffFile(source) as tf:

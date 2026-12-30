@@ -13,7 +13,7 @@ import rawpy
 from .libraw_threads import demosaic_options, deterministic
 from .color import channel_max, channel_min, linear_to_srgb, srgb_to_linear, to_u16
 from .buffers import owned_rgb16
-from . import adaptive_tone, lens_profile, raw_clean, raw_denoise
+from . import adaptive_tone, cameras, lens_profile, raw_clean, raw_denoise
 from .raw_engine import LOOKS, SCENE_LOOKS      # 'standard', 'adaptive', the scene looks, 'camera'
 
 # Inverse of LibRaw's linear sRGB-to-ProPhoto (D65) output matrix.
@@ -384,6 +384,8 @@ def _balance_stops(raw, wb_gains):
     from the sensor leaves the smallest (green, in most light) at 1. 1.07 to 1.09 stops for an X-T5 in daylight,
     1.59 under tungsten: without it the same exposure comes out half a stop darker there. None when the
     multipliers are not known."""
+    if cameras.one_colour(raw):
+        return 0.
     try:
         gains = np.asarray(raw.camera_whitebalance if wb_gains is None else wb_gains, np.float64).ravel()[:3]
     except (AttributeError, TypeError, ValueError, rawpy.LibRawError):
@@ -491,6 +493,15 @@ def _scene_keep(look, balance, display):
     return (SCENE_KEEP[look] * (1 - t * t * (3 - 2 * t))).astype(np.float32)
 
 
+def three_channels(image, halve=False):
+    """The one channel LibRaw gives for a sensor without colour filters as three equal ones. `halve`: at half size, which
+    LibRaw makes only of a mosaic."""
+    grey = image[..., 0]
+    if halve:
+        grey = raw_clean._halve(grey)
+    return cv2.merge([grey] * 3)
+
+
 def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colour_noise=raw_clean.DEFAULT_AMOUNT,
                        luma_noise=0., hot_pixels=raw_clean.DEFAULT_AMOUNT, look='camera', sharpen=0., false_colour=0.,
                        lens=None, ai_denoise=0., ai_key=None, progress=None, exposure=None, adaptive=1.):
@@ -515,6 +526,9 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
         times[name] = times.get(name, 0.) + now - mark
         mark = now
 
+    mono = cameras.one_colour(raw)
+    if mono:                # no colour filters: no balance, no colour noise, no invented colour and no fringes
+        wb_gains, colour_noise, false_colour = (1., 1., 1., 1.), 0., 0.     # (LibRaw multiplies by the camera's, which has none)
     preview = _embedded_preview(raw)
     wb = dict(use_camera_wb=True) if wb_gains is None else dict(use_camera_wb=False, user_wb=[float(v) for v in wb_gains])
     clean = raw_clean.enabled()
@@ -534,12 +548,12 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
                                 gamma=(1., 1.), output_color=rawpy.ColorSpace.ProPhoto,
                                 **demosaic_options(raw, half_size=half_size))
     # Do not keep a decoder-owned allocation in the long-lived detail cache.
-    image = owned_rgb16(image, force=True)
+    image = owned_rgb16(three_channels(image, half_size) if mono else image, force=True)
     lap('LibRaw')
     if full is not None:
         lens = lens_profile.placed(lens, full, image.shape[1], image.shape[0])
     fringes = None
-    if lens and lens.fringes:
+    if lens and lens.fringes and not mono:
         # Lateral chromatic aberration is measured on the frame itself (the file's own table does not describe
         # it) and taken out in the lens step, which then moves the colour and leaves the luminance; nothing is
         # done where the frame does not support the measurement. On the frame as LibRaw gave it: no setting of
@@ -556,6 +570,8 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
             raw_clean.finish(image, floor, 0., luma=PROPHOTO_LUMINANCE)
             floor = None
         cleaned = raw_denoise.clean(image, luma=PROPHOTO_LUMINANCE, half_size=half_size, key=ai_key, progress=progress)
+        if mono:            # (the network was taught on colours and gives greys some)
+            cleaned = three_channels(np.rint(cleaned @ np.asarray(PROPHOTO_LUMINANCE, np.float32)).astype(np.uint16)[..., None])
         raw_denoise.mix(image, cleaned, ai_denoise)
         del cleaned
         lap('AI denoise')
@@ -633,6 +649,8 @@ def develop_camera_raw(raw, half_size, baseline_ev=None, *, wb_gains=None, colou
         run(lambda span: _sharpen_stripe(image, span, edges[span[0]], sharpen * SHARPEN_GAIN, radius, floor_noise),
             spans)
         lap('sharpen')
+    if mono:                # (to the last code: each step rounds the channels for itself)
+        image[..., 0] = image[..., 2] = image[..., 1]
     times['threads'] = count
     _times.last = times
     return image

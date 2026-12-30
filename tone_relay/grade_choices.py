@@ -134,6 +134,12 @@ def mask_type_icon(kind):
     return QIcon(pixmap)
 
 
+def mask_shape(mask):
+    """What the coverage of a mask depends on besides the AI selections: not what it does to the photo."""
+    return (mask.kind, mask.start, mask.end, mask.feather, mask.inverted,
+            mask.operation, mask.operand, mask.strokes, mask.parts)
+
+
 class MaskThumbnails(QListWidget):
     def __init__(self):
         super().__init__()
@@ -189,8 +195,7 @@ class MaskThumbnails(QListWidget):
                 matte = mattes.get(mask.kind) if mask.is_ai else None
                 # 2.8: the AI selections of its operand and of its parts (compared one by one, by identity)
                 others = tuple(mattes.get(kind) for kind in mask.ai_kinds if kind != mask.kind)
-                signature = (mask.kind, mask.start, mask.end, mask.feather, mask.inverted,
-                             mask.operation, mask.operand, mask.strokes, mask.parts)
+                signature = mask_shape(mask)
                 if slot >= len(self._cached):
                     self._cached.append((None, None, ()))
                 old, previous, previous_others = self._cached[slot]
