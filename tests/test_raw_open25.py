@@ -354,6 +354,9 @@ class Window(unittest.TestCase):
         def probe():
             calls.append(threading.current_thread() is threading.main_thread())
             return 8 * 2**30
+        # On a Mac making the window has begun a probe (about 30 ms). It ended just after the reset below, now and then: what is
+        # known was fresh then, and no other probe came. Reproduced in 3.2 with one that ends at that moment.
+        self.wait(lambda: not memory_budget._RECENT['busy'], 'the probe of the new window')
         state = dict(value=None, stamp=-10 ** 6, busy=False)
         with patch.object(memory_budget, 'sys', SimpleNamespace(platform='darwin')), \
                 patch.object(memory_budget, 'available_bytes', probe), patch.dict(memory_budget._RECENT, state):
