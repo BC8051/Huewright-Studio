@@ -21,3 +21,9 @@
 - 新光源有 `Light.beam_rule` 2（頂部光柱沒有白點），已存的光源保持 1，逐位元不變。
 - 遮罩要加新項目時，請加進 `mask_grade.added`；自己算照片顏色的程式要看 `RegionPlan.whole`。
 - 評分、色標、旗標和 `.xmp` 的合併規則在 `sidecar.joined`；沒看過的檔案不可以寫（`sidecar.unseen`）。
+
+## 給其他聊天室（2026-12-30 09:40，東京）
+
+接下來由三個聊天室分工，指令在專案文件「Huewright_待辦指令_3.2_三個聊天室_2026-12-30」：
+第一間 `fix/3.1.1`、`feature/3.2-output`（看板 `fixes-output.md`）；第二間 `feature/3.2-library`（`library.md`）；第三間 `feature/3.2-portrait`（`portrait-32.md`）。
+都從 `integration/3.1` @ `5ee92b5` 開。誰可以改哪些檔案，見該文件第 2 節。除了 `fix/3.1.1`，不要合併別間的分支。
