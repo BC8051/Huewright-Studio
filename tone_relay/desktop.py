@@ -60,6 +60,7 @@ from .photoshop_window import PhotoshopTrip
 from .social_window import SocialSheets
 from .eye_view import Eyes
 from .capture_line import CaptureLine
+from .fuji_panel import CameraColours, FujiPanel
 from .crop import crop_pixels
 from .geometry import Geometry, apply_pixels as apply_geometry
 from .crop_tool import CropCommands, PAGE as CROP_PAGE
@@ -754,7 +755,7 @@ class ExportDialog(QDialog):
         self.finish.save()
         self.accept()
 
-class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SocialSheets, PhotoshopTrip, RaysAtFileQuality,
+class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, WorkAtClose, SocialSheets, PhotoshopTrip, CameraColours, RaysAtFileQuality,
                  QMainWindow):
     def __init__(self, *, settings=None, data_dir=None):
         super().__init__()
@@ -1665,6 +1666,9 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         controls.addWidget(self.scopes)
         self.capture_line = CaptureLine()                   # 3.2: how the photo was taken
         controls.addWidget(self.capture_line)
+        self.fuji_panel = FujiPanel(self.capture_line, self.settings)       # 3.2: what a Fujifilm camera was set to
+        self.fuji_panel.wanted.connect(self._take_camera_colours)
+        controls.addWidget(self.fuji_panel)
         next_line = QHBoxLayout()
         self.clipping_toggle = QCheckBox('亮暗溢位')
         set_tooltip(self.clipping_toggle, '藍色顯示純黑像素，紅色顯示達到上限的色彩通道。')
@@ -2942,6 +2946,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         photos.addAction('選擇資料夾…', self.open_folder)
         photos.addAction('上一層資料夾', self._parent_folder)
         self.develop_action = photos.addAction('RAW 顯影與底片轉正…', self._develop_options)
+        self._build_camera_colours(photos)
         photos.addSeparator()
         self.rating_menu = photos.addMenu('照片評分')
         for rating in range(6):
@@ -3349,6 +3354,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
         self.lens_panel.refresh_backend()
         self.quick_look.retranslate()
         self.capture_line.retranslate()
+        self.fuji_panel.retranslate()
         for shot in self.photos:
             if shot.path in self.unsupported:
                 shot.entry.setToolTip(tr(self.unsupported[shot.path]))
@@ -3937,6 +3943,7 @@ class MainWindow(LightroomCommands, CropCommands, MovedPhotos, SettingsBeside, W
                                         else RESET_PHOTO_TITLE)
         self.remove_photo_action.setEnabled(idle and bool(selected))
         self.develop_action.setEnabled(idle and self.current is not None and self.current.photo is not None)
+        self._sync_camera_colours(idle)
         self.export_selected_action.setEnabled(idle and bool(selected) and not self.matching)
         self._sync_social_menu(selected, idle)
         self._sync_photoshop_menu(selected, idle)
