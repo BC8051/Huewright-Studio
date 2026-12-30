@@ -10,12 +10,12 @@ chosen; what stands at its default is not in the record; no photo's own file is 
 | --- | --- | --- | --- |
 | 3-2 | several versions in one export | `export_presets.py`, `export_versions.py`, `exports.export_targets` | below |
 | 3-3 | borders, wider sheets, collages, before and after | `social_layout.py`, `social_export.py`, `social_window.py` | below |
-| 3-4 | lens corrections for Canon and Olympus, sliders | `lens_*.py` | LENS-CORRECTION-3.2.md |
+| 3-4 | lens corrections for Canon and Olympus, `.lcp` files, Lensfun, sliders; masks and the crop go along | `lens_*.py` | LENS-CORRECTION-3.2.md |
 | 3-5 | to Photoshop and back | `photoshop.py`, `photoshop_window.py`, `tiff_photos.py` | below |
 | 3-6 | Display P3, Adobe RGB, smooth gradients | `colour_spaces.py`, `output_space.py` | below; the second step is a report, WIDE-GAMUT-3.2.md |
 | 3-7 | what a Fujifilm camera was set to; the colours of the camera's JPEG | `fuji_settings.py`, `fuji_panel.py`, `camera_look.py` | below |
-| 3-8 | colours for new cameras from a small file | | not yet |
-| 3-9 | larger pictures with a model | | a report only, not yet |
+| 3-8 | colours for new cameras from a small file: the reading end, nothing is published | `camera_updates.py`, `camera_updates_panel.py` | CAMERA-COLOURS-3.2.md |
+| 3-9 | larger pictures with a model | nothing in the program | a report only, UPSCALE-3.2.md |
 
 ## Several versions in one export
 
