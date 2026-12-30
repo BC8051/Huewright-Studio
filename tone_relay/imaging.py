@@ -44,9 +44,13 @@ from .film_negative import Negative, invert_negative
 # UniqueCameraModel of our own linear DNG files. Files exported before the 2.5 rename carry the former name.
 LINEAR_DNG_MODELS = ('Huewright Linear sRGB', 'ToneRelay Linear sRGB')
 RAW_EXTS = frozenset((
-    '.raf .arw .sr2 .srf .crw .cr2 .cr3 .nef .nrw .dng .orf .rw2 .pef .srw '
+    '.raf .arw .sr2 .srf .crw .cr2 .cr3 .nef .nrw .dng .orf .ori .rw2 .pef .srw '
     '.raw .rwl .3fr .fff .iiq .mos .x3f .dcr .kdc .mrw .erf .mef .gpr'
 ).split())
+# RAW files whose settings are not in NAME.xmp: those of a DNG are inside it, and an .ORI (the single frame an Olympus or
+# OM camera writes beside its high resolution shot NAME.ORF) is no photo to Adobe's programs, for which NAME.xmp is the
+# .ORF's. Theirs are in NAME.DNG.xmp and NAME.ORI.xmp (sidecar.py).
+FULL_NAME_XMP = frozenset(('.dng', '.ori'))
 HEIF_EXTS = frozenset(('.heic', '.heif', '.hif'))
 PHOTO_EXTS = RAW_EXTS | HEIF_EXTS | frozenset('.jpg .jpeg .tif .tiff .png .webp'.split())
 # Pillow refuses a picture of more than twice this many pixels as an attack; its default (179 MP) refused the JPEGs
