@@ -12,6 +12,7 @@ from time import monotonic
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 
+from . import quit_reason
 from .i18n import exec_localized, listed, localize, tr
 
 _LOG = logging.getLogger(__name__)
@@ -189,7 +190,10 @@ class WorkAtClose:
         """`QGuiApplication.commitDataRequest`: the system shuts down or the user logs out, and waits for this answer.
         Nothing may be asked. On Windows the program is ended soon after it, whatever it does then: what has been
         edited is stored now, on the thread of the saves, which needs nothing from this one. A repair cannot be waited
-        for; that it was given up is in the log."""
+        for; that it was given up is in the log. macOS sends it for every quit: one of the user's is asked about as ever."""
+        if quit_reason.ordinary():
+            self.session_told = None        # (a session that was to end goes on)
+            return
         self.session_told = monotonic()
         if self.closed:
             return

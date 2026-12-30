@@ -1,0 +1,106 @@
+"""3.2, room 2: what the parts of photo management have between them and with the first fixes of room 1.
+
+Found while the branches were put together: each part had passed its own tests."""
+from dataclasses import replace
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+
+from tone_relay import denoise_order  # noqa: E402
+from tone_relay.edit_state import (CatalogMark, EditSettings, EditStore, _settings_of, decode_state, encode_state,  # noqa: E402
+                                   file_signature)
+from tone_relay.imaging import LightMask  # noqa: E402
+from tone_relay.photo_copies import path_of  # noqa: E402
+from tone_relay.thumbnail_cache import ThumbnailCache  # noqa: E402
+
+TIME = 1_700_000_000 * 10**9
+SELECTED = LightMask('bright_range', (.5, .5), (.7, .5), exposure=-1.2, feather=0.)
+
+
+def flat(value):
+    return np.full((30, 40, 3), value * 257, np.uint16)
+
+
+class Folder(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name).resolve()
+
+
+class Thumbnails(Folder):
+    """Virtual copies (4-2) and the thumbnails of a burst by content (fix/3.1.1)."""
+    def setUp(self):
+        super().setUp()
+        self.cache = ThumbnailCache(self.folder / 'cache')
+        self.photos = []
+        for index in range(2):                      # two frames of one size and time
+            path = self.folder / f'{index}.bmp'
+            Image.new('RGB', (64, 48), (40 + 90 * index, 80, 80)).save(path)
+            os.utime(path, ns=(TIME, TIME))
+            self.photos.append(path)
+        self.signatures = {path: file_signature(path) for path in self.photos}
+
+    def test_a_copy_of_a_frame_of_a_burst_has_its_own_look_and_the_picture_of_its_file(self):
+        first, second = self.photos
+        self.assertEqual(tuple(self.signatures[first]), tuple(self.signatures[second]))
+        self.cache.listed(self.signatures)
+        for value, path in ((50, first), (100, path_of(first, 1)), (150, second), (200, path_of(second, 1))):
+            self.cache.put_look(path, file_signature(path), 168, flat(value), 'digest')
+        self.cache.put(first, self.signatures[first], 168, flat(30))
+        shown = {path: int(self.cache.get_look(path, file_signature(path), 168, 'digest').mean() / 257)
+                 for path in (first, path_of(first, 1), second, path_of(second, 1))}
+        self.assertEqual(list(shown.values()), [50, 100, 150, 200])
+        copy = path_of(first, 1)
+        self.assertEqual(int(self.cache.get(copy, file_signature(copy), 168).mean() / 257), 30)
+
+    def test_a_frame_that_cannot_be_read_is_forgotten_without_an_error(self):
+        """`moved_photos` lets the pictures of a name go; by content there is no name for a file that is gone."""
+        first, _ = self.photos
+        self.cache.listed(self.signatures)
+        first.unlink()
+        self.cache.forget(first, self.signatures[first])
+        self.assertIsNone(self.cache.get(first, self.signatures[first], 168))
+
+
+class Snapshots(Folder):
+    """Snapshots and copies (4-5, 4-2) of an edit finished with 3.1.0, whose selections are found after the noise reduction."""
+    def setUp(self):
+        super().setUp()
+        plain = EditSettings()
+        self.former = replace(plain, optics=replace(plain.optics, denoise=.6, masks=(SELECTED,), denoise_order=1))
+        self.new = replace(plain, optics=replace(self.former.optics, denoise_order=denoise_order.VERSION))
+        self.photo = self.folder / 'a.jpg'
+        Image.new('RGB', (64, 48), (90, 80, 80)).save(self.photo)
+        self.store = EditStore(self.folder / 'photo-edits.sqlite3')
+        self.signature = file_signature(self.photo)
+
+    def test_they_keep_the_order_the_photo_was_finished_with(self):
+        self.assertNotEqual(encode_state(self.former), encode_state(self.new))
+        for state in (self.former, self.new):
+            made = self.store.add_snapshot(self.photo, self.signature, 'x', state)
+            kept, newer = self.store.snapshot_state(self.photo, made.made)
+            self.assertEqual((kept.optics.denoise_order, newer), (state.optics.denoise_order, {}))
+            self.assertTrue(kept.says_the_same(state))
+        copy = path_of(self.photo, 1)
+        self.store.save_many([(copy, self.signature, 5, self.former)], marks=[(copy, self.signature, 5, CatalogMark())])
+        self.store.read_many([self.photo])
+        one, = self.store.copies[self.photo]
+        self.assertEqual(one.state.optics.denoise_order, 1)
+
+    def test_a_record_of_before_says_nothing_of_it(self):
+        self.assertEqual(decode_state(encode_state(self.former)).optics.denoise_order, 1)
+        former, new = (_settings_of(encode_state(state)) for state in (self.former, self.new))
+        self.assertNotIn('denoise_order', former['optics'])
+        self.assertNotIn('selections', former.get('features', {}))
+        self.assertEqual((new['optics']['denoise_order'], new['features']['selections']), (denoise_order.VERSION,) * 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

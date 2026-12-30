@@ -58,6 +58,7 @@ _MEANT = {1: (OUTPUT_SENSITIVITY,), 2: (EXPOSURE_INDEX,), 3: (ISO_SPEED,), 4: (O
           5: (OUTPUT_SENSITIVITY, ISO_SPEED), 6: (EXPOSURE_INDEX, ISO_SPEED)}
 _KIND = {OUTPUT_SENSITIVITY: 1, EXPOSURE_INDEX: 2, ISO_SPEED: 3}
 
+VERSION = 1                     # raised when `read` finds more or something else: who stores its answers reads the files again
 KEPT = 20000                    # files whose answer `cached` keeps
 WINDOW, READS, ASKED = 1 << 16, 64, 1 << 16     # bytes of a read; reads of a file; questions to those bytes
 LONGEST, NAME = 1 << 18, 128    # bytes of one value; characters of a name
@@ -634,14 +635,14 @@ _kept, _lock = OrderedDict(), Lock()
 
 
 def cached(path):
-    """`read`, remembered by path, size and time of change. For any thread but the interface's: it asks the disk for
-    those two each time."""
+    """`read`, remembered by path, size and time of change, and by which file of the disk it is: two of a burst can have the same
+    size and time, and their names can be exchanged. For any thread but the interface's: it asks the disk for those each time."""
     try:
         state = os.stat(path)
     except (OSError, ValueError):
         return EMPTY
     path = os.fspath(path)
-    stamp = state.st_size, state.st_mtime_ns
+    stamp = state.st_size, state.st_mtime_ns, state.st_ino, state.st_ctime_ns
     with _lock:
         kept = _kept.get(path)
         if kept is not None and kept[0] == stamp:

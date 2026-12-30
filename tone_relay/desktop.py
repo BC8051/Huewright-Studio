@@ -53,7 +53,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
 from . import cameras, copy_settings, shortcuts
-from . import glow2, light_scene, look_thumbnail, mask_grade
+from . import denoise_order, glow2, light_scene, look_thumbnail, mask_grade
 from .shortcuts import LightroomCommands
 from .eye_view import Eyes
 from .card_import_dialog import CardImport
@@ -104,7 +104,7 @@ from .retouch import (Analysis, Retouch, Stroke, analyze, analyze_pose, has_reto
 from .scene_match import ReferenceGroup, combine_scenes, sample_scene
 from . import same_scene
 from .content_guard import ContentGuard, TEXT as GUARD_TEXT, missing_models
-from . import match_region, match_report
+from . import match_region, match_report, quit_reason
 from .history_panel import HistoryPanel
 from .moved_photos import MovedPhotos
 from .photo_copies import file_of, number_of
@@ -3676,6 +3676,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
         """`signatures`: of the files that are there, asked for on the worker that read the folder: each is a round
         trip to a network drive, and three thousand of them held the window for seconds."""
         signatures = _signatures(paths) if signatures is None else signatures
+        self.thumb_cache.listed({path: signatures[path] for path in paths if signatures.get(path) is not None})
         for path in paths:
             signature = signatures.get(path)
             if signature is None:
@@ -7339,6 +7340,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, MovedPhotos, Vir
             began = self.drag_edit[2].before if self.drag_edit is not None else {}
             values['optics'] = glow2.settled(values.get('optics', shot.optics), values.get('film', shot.film),
                                              began.get('optics', shot.optics), began.get('film', shot.film), shot.optics)
+            values['optics'] = denoise_order.settled(values['optics'], began.get('optics', shot.optics))
         change = PhotoChange.apply(shot, **values)
         if change is None:
             return False
@@ -8719,12 +8721,18 @@ def _end_process(result):
 class Application(QApplication):
     """Cmd+Q, the Dock's Quit and the like while a batch runs. Qt first closes the modal window that is open, and
     closing the batch's own window means "stop after this photo": the export ended early without a question, and
-    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close)."""
+    the program went on. The main window is asked instead: it knows the question (_stop_export_to_close).
+    3.2: when macOS logs out or shuts down, no question may hold it. The window looks for that in the event that is
+    handled now (`quit_reason`), also where Qt has not sent `commitDataRequest` before."""
 
     def event(self, event):
         if event.type() == QEvent.Type.Quit:
-            window = next((window for window in self.topLevelWidgets() if isinstance(window, MainWindow)
-                           and (window.batch_progress is not None or window.close_waits is not None)
+            windows = [window for window in self.topLevelWidgets() if isinstance(window, MainWindow)]
+            if quit_reason.reason():
+                for window in windows:
+                    window._session_ends()
+            window = next((window for window in windows
+                           if (window.batch_progress is not None or window.close_waits is not None)
                            and not window.closing), None)
             if window is not None:
                 event.ignore()
