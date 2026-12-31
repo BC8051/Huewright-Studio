@@ -47,7 +47,9 @@ Four more rounds of `walk.py` were ended by the system for lack of memory while 
 ## Hosts
 
 - Run 52837905989, `adc3568` (the merges, before `f7adf9b` and `4668429`): Ubuntu, Windows and the Intel Mac passed the whole suite. No Apple-silicon host took the job (GitHub ended it after 15 minutes): **not run there**.
-- The run of the commit that brings this file is the one that counts for `f7adf9b` and `4668429`; its number is in the ledger once it has ended.
+- Run 52871438964, `37b850a`: Ubuntu and the Intel Mac passed. Windows failed one test twice (second attempt too): `test_qa32_records.Whose.test_a_place_that_was_given_up_under_another_name_stays_given_up`. The test stored the fingerprints of both frames with the signature of the first, so the second was noted with the number of the first one's file; Windows keeps number and time of creation of a renamed file, so after the exchange that frame counted as the file it was and only one of the two was looked at. Shown on a Windows host with a small run of its own (52909250504, branch `wip/3.2-win-diag`: 3 of 3 not found with the shared signature, 3 of 3 found with each frame's own, the changed test 5 of 5). The program notes each file with its own signature (`moved_photos`); the test is changed, the program is not. Why the same test passed on Windows at `adc3568` is not known.
+- The same run on Apple silicon (second attempt; the first found no host): one test failed, `test_stall_watch28.Dog.test_idle_in_the_event_loop_with_nothing_running_is_left_alone`, a test of 2.8 that measures time and was changed twice for this before (`de37c25`, `be9bbae`); nothing of 3.2 is in its way. Not looked into further; the next run tells whether it stays.
+- The run of the commit that changes the test is the one that counts; its number is in the ledger once it has ended.
 
 ## Not tested
 

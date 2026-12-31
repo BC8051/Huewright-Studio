@@ -330,9 +330,10 @@ class Whose(Folder):
 
     def test_a_place_that_was_given_up_under_another_name_stays_given_up(self):
         a, b = self.frame('a.raf', 1), self.frame('b.raf', 2)
-        album, now = self.store.add_album('A'), file_signature(a)
+        album = self.store.add_album('A')
         for path in (a, b):
-            self.save(path, .1)
+            now = file_signature(path)      # (each its own: with a's for both, b was noted with the number of a's file. Windows keeps the number
+            self.save(path, .1)             # and the time of creation of a renamed file, so b under a's former number was "the file it was")
             self.store.put_in_album(album.id, [(path, now)])
             self.store.make_prints({path: now})
 
