@@ -2390,5 +2390,38 @@
       "5-7 scene_effects.py, scene_effects_panel.py: petals, snow, sparks, rain",
       "5-6 sky_gaps.py: gaps by a click; 5-3 a painted face keeps its skin"
     ]
+  },
+  "integration_32": {
+    "agent": "Claude",
+    "branch": "integration/3.2",
+    "base": "integration/3.1 @ 5ee92b5",
+    "owner": "2026-12-31 05:39 Tokyo: 現在開始進行整合跟深度測試",
+    "status": "merged and tested on Linux; hosts of the last commit pending; no package, no release, not in main",
+    "merged": [
+      "fix/3.1.1 17626e0",
+      "feature/3.2-library dd1f30a",
+      "feature/3.2-output 4e7288c",
+      "feature/3.2-portrait e6f34eb",
+      "qa/records 2b8e8d1",
+      "qa/window efa0fba",
+      "qa/pixels 3f05b9e"
+    ],
+    "repairs_here": [
+      "f7adf9b eyes, spots and face form in the file of a photo nobody opened",
+      "4668429 eyes on a photo of a few pixels; test of a file Photoshop is still writing"
+    ],
+    "evidence": "docs/studio/INTEGRATION-3.2.md; branch qa/3.2-state for the paused first round",
+    "tests": [
+      "108 edits of 3.1.0: TIFF, JPEG, thumbnail 0 differ; 13 previews differ, each that of fix/3.1.1",
+      "15 RAW, 120 developed pictures: 8 differ, all OM-3.ORF (lens corrected on purpose)",
+      "16 random combinations of 3.2: one picture",
+      "walk.py 20 rounds, 7200 steps: 0 faults",
+      "closing.py 11 runs: 0 faults",
+      "seam tests on Linux: test_seams32, test_library_seams32, test_qa32_pixels, test_qa32_records, test_qa32_window, test_all_together32 passed",
+      "hosts run 52837905989 at adc3568: Ubuntu, Windows, Intel Mac passed; Apple silicon not run (no host)"
+    ],
+    "not_tested": "whole suite on the commits after adc3568 until the next host run; Apple silicon; real Photoshop, card, phone, trackpad, Lightroom; physical M4 and RTX 3080; packages",
+    "next": "four hosts on the head; then the owner decides about the release",
+    "rollback": "revert the merges"
   }
 }

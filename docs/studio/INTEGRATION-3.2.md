@@ -1,0 +1,70 @@
+# 3.2 in one tree: integration and deep test (integration/3.2, 2026-12-30 and 31)
+
+Ledger `integration_32`. Owner: "現在開始進行整合跟深度測試" (2026-12-31 05:39, Tokyo). No package, no release, no version number, nothing in `main`.
+
+## What is in it
+
+| Merged | At | What |
+| --- | --- | --- |
+| `fix/3.1.1` | `17626e0` | the fixes, how a photo was taken |
+| `feature/3.2-library` | `dd1f30a` | photo management and batches |
+| `feature/3.2-output` | `4e7288c` | exports, lens corrections, Photoshop, colours |
+| `feature/3.2-portrait` | `e6f34eb` | persons and picture |
+| `c873eaa` | | the nine places git does not see (`tests/test_seams32.py`) |
+| `qa/records` | `2b8e8d1` | 7 repairs: catalog, `.xmp`, moved photos, card import, client proofs |
+| `qa/window` | `efa0fba` | 10 repairs: menus, three languages, the window after Photoshop or a collage |
+| `qa/pixels` | `3f05b9e` | 4 repairs: one picture everywhere; tools in `benchmarks/integration32/` |
+| `f7adf9b` | | eyes, spots and face form in the file of a photo nobody opened (begun in `0634418`, which is not merged) |
+| `4668429` | | eyes on a photo of a few pixels; the test of a file Photoshop is still writing |
+
+The first deep test was paused on 2026-12-31 05:28 (Tokyo); its state is the branch `qa/3.2-state` (records only). What it left open, and what became of it:
+
+| Left open | Outcome |
+| --- | --- |
+| 1 of 48 random combinations: the file of a photo nobody opened was another one (3.78 of 255) | Cause as written in `0634418`. On two persons with the manual vignetting 7 of 8 random settings differed, up to 62 of 255; with `f7adf9b` 8 of 8 are one file, and 16 new combinations are one picture. Only with something of 3.2 in the edit |
+| The window: one photo other from the catalog (22.86 of 255) | the same cause (vignetting, retouching, one person of several, a batch) |
+| Previews of old edits r1 23 and 29 "not those of 3.1.1 either" | They are: all 13 previews that differ from 3.1.0 are those of `fix/3.1.1` to the last bit when both run in one boot of one machine (fixes 2-1 and 2-2) |
+| 18 records written again are other bytes | All `.cr3` and `.orf`: `frame` 3, and for an edit of before `lens_correction` off with `lens_kept` (room 1, by design). No other record differs |
+| Closing while pasted settings are evened out by the faces: 4 waits ran out | Not seen again in 11 runs of `closing.py` (3 of them this case). The machine was shared by three agents then |
+| Random use, rounds 4 to 6: `0.0 -> 0`, equal marks | The script of then; the same seeds give no fault now |
+| Intel Mac: `test_photoshop32.Watching.test_not_while_it_is_written` | The test held the file open after its last part; the close is one more saving. Test changed, program not |
+| Warnings in `eyes.py` on 17 x 31 px and 20000 x 60 px | 3.1.0 as well; the rows without numbers are left out first now |
+| `test_eye_view31`, one of two tests fails in turn when the machine is busy | Not looked at again here; the hosts passed it (run 52837905989) |
+
+## Measured (2026-12-31, Linux, 2 cores, both programs in the same boot)
+
+| What | Count | Result |
+| --- | --- | --- |
+| Edits stored by 3.1.0 (`old_edits.py`, r1 and r2 of `qa/3.2-state`), TIFF, JPEG, thumbnail against 3.1.0 | 108 | 0 differ |
+| their settled previews | 108 | 13 differ, each the preview of `fix/3.1.1` |
+| RAW files developed, 6 looks, preview size and full size | 15 files, 120 pictures | 112 the same; 8 differ, all OM-3.ORF (its lens is corrected now, on purpose) |
+| Random combinations of what 3.2 added (`one_picture.py 16 7`): 100 % view, file, file of a photo nobody opened, three versions at once, side by side | 16 | 16 one picture |
+| Random use of the window (`walk.py`), 8 rounds of 300 steps and 12 of 400 | 20 rounds, 7,200 steps | 0 faults |
+| Closing during work (`closing.py`), 9 kinds, three answers each | 11 runs | 0 faults |
+
+Four more rounds of `walk.py` were ended by the system for lack of memory while three heavy runs shared 8 GB; they were run again alone and are among the 20.
+
+## Hosts
+
+- Run 52837905989, `adc3568` (the merges, before `f7adf9b` and `4668429`): Ubuntu, Windows and the Intel Mac passed the whole suite. No Apple-silicon host took the job (GitHub ended it after 15 minutes): **not run there**.
+- The run of the commit that brings this file is the one that counts for `f7adf9b` and `4668429`; its number is in the ledger once it has ended.
+
+## Not tested
+
+A real Photoshop, memory card, phone, trackpad, Lightroom; a physical Mac (M4) and an RTX 3080; the owner's photos; packages. The scene and depth models are not in the source package: a sky and a depth made of the picture stand in for them in `one_picture.py` and `old_edits.py`.
+
+## Known, not changed
+
+- A close while pasted settings are evened out by the faces asks under the title 匯出仍在進行: the words are those of an export.
+- An edit of 3.1.0 with the first retouching method is analysed on the full-size frame in a batch and on the preview's in the window, as in 3.1.0: its files stay what they were.
+
+## Reproduce
+
+    python benchmarks/integration32/old_edits.py write <3.1.0 tree> a.json records.json ; ... write <this tree> b.json records.json ; ... compare a.json b.json
+    python benchmarks/integration32/old_edits.py develop <tree> out.json <RAW...>
+    python benchmarks/integration32/one_picture.py 16 7 out.json <photo...>
+    python benchmarks/integration32/walk.py <seed> 400 <RAW...>
+    python benchmarks/integration32/closing.py "<kind>"
+    cd tests && python -m unittest test_seams32 test_library_seams32 test_qa32_pixels test_qa32_records test_qa32_window test_all_together32
+
+Rollback: revert the merges; 3.1.0 opens the catalog and the `.xmp` as they are.

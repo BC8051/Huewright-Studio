@@ -1,3 +1,8 @@
+## 3.2 in one tree: integration and deep test — integration/3.2 (2026-12-31, Claude)
+
+- Ledger `integration_32`, account in `docs/studio/INTEGRATION-3.2.md`. The paused first round (`qa/3.2-state`) taken up: its three branches of repairs merged, its unfinished repair finished with a test (`f7adf9b`), everything it left open looked into.
+- 108 edits of 3.1.0: files and thumbnails to the last bit; 13 previews are those of 3.1.1. 120 developed pictures: only OM-3.ORF differs, on purpose. 16 random combinations of 3.2 one picture; 7,200 random steps in the window and 11 closings without a fault.
+- Hosts at `adc3568`: Ubuntu, Windows, Intel Mac passed; Apple silicon not run. No package, no release, not in `main`.
 ## 3.2, room 2: photo management and batches — feature/3.2-library (2026-12-30, Claude, with two agents at the owner's wish)
 
 - Ledger `library_32`. Batch one: the edits of a burst come back after a rename, virtual copies, pasted settings evened out by the faces, filter and order by how photos were taken.

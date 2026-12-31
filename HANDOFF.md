@@ -1,3 +1,11 @@
+# 3.2 in one tree (integration/3.2, 2026-12-31)
+
+- Ledger `integration_32`, account `docs/studio/INTEGRATION-3.2.md`. The three rooms, `fix/3.1.1` and the repairs of the deep test (`qa/records`, `qa/window`, `qa/pixels` without its last commit) are merged. New work of 3.2 starts from here; a fault is repaired here only.
+- What is looked for once for a photo (`skin_steps._found`) is kept by who asks first. The file of a photo nobody opened asks `retouch.look_first` and looks on the window's frame (`look_on`) when the edit has something of 3.2; an edit of 3.1.0 does not come there and keeps every pixel. A new step that is laid on after the reduction for the preview (as the manual vignetting is) belongs into `light_scene.frame` and into `look_first`.
+- Compare pictures of two programs only in one boot of one machine: a host with another CPU gives other pixels for the same program.
+- Three heavy runs beside each other need more than 8 GB; `old_edits.py` and `one_picture.py` go on where they stopped.
+- Not run: Apple silicon (no host took run 52837905989). Rollback: revert the merges.
+
 # Three chat rooms after 3.1.0 (owner 2026-12-30 09:24, Tokyo)
 
 - Orders and who may change which file: project document `Huewright_待辦指令_3.2_三個聊天室_2026-12-30`; the faults in detail: `Huewright_待辦指令_3.1.1_錯誤修正_2026-12-30`.
