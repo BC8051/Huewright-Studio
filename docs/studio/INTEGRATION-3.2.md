@@ -57,7 +57,7 @@ Four more rounds of `walk.py` were ended by the system for lack of memory while 
 - Before that run the script was repaired twice for a real Mac: 256 open files of the Terminal and 13 processes ended a process of the tests with 148 threads (Qt could not make a thread's pipe; inferred from the crash report), `af72656`; and a test that ended its helper by `os.abort()` brought up the system's crash window, `c0c9061`.
 - The failure of `test_compare32` on the M4 was the test (`0c5bbf0`): it changed turn and crop without giving them to the canvas as the crop tool does, and when the window did that after `actual_size()` the new crop set the view back to fit. Held back on Linux, the same state; on the M4 5 of 5 failed before and 5 of 5 passed after, with the modules of its part before it.
 - A guess for the first of the two tests of the eyes, not shown: its limit counts every job of the window, and 3.2 reads the capture data of a folder (`photo_filter`, 60 photos in that test) and stores fingerprints (`moved_photos`) as jobs of their own.
-- The commits after `9a6f7cb` change tests and that script only. The run of the commit that brings this line is the first of all four hosts on them.
+- Run 52983852220, `f4a5723` (the program of `9a6f7cb` with every change of tests and of that script since): **all four hosts passed the whole suite**; Apple silicon found no host at first and passed in the second attempt. The two tests of the eyes did not fail again: seen once (Apple silicon at `9a6f7cb`), cause not known.
 
 ## Second round, two test agents (2026-12-31 afternoon, on `9adc80c`)
 
