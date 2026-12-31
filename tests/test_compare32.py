@@ -241,9 +241,15 @@ class Window(unittest.TestCase):
         shot = w.current
         w._change_photo('測試', grade=replace(shot.grade, exposure=.3, saturation=.3), optics=replace(shot.optics, glow=.3, vignette=-.4),
                         geometry=Geometry(turns=1), crop=(.1, .05, .95, .8))
+        # As the crop tool does after its change (crop_tool._set_geometry): the canvas takes the turn and the crop now. Left to the
+        # next time the window brings its controls up to date, that came after `actual_size()` on the owner's M4 when the modules
+        # before this one ran in the same process (5 of 5, 2026-12-31), and a new crop sets the view back to fit: zoom 1, no
+        # full-size frame asked for, and the wait below ran out.
+        w._sync()
         w._queue_preview(1)
         self.wait(shown, 'rendered')
         settled = w.preview_pixels
+        self.assertEqual((w.canvas.crop, w.canvas.geometry), (shot.crop, shot.geometry))
         w.canvas.actual_size()
         def state():        # (it did not come on the owner's M4, 2026-12-31, and nothing said why)
             from tone_relay.color_gpu import accelerator
