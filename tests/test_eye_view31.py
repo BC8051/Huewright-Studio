@@ -438,7 +438,9 @@ class Off(Window):
         self.key('Y')
         self.assertTrue(own.view_bar.isVisible())
         self.assertFalse(w.photo_controls.isVisible() or own.grid_bar.isVisible())
-        self.assertEqual(own.view.height(), height)                                 # (the picture's place stays)
+        self.assertEqual(own.view.height(), height,                                 # (the picture's place stays; 581 of 584 on that host)
+                         dict(progress=w.progress.isVisible(), busy=len(w.busy_jobs), status=w.status.height(), bar=own.view_bar.height(),
+                              jobs=[getattr(job[0].work, '__qualname__', repr(job[0].work)) for job in w.jobs.values()]))
         self.key('Y')
         self.assertEqual(w.canvas.height(), height)
 
@@ -558,7 +560,8 @@ class Grid(Window):
         self.engine.gate.clear()
         self.key('Y')
         self.spin(.1)
-        self.assertLessEqual(len(w.jobs), w.eyes.pool.maxThreadCount() + 1)
+        self.assertLessEqual(len(w.jobs), w.eyes.pool.maxThreadCount() + 1,        # (3 of 2 on the Apple-silicon host, run 52933182798)
+                             [getattr(job[0].work, '__qualname__', repr(job[0].work)) for job in w.jobs.values()])
         self.assertLessEqual(w.eyes.pool.maxThreadCount(), 3)
         self.key('Y')
         self.wait(lambda: not w.jobs, 'stopped, though the search never answers')
