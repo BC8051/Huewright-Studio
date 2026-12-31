@@ -2,8 +2,8 @@
 # Run the whole test suite on this Mac: the steps of the `test` job of .github/workflows/qa-28.yml, for the days when no
 # hosted Apple-silicon runner takes that job, and because a real Mac says more than a rented one.
 #
-#     git clone -b integration/3.1 https://github.com/BC8051/Huewright-Studio.git Huewright-3.1
-#     cd Huewright-3.1
+#     git clone -b integration/3.2 https://github.com/BC8051/Huewright-Studio.git Huewright-3.2
+#     cd Huewright-3.2
 #     bash scripts/build_trial_mac.sh       # (the trial package, if it is wanted: before the tests)
 #     bash scripts/test_on_mac.sh
 #
@@ -12,7 +12,8 @@
 # Everything is written inside the clone (.test-venv, wheelhouse, fixtures, models, mac-test, all outside Git). The tests get a home
 # folder of their own there; before the first test the script asks Qt where it would keep the program's data and stops when
 # that is not inside it. Your photos and the edits of an installed Huewright are not touched, and the script checks that.
-# Written for the bash 3.2 that macOS ships, without a Mac to try it on (2026-12-29).
+# Written for the bash 3.2 that macOS ships, without a Mac to try it on (2026-12-29). First run on a Mac by the owner (M4, macOS 27.3,
+# 2026-12-31): it got as far as the suite, where a process of the tests ended for want of open files; see the limit below.
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "$0")/.." && pwd -P)"
@@ -36,6 +37,13 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 || stop 'This folder is not 
 if pgrep -f 'Huewright.*\.app/Contents' >/dev/null 2>&1; then
     stop 'Huewright is open. Quit it first: some tests start the program.'
 fi
+
+# The Terminal of macOS lets a program have 256 files open. Each thread of Qt takes two of them, and the closed windows of the tests keep
+# their threads until the process ends: with 148 threads Qt could not make the pipe of the next one and ended the process (owner's M4,
+# 2026-12-31). Only for this script and what it starts.
+for files in 10240 8192 4096 2048; do ulimit -S -n "$files" 2>/dev/null && break; done || true
+files="$(ulimit -S -n)"
+[ "$files" = unlimited ] || [ "$files" -ge 2048 ] || stop "This Terminal allows only $files open files, and the limit could not be raised. Please hand on this line."
 
 python="${PYTHON:-}"
 if [ -z "$python" ]; then
@@ -73,6 +81,7 @@ say 'Python packages'
 listing() { [ -d "$real_data" ] && find "$real_data" -type f -exec stat -f '%m %z %N' {} + 2>/dev/null | sort | shasum -a 256 || echo none; }
 before="$(listing)"
 home="$out/home"
+rm -rf "$home"          # (left there when an earlier run was stopped)
 mkdir -p "$home/Library/Application Support" "$home/Library/Preferences"
 in_home() { env HOME="$home" CFFIXED_USER_HOME="$home" QT_QPA_PLATFORM=offscreen "$@"; }
 place="$(in_home "$py" -c 'from PySide6.QtCore import QStandardPaths as Q; print(Q.writableLocation(Q.StandardLocation.GenericDataLocation))')"
@@ -106,7 +115,7 @@ started="$(date +%s)"
 say 'The whole suite. Please leave the Mac awake; the program is not shown.'
 suite=0
 in_home caffeinate -i env TONERELAY_PORTRAIT_V2_MODELS="$root/models/portrait_v2" TR_RAW_QA="$root/fixtures" \
-    "$py" harness/tools/verify.py --project . --output "$run" --timeout 14000 --parts 13 --keep-going --part-timeout 2400 || suite=$?
+    "$py" harness/tools/verify.py --project . --output "$run" --timeout 17000 --parts 32 --keep-going --part-timeout 2400 || suite=$?
 mkdir -p "$run"
 cameras='not run'
 if [ "$newer" = there ]; then
@@ -114,7 +123,8 @@ if [ "$newer" = there ]; then
     cp fixtures/X-T5.RAF fixtures/new-cameras/ 2>/dev/null || true
     cameras=passed
     (cd tests && in_home env TR_RAW_NEW="$root/fixtures/new-cameras" TR_RAW_LENS="$root/fixtures/new-cameras" "$py" -m unittest -v \
-        test_new_cameras301.Samples test_frame_change301.Files test_frame_change301.Warmth test_beside31.Raw test_lens_makers31) \
+        test_new_cameras301.Samples test_frame_change301.Files test_frame_change301.Warmth test_beside31.Raw \
+        test_capture_info32.Samples test_ori32.TheFile test_ori32.TheWindow test_lens_makers31) \
         > "$run/new-cameras.log" 2>&1 || cameras=FAILED
 fi
 
@@ -146,6 +156,11 @@ for block in re.split(r'\n={20,}\n', text + '\n' + more):
         shown += 1
         print('-' * 80, block.split('\n\n----')[0][:2500].replace(root, '.'), sep='\n')
 print('none' if not shown else f'{shown} in all')
+print('\nProcesses that ended without a report, or ran out of time (their other tests did not run)')
+ended = re.findall(r'^hung part: (.*?)^-- end of hung part', text, re.M | re.S)
+for block in ended:
+    print('-' * 80, block[-6000:].replace(root, '.').replace(os.path.expanduser('~'), '~'), sep='\n')
+print(f'{len(ended)} in all' if ended else 'none')
 print('\nSkipped')
 skipped = sorted(set(re.findall(r"\.\.\. skipped (.+)$", text, re.M)))
 print('\n'.join(skipped).replace(root, '.') or 'none')
