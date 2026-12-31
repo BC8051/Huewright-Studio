@@ -52,6 +52,11 @@ Four more rounds of `walk.py` were ended by the system for lack of memory while 
 - Run 52909855543, `9adc80c` (with the changed test): **all four hosts passed the whole suite** (Ubuntu, Windows, Intel Mac, Apple silicon). The commits after it (`d1987ef`, a test; and the repair of the second round below) are run by the next one.
 - `d1987ef` changes the idle test of the watch (Apple silicon, above): cause inferred from the log and a simulation on Linux (a process held from 1.0 s to 1.35 s gives the same outcome in 6 of 300, and in 0 of 150 after), not shown on a Mac.
 
+- Run 52933182798, `9a6f7cb` (the last change of the program): Ubuntu, Windows and the Intel Mac passed. Apple silicon found no host twice; the third attempt failed two tests of `test_eye_view31`: `Grid.test_little_is_asked_for_in_advance_and_leaving_stops_it` (3 jobs, 2 allowed) and `Off.test_the_controls_are_only_where_they_belong` (the picture 581 px high, 584 before). These are the two the first round saw fail in turn on a busy machine, with 3.1.0 too. **Open**: not reproduced on a busy Linux machine (3 runs); the second, if it is the program, moves the picture by 3 px while a job runs. Both name the running jobs now (`5cb5444`).
+- The owner's M4 (24 GB, macOS 27.3), `scripts/test_on_mac.sh`, `c0c9061`: 3,422 tests in 32 processes in 37 minutes; none ended without a report; one failure, `test_compare32.Window.test_they_are_what_the_single_view_shows` (the full-size frame at 100 % did not come in 120 s). **Open**: alone it passed 5 of 5 there (2.5 s each), and on Linux; its message holds the window's state now (`b3d72e2`). The RAW files of new cameras were not run (raw.pixls.us did not answer).
+- Before that run the script was repaired twice for a real Mac: 256 open files of the Terminal and 13 processes ended a process of the tests with 148 threads (Qt could not make a thread's pipe; inferred from the crash report), `af72656`; and a test that ended its helper by `os.abort()` brought up the system's crash window, `c0c9061`.
+- The commits after `9a6f7cb` change tests and that script only, with `[skip ci]`: no host has run them.
+
 ## Second round, two test agents (2026-12-31 afternoon, on `9adc80c`)
 
 | What | Count | Result |
