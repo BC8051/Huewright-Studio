@@ -1,3 +1,9 @@
+# 3.2.0, Build 32000: draft under way (2027-01-01)
+
+- Owner 06:32 (Tokyo): 「你先打草稿」: a draft, not a publication. Ledger `release_320`. Notes `docs/studio/RELEASE-3.2.0*.md`, workflow `release-32.yml` (push to `release/3.2.0` with the marker in the message; makes a draft, never publishes).
+- Its job `tested` wants a qa-28 run of this very program that passed on all four hosts: put its number and commit into the workflow first. Apple silicon often finds no host: re-run the failed jobs when the run has ended.
+- The README's tutorials do not yet describe the features of 3.2.
+
 # 3.2 in one tree (integration/3.2, 2026-12-31)
 
 - Ledger `integration_32`, account `docs/studio/INTEGRATION-3.2.md`. The three rooms, `fix/3.1.1` and the repairs of the deep test (`qa/records`, `qa/window`, `qa/pixels` without its last commit) are merged. New work of 3.2 starts from here; a fault is repaired here only.

@@ -11,7 +11,7 @@
 
 ![Huewright Studio 3.0 编辑画面](docs/readme/3.0/zh-CN/02-edit.jpg)
 
-> 本页说明适用于正式版 **3.1.0（Build 31000）**；截图取自 3.0.0，画面大致相同，但看不到 3.1 新增的按钮。示例照片来源见文末。
+> 本页说明适用于正式版 **3.2.0（Build 32000）**；截图取自 3.0.0，画面大致相同，但看不到 3.1 和 3.2 新增的按钮。示例照片来源见文末。
 
 ## 目录
 
@@ -40,6 +40,9 @@
 | **AI 移除与修复** | 圈起路人、电线或杂物，由本机模型补上背景；计算时可以先修别张照片 |
 | **镜头模糊（实验性）** | 依本机深度分析产生散景 |
 | **多光源打光** | 给照片加上最多四盏灯，可压暗环境光，并投出影子 |
+| **照片管理** | 虚拟副本、相册、步骤与快照、按拍摄数据筛选与排序、相似照片分组、两张并排比较、从存储卡导入、客户选片 |
+| **导出** | 一次导出多个版本；白边、补边、拼图与前后对照；Display P3、Adobe RGB；在 Photoshop 中编辑并带回 |
+| **人像与画面** | 多人合照分人修、角色色彩模板、眼妆、脸部立体、换天空、花瓣／雪／火花／雨 |
 | **创意光束** | 七种光效，最多四盏光源，宽度、强度与颜色都可调 |
 | **保护编辑** | 编辑目录每日备份、较早的 XMP 版本、照片改名或移动后沿用编辑 |
 | **导出** | JPEG、PNG、TIFF、WebP、PSD、DNG；可设置尺寸、锐化、水印与元数据 |
@@ -52,9 +55,9 @@
 
 | 电脑 | 下载文件 | 打开方式 |
 | --- | --- | --- |
-| Mac（M 系列 Apple 芯片） | `Huewright_3.1.0_Mac_AppleSilicon.zip` | 解压后打开 `Huewright.app` |
-| Mac（Intel） | `Huewright_3.1.0_Mac_Intel.zip` | 解压后打开 `Huewright.app` |
-| Windows 10／11（64 位） | `Huewright_3.1.0_Windows_x64.zip` | **整个文件夹**解压后打开 `Huewright.exe` |
+| Mac（M 系列 Apple 芯片） | `Huewright_3.2.0_Mac_AppleSilicon.zip` | 解压后打开 `Huewright.app` |
+| Mac（Intel） | `Huewright_3.2.0_Mac_Intel.zip` | 解压后打开 `Huewright.app` |
+| Windows 10／11（64 位） | `Huewright_3.2.0_Windows_x64.zip` | **整个文件夹**解压后打开 `Huewright.exe` |
 
 系统要求：Apple 芯片版需 macOS 13 以上，Intel 版需 macOS 14 以上；Windows ARM64 没有原生版。
 
@@ -77,10 +80,10 @@ Windows 版没有代码签名。若出现“Windows 已保护你的电脑”，�
 
 ### 回退到旧版
 
-- **退回 3.0**：3.0 和 3.1 用同一个文件夹，编辑都还在，但 3.1 的新功能不会起作用，用过这些功能的照片样子会不同。
+- **退回 3.1 或 3.0**：3.0、3.1 和 3.2 用同一个文件夹，编辑都还在，但新版才有的功能不会起作用，用过这些功能的照片样子会不同。3.2 的虚拟副本、快照、相册和规则在旧版看不到，回到 3.2 时还在。
 - **退回 2.4 或更早的版本**：升级前的编辑还在它自己的文件夹里。
 
-关闭 Huewright，再打开原本的旧版。被新版改写过的 XMP，请用第 1 步的备份还原。数据放在哪里，见[安装说明](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/INSTALL.zh-CN.md)。
+关闭 Huewright，再打开原本的旧版。被新版改写过的 XMP，请用第 1 步的备份还原。数据放在哪里，见[安装说明](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/INSTALL.zh-CN.md)。
 
 ### 核对下载文件
 
@@ -88,9 +91,9 @@ Windows 版没有代码签名。若出现“Windows 已保护你的电脑”，�
 
 ```bash
 # macOS
-shasum -a 256 Huewright_3.1.0_Mac_AppleSilicon.zip
+shasum -a 256 Huewright_3.2.0_Mac_AppleSilicon.zip
 # Windows（PowerShell）
-Get-FileHash Huewright_3.1.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash Huewright_3.2.0_Windows_x64.zip -Algorithm SHA256
 ```
 
 ## 使用教程
@@ -291,11 +294,24 @@ Mac 上的 Ctrl 为 ⌘。完整列表在程序里按 **?**。
 - “AI 去杂毛”偶尔会动到失焦的树叶或墙面，使用后请放大检查。
 - Mac 版没有 Apple 公证，Windows 版没有代码签名；实体 Apple M4 与 NVIDIA RTX 3080 的完整验收尚未完成。
 
-完整列表见 [3.1.0](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.zh-CN.md#已知限制) 与 [3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.zh-CN.md#已知限制) 的“已知限制”。
+完整列表见 [3.2.0](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/RELEASE-3.2.0.zh-CN.md#已知限制)、[3.1.0](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.zh-CN.md#已知限制) 与 [3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.zh-CN.md#已知限制) 的“已知限制”。
 
 ## 更新记录
 
 完整说明与 SHA-256 请看各版本的 [Release 页面](https://github.com/BC8051/Huewright-Studio/releases)。
+
+### 3.2.0 · Build 32000（2027-01-01）· [下载](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.2.0) · [完整说明](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/RELEASE-3.2.0.zh-CN.md)
+
+**新增**
+- 照片管理：虚拟副本、相册、步骤与快照、筛选与排序、相似照片分组、两张并排（Alt+C）、从存储卡导入、客户选片。
+- 导出：一次多个版本、社群版面与拼图、Display P3 与 Adobe RGB、在 Photoshop 中编辑。
+- 人像与画面：多人合照分人修、角色色彩模板、眼妆、脸部立体、换天空、场景特效。
+- 直方图底下的拍摄参数；Olympus、Canon、`.lcp`、Lensfun 与手动的镜头校正；富士机内设置。
+
+**修正**
+- AI 降噪加 AI 蒙版、创意光束的预览和导出不一致；`.ORI` 打不开；修复计算中关闭程序不会先问等。
+
+以前编辑过的照片，导出的文件不变。
 
 ### 3.1.0 · Build 31000（2026-12-30）· [下载](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.1.0) · [完整说明](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.zh-CN.md)
 

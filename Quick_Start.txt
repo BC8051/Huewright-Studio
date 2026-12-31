@@ -1,4 +1,4 @@
-Huewright Studio 3.1.0 (formerly ToneRelay)
+Huewright Studio 3.2.0 (formerly ToneRelay)
 Quick start
 
 OPENING THE APP
@@ -10,7 +10,7 @@ Mac       Extract the ZIP, drag Huewright.app to Applications and open it.
 Windows   Extract the whole ZIP to one folder and open Huewright.exe (Windows 10/11 x64).
           If "Windows protected your PC" appears, click More info, then Run anyway.
 The app works offline and never overwrites your original photos. See INSTALL.en.md for
-upgrading and rolling back, and RELEASE-3.1.0.en.md for what is new and changed.
+upgrading and rolling back, and RELEASE-3.2.0.en.md for what is new and changed (RELEASE-3.1.0.en.md for 3.1).
 The new features of 3.0 are in RELEASE-3.0.0.en.md.
 Version 3.1 writes .xmp files beside your photos. To turn this off, open Preferences (Ctrl+,).
 

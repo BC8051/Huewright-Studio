@@ -1,4 +1,4 @@
-拾色 RAW · Huewright 3.1.0（原名 ToneRelay）
+拾色 RAW · Huewright 3.2.0（原名 ToneRelay）
 使用教學
 
 【開啟程式】
@@ -9,7 +9,7 @@ Mac　　　解壓縮 ZIP，把 Huewright.app 拖到「應用程式」再開啟�
 Windows　將 ZIP 完整解壓縮到同一資料夾，雙擊 Huewright.exe（Windows 10／11 x64）。
 　　　　　若出現「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。
 程式可離線使用，原始照片不會被覆蓋。升級與回復見 INSTALL.zh-TW.md，
-3.1 的新功能與改動見 RELEASE-3.1.0.md，3.0 的新功能見 RELEASE-3.0.0.md。
+3.2 的新功能與改動見 RELEASE-3.2.0.md，3.1 的見 RELEASE-3.1.0.md，3.0 的新功能見 RELEASE-3.0.0.md。
 3.1 會在照片旁邊寫 .xmp 檔；不想要的話，到「偏好設定」（Ctrl+,）關閉。
 
 【使用教學】

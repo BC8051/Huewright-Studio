@@ -2432,5 +2432,14 @@
     "not_tested": "whole suite on the commits after adc3568 until the next host run; Apple silicon; real Photoshop, card, phone, trackpad, Lightroom; physical M4 and RTX 3080; packages",
     "next": "the owner decides about the release; the two tests of the eyes name their jobs when they fail again",
     "rollback": "revert the merges"
+  },
+  "release_320": {
+    "title": "Huewright Studio 3.2.0 · Build 32000",
+    "owner_word": "2027-01-01 06:32 (Tokyo): 你先打草稿",
+    "branch": "integration/3.2 -> release/3.2.0",
+    "workflow": ".github/workflows/release-32.yml, [release-320], a draft only; the owner publishes",
+    "status": "version, notes, changelogs, README, install guides and quick starts written in three languages; waits for the hosted run of this commit on all four hosts, whose number and commit go into the workflow before the packages are built",
+    "not_done": "README tutorials for the features of 3.2 (only the feature table, downloads, going back and the history are brought up to date); screenshots are still those of 3.0.0",
+    "after": "README and docs/readme to main once v3.2.0 is public; update centre checked against the public release"
   }
 }
