@@ -2396,7 +2396,7 @@
     "branch": "integration/3.2",
     "base": "integration/3.1 @ 5ee92b5",
     "owner": "2026-12-31 05:39 Tokyo: 現在開始進行整合跟深度測試",
-    "status": "merged and tested on Linux; four hosts not yet all green on one commit; no package, no release, not in main",
+    "status": "merged and tested; four hosts green at 9adc80c; the head (one repair, one test after it) is on the hosts; no package, no release, not in main",
     "merged": [
       "fix/3.1.1 17626e0",
       "feature/3.2-library dd1f30a",
@@ -2408,7 +2408,10 @@
     ],
     "repairs_here": [
       "f7adf9b eyes, spots and face form in the file of a photo nobody opened",
-      "4668429 eyes on a photo of a few pixels; test of a file Photoshop is still writing"
+      "4668429 eyes on a photo of a few pixels; test of a file Photoshop is still writing",
+      "9adc80c test of two frames that exchange names (Windows)",
+      "d1987ef idle test of the watch (Apple silicon, cause inferred)",
+      "persons looked for again when the manual vignetting changes (window against batch, 0.04 of 255)"
     ],
     "evidence": "docs/studio/INTEGRATION-3.2.md; branch qa/3.2-state for the paused first round",
     "tests": [
@@ -2419,7 +2422,9 @@
       "closing.py 11 runs: 0 faults",
       "seam tests on Linux: test_seams32, test_library_seams32, test_qa32_pixels, test_qa32_records, test_qa32_window, test_all_together32 passed",
       "hosts run 52837905989 at adc3568: Ubuntu, Windows, Intel Mac passed; Apple silicon not run (no host)",
-      "hosts run 52871438964 at 37b850a: Ubuntu, Intel Mac passed; Windows failed test_qa32_records...stays_given_up twice (a fault of the test, shown by run 52909250504; test changed); Apple silicon failed test_stall_watch28...is_left_alone once (timing test of 2.8, not looked into)"
+      "hosts run 52871438964 at 37b850a: Ubuntu, Intel Mac passed; Windows failed test_qa32_records...stays_given_up twice (a fault of the test, shown by run 52909250504; test changed); Apple silicon failed test_stall_watch28...is_left_alone once (timing test of 2.8, not looked into)",
+      "hosts run 52909855543 at 9adc80c: all four passed (Ubuntu, Windows, Intel Mac, Apple silicon)",
+      "second round by two test agents on 9adc80c: see docs/studio/INTEGRATION-3.2.md; one fault (vignetting and the persons kept in the window), repaired"
     ],
     "not_tested": "whole suite on the commits after adc3568 until the next host run; Apple silicon; real Photoshop, card, phone, trackpad, Lightroom; physical M4 and RTX 3080; packages",
     "next": "four hosts on the head; then the owner decides about the release",

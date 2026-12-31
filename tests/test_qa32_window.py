@@ -248,5 +248,41 @@ class TheSamplePhotoInPhotoshop(trips.Trip):
         self.assertEqual(asked, [w.photos[0].path.parent])
 
 
+
+class PersonsAfterTheVignettingChanged(Window):
+    """The window kept the persons it had found on the frame of before when the manual vignetting changed (a change that keeps the
+    canvas), while a photo opened with that vignetting, and the file of one nobody opened, look on the frame with it: the same edit gave
+    another file from a batch than from the window it was made in (0.04 of 255 in in_window.py 2,7 of seed 3207)."""
+
+    def test_they_are_looked_for_on_the_frame_that_is_shown(self):
+        from dataclasses import replace
+        import cv2
+        import test_match_region33 as people
+        if not people.PERSON.is_file():
+            self.skipTest('no portrait')
+        cv2.imwrite(str(self.folder / 'a.jpg'), cv2.resize(cv2.imread(str(people.PERSON)), (640, 640)), [cv2.IMWRITE_JPEG_QUALITY, 95])
+        w = self.window()
+        shot = self.select(w, 'a.jpg')
+        asked = []
+        whole = desktop.analyze
+        with patch.object(desktop, 'analyze', lambda image: asked.append(image) or whole(image)):
+            desktop.PhotoChange.apply(shot, portrait=replace(shot.portrait, smooth=.5))
+            w._request_detection()
+            self.wait(lambda: shot.analysis is not None and shot not in w.detecting, 'persons', 120)
+            first, frame = shot.analysis, shot.photo.image
+            self.assertIs(asked[-1], frame)
+            w.lens_knobs['vignetting'].slider.setValue(60)
+            self.wait(lambda: shot.photo is not None and shot.photo.image is not frame and shot.analysis is not first
+                      and shot not in w.detecting, 'persons of the shaded frame', 120)
+            self.assertEqual(shot.raw.vignetting, 60.)
+            self.assertIs(asked[-1], shot.photo.image)
+            again, shaded = shot.analysis, shot.photo.image
+            w.lens_knobs['vignetting'].slider.setValue(60)
+            self.app.processEvents()
+            self.assertIs(shot.analysis, again)
+            self.assertIs(shot.photo.image, shaded)
+        self.quiet(w)
+
+
 if __name__ == '__main__':
     unittest.main()

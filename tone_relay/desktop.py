@@ -326,6 +326,12 @@ def _clean_amounts(raw):
     return {name: getattr(raw, name) for name in (*CLEAN_FIELDS, 'ai_denoise', *LOOK_FIELDS, *SHADE_FIELDS)}
 
 
+def _shade_changed(before, after):
+    """Whether two (RAW options, negative) differ in the manual vignetting."""
+    return (before is not None and after is not None and before[0] is not None and after[0] is not None
+            and any(getattr(before[0], name) != getattr(after[0], name) for name in SHADE_FIELDS))
+
+
 def _comparison_options(options):
     """What the 原圖 side is developed with: the other develop settings kept, the camera's As Shot white balance and,
     since 2.8, no AI RAW noise reduction (the owner set it to 80 and the picture was "exactly like the original":
@@ -8189,8 +8195,13 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                     if decoded_photo is not None:
                         # Publish the exact RAW source and rendered frame together.
                         # Do not call _select/_show_photo: both clear preview state.
+                        shaded = _shade_changed(shot.decoded_options, options)
                         shot.photo = decoded_photo
                         shot.decoded_options = options
+                        if shaded and shot.analysis is not None:
+                            # The persons are looked for on the frame with its vignetting, as for a photo that is opened with it and
+                            # for the file of one nobody opened: kept from the frame of before, a batch gave another file.
+                            self._request_detection(body=self._portrait_wants_pose(), force=True)
                         self._note_lens(shot)
                         self._cache_preview(shot)
                         self.detail_source = self.detail_renderer = None
