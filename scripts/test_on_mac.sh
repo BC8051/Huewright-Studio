@@ -90,6 +90,24 @@ case "$place" in
     *) stop "The tests would use $place, where an installed Huewright keeps its data. Nothing was run. Please hand on this line." ;;
 esac
 
+# --- named tests alone, five times (after one whole run, which made the cores and fetched the models) ---------------------
+#     bash scripts/test_on_mac.sh test_compare32.Window.test_they_are_what_the_single_view_shows
+if [ "$#" -gt 0 ]; then
+    only="$out/only.txt"
+    : > "$only"
+    for round in 1 2 3 4 5; do
+        outcome=passed
+        (cd tests && in_home env PYTHONPATH="$root:$root/tests" TONERELAY_PORTRAIT_V2_MODELS="$root/models/portrait_v2" TR_RAW_QA="$root/fixtures" \
+            HUEWRIGHT_MODAL_LIMIT=600 "$py" -X faulthandler -m unittest -v "$@") > "$out/only-round.log" 2>&1 || outcome=FAILED
+        echo "round $round: $outcome"
+        { echo "== round $round: $outcome"; sed "s|$root|.|g; s|$HOME|~|g" "$out/only-round.log" | tail -60; } >> "$only"
+    done
+    rm -rf "$home" "$out/only-round.log"
+    printf '\nResult: %s\n' "$only"
+    open -R "$only" 2>/dev/null || true
+    exit 0
+fi
+
 # --- cores, models, photos -------------------------------------------------------------------------
 say 'Native cores'
 for core in lens rays color; do "$py" "scripts/build_${core}_native.py" --check; done
