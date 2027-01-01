@@ -42,7 +42,7 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 | **Multiple Lights** | Add up to four lamps to a photo, dim the ambient light and cast shadows |
 | **Photo management** | Virtual copies, albums, steps and snapshots, filter and sort by capture data, groups of similar photos, two photos side by side, import from a memory card, client selection |
 | **Export** | Several versions at once; borders, padding, collages and before/after pictures; Display P3 and Adobe RGB; edit in Photoshop and bring the result back |
-| **Portrait and picture** | One person of several, character colors, eye makeup, face form, sky replacement, petals / snow / sparks / rain |
+| **Portrait and picture** | One person of several, character colors, eye makeup, face form, sky replacement, petals / snow / sparks / rain, blue / orange / green mist |
 | **Creative Rays** | Seven light effects with up to four lights; adjustable width, intensity and color |
 | **Protecting your edits** | A daily backup of the edit catalog, earlier XMP versions, and edits that follow renamed or moved photos |
 | **Export** | JPEG, PNG, TIFF, WebP, PSD and DNG, with size, sharpening, watermark and metadata settings |
@@ -220,6 +220,7 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 4. Set Light Color by color temperature or with the color wheel. You can use up to four lights.
 5. To line a light up with a lamp, the sun or a window in the photo, click Snap to Nearest Bright Spot.
 6. To light a photo as in a studio, open **Multiple Lights** under Optics on the right edge. Click Add Light and drag it on the photo. Dim Ambient Light makes the lamps stand out, and Shadow Softness sets the edges of the shadows.
+7. For the look of a soft filter in front of the lens, use **Optical Diffusion** under Optics on the right edge. Choose Blue, Orange, Green or Black Mist Style and set Diffusion Strength. For the first three, 50 is about one filter. All of them are imitations.
 
 ### 12. Apply edits to other photos
 
@@ -305,7 +306,7 @@ Full notes and SHA-256 values are on each [release page](https://github.com/BC80
 **New**
 - Photo management: virtual copies, albums, steps and snapshots, filter and sort, groups of similar photos, Side by Side (Alt+C), import from a memory card, client selection.
 - Export: several versions at once, layouts and collages for social media, Display P3 and Adobe RGB, Edit in Photoshop.
-- Portrait and picture: one person of several, character colors, eye makeup, face form, sky replacement, scene effects.
+- Portrait and picture: one person of several, character colors, eye makeup, face form, sky replacement, scene effects, and blue, orange and green mist in the manner of colored soft filters.
 - Capture data under the histogram; lens corrections for Olympus and Canon, from `.lcp` files and Lensfun, and manual ones; Fujifilm camera settings.
 
 **Fixed**

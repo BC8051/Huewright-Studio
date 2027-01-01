@@ -8,7 +8,7 @@ from hashlib import sha256
 
 import numpy as np
 
-from tone_relay import creative_rays, eye_look, glow2, denoise_order, geometry, match_region, one_person, relight, scene_effects, sky
+from tone_relay import colour_mist, creative_rays, eye_look, glow2, denoise_order, geometry, match_region, one_person, relight, scene_effects, sky
 from tone_relay.ai_masks import AI_MASK_LABELS
 from tone_relay.camera_updates import Colours
 from tone_relay.color import Color, GradeWheel, Match, PointColor, fit_match
@@ -127,7 +127,8 @@ def optics(rng, film):
                                     'diffusion_amount', 'diffusion_radius', 'denoise_detail'), share=.25)
     values.update(_sliders(rng, Optics, ('vignette', 'texture', 'clarity', 'dehaze', 'relight_warmth'), -1., share=.25))
     values.update(_sliders(rng, Optics, ('relight_x', 'relight_y'), -1., 2., share=.2))
-    values.update(diffusion_mode=_one(rng, DIFFUSION_MODES), diffusion_scope=_one(rng, ('', *AI_MASK_LABELS)))
+    values.update(diffusion_mode=_one(rng, (*DIFFUSION_MODES, *colour_mist.MODES)), diffusion_scope=_one(rng, ('', *AI_MASK_LABELS)))
+    values.update(_sliders(rng, Optics, ('diffusion_ring',), share=.25))
     if rng.random() < .45:
         values['masks'] = tuple(_mask(rng) for _ in range(rng.integers(1, 5)))
     if rng.random() < .25:

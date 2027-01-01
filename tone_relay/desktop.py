@@ -53,7 +53,7 @@ from .depth import DEPTH_KINDS, ready as depth_ready
 from .develop_dialog import DevelopDialog
 from .edit_state import CatalogMark, EditSettings, EditStore, catalog_busy, file_signature, look_digest
 from . import cameras, copy_settings, shortcuts
-from . import denoise_order, glow2, light_scene, look_thumbnail, mask_grade, one_person
+from . import colour_mist, denoise_order, glow2, light_scene, look_thumbnail, mask_grade, one_person
 from .shortcuts import LightroomCommands
 from .photoshop import beside as beside_their_photos
 from .photoshop_window import PhotoshopTrip
@@ -184,6 +184,11 @@ GLOW_NOTE = '這張照片沿用先前版本的光暈，畫面與當時相同：�
 GLOW_RENEW = '改用新版光暈'
 GLOW_RENEW_TIP = ('保留滑桿設定，照片的樣子會改變：彩色的燈有自己顏色的光暈，紅暈只出現在暗處的強光周圍。'
                   '可使用復原回到原有光暈。')
+MIST_TIP = ('藍柔、橘柔、綠柔仿彩色的柔光濾鏡，依公開的對照照片模擬，和實際的濾鏡不完全相同。'
+            '藍柔：柔光強，暗部帶一點藍並變淡，整體色偏輕。橘柔：整張染成暖橘，柔光弱，黑色仍然紮實。綠柔：整張淡綠，藍天偏青，柔光弱。')
+MIST_NOTES = {'mist_blue': '柔光強，暗部帶一點藍並變淡，整體色偏輕。強度 50 約等於一片濾鏡，100 約等於兩片疊用。',
+              'mist_orange': '整張染成暖橘，柔光弱，黑色仍然紮實。強度 50 約等於一片濾鏡，100 約等於兩片疊用。',
+              'mist_green': '整張淡綠，藍天偏青，柔光弱。強度 50 約等於一片濾鏡，100 約等於兩片疊用。'}
 CLOTHES_HELD_TIP = '衣物保護開啟時，這張照片的這個部位被衣物覆蓋，滑桿不會改變畫面。'
 NO_FACE_NOTE = '這張照片找不到看得清楚的臉，五官比例無法調整。'
 BACK_VIEW_TIP = '人物背對鏡頭，照片裡看不到胸部，這個滑桿不適用。胸圍寬度仍可調整。'
@@ -1542,18 +1547,27 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             self.optical_knobs[key] = knob
             controls.addWidget(knob)
         controls.addWidget(section('光學擴散'))
-        self.diffusion_mode = combo([('黑柔擴散', 'black_mist'), ('微光擴散', 'glimmer'), ('Orton 柔焦', 'orton')])
+        self.diffusion_mode = combo([('黑柔擴散', 'black_mist'), ('藍柔', 'mist_blue'), ('橘柔', 'mist_orange'), ('綠柔', 'mist_green'),
+                                     ('微光擴散', 'glimmer'), ('Orton 柔焦', 'orton')])
         self.diffusion_mode.setAccessibleName('擴散效果')
+        set_tooltip(self.diffusion_mode, MIST_TIP)
+        self.mist_note = label('', 'Meta', True)        # (藍柔, 橘柔 and 綠柔: what the chosen one does)
+        self.mist_note.hide()
         self.diffusion_scope = combo([('全圖', ''), *((label, name) for name, label in AI_MASK_LABELS.items())])
         self.diffusion_scope.setAccessibleName('擴散範圍')
         for picker in (self.diffusion_mode, self.diffusion_scope):
             picker.currentIndexChanged.connect(self._diffusion_changed)
-            controls.addWidget(picker)
-        for key, title, default in (('diffusion_amount', '擴散強度', 0), ('diffusion_radius', '擴散半徑', 35)):
+        for widget in (self.diffusion_mode, self.mist_note, self.diffusion_scope):
+            controls.addWidget(widget)
+        for key, title, default in (('diffusion_amount', '擴散強度', 0), ('diffusion_radius', '擴散半徑', 35),
+                                    ('diffusion_ring', '彩色光環', 0)):
             knob = Knob(title, 0, 100, default, suffix='%')
             self._bind_edit_knob(knob, self._grade_changed)
             self.optical_knobs[key] = knob
             controls.addWidget(knob)
+        self.ring_knob = self.optical_knobs['diffusion_ring']
+        set_tooltip(self.ring_knob, '強光源（太陽、燈）在畫面裡時，繞著它的彩色光環；大小跟著擴散半徑。找不到強光源時不會出現。')
+        self.ring_knob.hide()
         controls.addSpacing(8)
         reset = button('重設光學效果', lambda: self._reset_grade_group('optical'), 'Quiet')
         if entry_open():
@@ -2129,7 +2143,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         'detail': ('denoise', 'denoise_detail'),
         'mask': ('masks',),
         'optical': ('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius', 'diffusion_mode', 'diffusion_amount',
-                    'diffusion_radius', 'diffusion_scope'),
+                    'diffusion_radius', 'diffusion_ring', 'diffusion_scope'),
         # sub-categories
         'wb': ('warmth', 'tint', 'neutral_balance'),
         'tone': ('exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'),
@@ -7586,9 +7600,14 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
 
     def _diffusion_changed(self, *_):
         if self.current is not None and self.current.photo is not None:
-            optics = replace(self.current.optics, diffusion_mode=self.diffusion_mode.currentData(),
-                             diffusion_scope=self.diffusion_scope.currentData())
-            if self._change_photo('光學擴散', optics=optics):
+            optics, mode = self.current.optics, self.diffusion_mode.currentData()
+            values = dict(diffusion_mode=mode, diffusion_scope=self.diffusion_scope.currentData())
+            if mode not in colour_mist.MODES:
+                values['diffusion_ring'] = 0.       # (it belongs to those: hidden it would only keep the photo marked as edited)
+            elif mode != optics.diffusion_mode and not optics.diffusion_amount:
+                values['diffusion_amount'] = .5     # one filter: with 0 nothing would be seen of the one just chosen
+            if self._change_photo('光學擴散', optics=replace(optics, **values)):
+                self._sync()
                 self._queue_preview()
 
     def bright_spot(self, at):
@@ -7636,6 +7655,12 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         with QSignalBlocker(self.diffusion_mode), QSignalBlocker(self.diffusion_scope):
             self.diffusion_mode.setCurrentIndex(self.diffusion_mode.findData(optics.diffusion_mode))
             self.diffusion_scope.setCurrentIndex(self.diffusion_scope.findData(optics.diffusion_scope))
+        note = MIST_NOTES.get(optics.diffusion_mode, '')
+        set_text(self.mist_note, note)
+        self.mist_note.setVisible(bool(note))
+        if not note and (self.ring_knob.slider.hasFocus() or self.ring_knob.box.hasFocus()):
+            self.optical_knobs['diffusion_radius'].slider.setFocus()        # (Qt gives it to the next control: 重設光學效果)
+        self.ring_knob.setVisible(bool(note))
         self._sync_glow_note()
 
     def _check_models(self, then=None):
@@ -7883,9 +7908,10 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
     def _pace_key(optics, film):
         """Which stages a drag frame runs, without their amounts: Pace keeps its size while one slider moves."""
         effective = film.apply_optics(optics) if film is not None else optics
+        soft = (effective.diffusion_mode, bool(effective.diffusion_ring)) if effective.diffusion_amount else None
         return tuple(bool(getattr(effective, name)) for name in (
-            'glow', 'halation', 'vignette', 'texture', 'clarity', 'dehaze', 'grain', 'bloom', 'relight',
-            'diffusion_amount')) + (effective.lens.active, effective.rays.active, effective.sky.active, effective.scene_effects.kind, len(effective.masks),
+            'glow', 'halation', 'vignette', 'texture', 'clarity', 'dehaze', 'grain', 'bloom',
+            'relight')) + (soft, effective.lens.active, effective.rays.active, effective.sky.active, effective.scene_effects.kind, len(effective.masks),
                                     len(effective.studio_lights), effective.light_model, effective.glow_model,
                                     *(any(map(uses, effective.masks)) for uses in (
                                         lambda m: m.texture, lambda m: m.clarity, mask_grade.graded)))
