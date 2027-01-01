@@ -2438,7 +2438,7 @@
     "owner_word": "2027-01-01 06:32 (Tokyo): 你先打草稿",
     "branch": "integration/3.2 -> release/3.2.0",
     "workflow": ".github/workflows/release-32.yml, [release-320], a draft only; the owner publishes",
-    "status": "HELD by the owner 2027-01-01 09:51 (Tokyo) until the three coloured soft filters are in and tested. The packaging run 53064368676 was cancelled; no draft, no tag. Before packaging again: the number and commit of the new run into release-32.yml (TESTED_RUN, TESTED_COMMIT), then the owner's word",
+    "status": "HELD by the owner 2027-01-01 09:51 (Tokyo) until the three coloured soft filters are in and tested. The packaging run 53064368676 was cancelled; no draft, no tag. Before packaging again: the number and commit of the new run into release-32.yml (TESTED_RUN, TESTED_COMMIT), then the owner's word. That run is 53120802488 at cf7f2d2",
     "not_done": "README tutorials for the features of 3.2 (only the feature table, downloads, going back and the history are brought up to date); screenshots are still those of 3.0.0",
     "after": "README and docs/readme to main once v3.2.0 is public; update centre checked against the public release"
   },
@@ -2461,8 +2461,10 @@
       "Windows: the watch over a photo in Photoshop opened the file to ask for its state and could make a save fail; it asks the folder's list now (photoshop._listed), shown on a Windows host"
     ],
     "open": [
-      "hosts at db4444d (run 53095202234): Ubuntu, Intel Mac, Apple silicon passed, Windows failed one test of Photoshop, since repaired; the run of the repaired program is under way"
+      "the owner's eye on the strength of each filter",
+      "not tested: GPU, physical Mac and Windows, the real glass, Photoshop itself, packages"
     ],
-    "rollback": "revert the merge; records fall back to 黑柔擴散 in 3.1.0"
+    "rollback": "revert the merge; records fall back to 黑柔擴散 in 3.1.0",
+    "status": "done; all four hosts passed at cf7f2d205e88c34ab9ee47b8832459ae26cba66a (run 53120802488)"
   }
 }

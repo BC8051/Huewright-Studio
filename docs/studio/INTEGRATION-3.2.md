@@ -112,7 +112,10 @@ Hosts of this round:
 - 53079798754 (`ced4577`) and 53080338508 (`ac919a6`): ended by the next push.
 - 53084686715, `b6ad538`: Ubuntu and Apple silicon failed `test_edit_qa28.Messages.test_every_message_is_translated` only (a text `RowLabel` measured with was not one of the translated ones); the other two were ended by the next push.
 - 53095202234, `db4444d`: Ubuntu, the Intel Mac and Apple silicon passed the whole suite. Windows failed the one test above.
-- @HOSTS2@
+- **53120802488, `cf7f2d2`: all four hosts passed the whole suite**, at the first attempt. This is the run to name when 3.2.0 is packaged.
+- 53118372483 (`wip/3.2-win-diag`, the program before the repair of the watch): 1,000 repetitions of the Photoshop test on a Windows host gave the same refusal once; with an editor that tries again the file was free
+  within 60 ms and nobody held it any more. About a dozen repetitions ended because no photo was opened in time, one of them for want of memory: each repetition makes a new window in the same process, and a closed one leaves about 40 MB there
+  (60 repetitions here: 615 to 2,585 MB). One window that changes its folder 160 times stays at 243 MB, so this is a matter of the tests.
 
 ## Not tested
 
