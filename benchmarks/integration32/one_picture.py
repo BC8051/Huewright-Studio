@@ -24,7 +24,7 @@ import numpy as np                  # noqa: E402
 import tifffile                     # noqa: E402
 
 from test_sky32 import new_sky      # noqa: E402
-from tone_relay import (colour_spaces, colour_template, compare_view, eye_look, lens_sources, match_region, model_store, one_person,     # noqa: E402
+from tone_relay import (colour_mist, colour_spaces, colour_template, compare_view, eye_look, lens_sources, match_region, model_store, one_person,     # noqa: E402
                         scene_effects, sky, sky_store)
 from tone_relay.batch import BatchPhoto, as_edited, process_batch           # noqa: E402
 from tone_relay.color import Color, fit_match                               # noqa: E402
@@ -145,6 +145,9 @@ def settings_for(path, photo, analysis, random, pictures):
         settings['crop'] = left, top, left + number(.4, .6), top + number(.4, .6)
     if has('geometry', .5):
         settings['geometry'] = Geometry(turns=int(random.integers(4)), flip=chance(.5), angle=choose((0., number(-6, 6))), vertical=choose((0., number(-20, 20))))
+    if has('coloured mist', .4):
+        optics = replace(optics, diffusion_mode=choose(colour_mist.MODES), diffusion_amount=number(.2, 1), diffusion_radius=number(0, 1),
+                         diffusion_ring=number(.2, 1) if chance(.5) else 0., diffusion_scope=choose(('', '', 'subject')))
     return about, EditSettings(raw=raw, optics=optics, portrait=portrait, **settings)
 
 
