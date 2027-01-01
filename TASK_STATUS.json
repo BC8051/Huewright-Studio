@@ -2396,7 +2396,7 @@
     "branch": "integration/3.2",
     "base": "integration/3.1 @ 5ee92b5",
     "owner": "2026-12-31 05:39 Tokyo: 現在開始進行整合跟深度測試",
-    "status": "merged and tested; four hosts green at f4a5723 (run 52983852220) and at 9adc80c; two tests of test_eye_view31 failed once on Apple silicon at 9a6f7cb, cause not known; no package, no release, not in main",
+    "status": "merged and tested; four hosts green at f4a5723 (run 52983852220) and at 9adc80c; of the two tests of test_eye_view31 that failed once on Apple silicon at 9a6f7cb one is explained and repaired (ac919a6), the other counts only the work of the eyes now; no package, no release, not in main",
     "merged": [
       "fix/3.1.1 17626e0",
       "feature/3.2-library dd1f30a",
@@ -2438,8 +2438,31 @@
     "owner_word": "2027-01-01 06:32 (Tokyo): 你先打草稿",
     "branch": "integration/3.2 -> release/3.2.0",
     "workflow": ".github/workflows/release-32.yml, [release-320], a draft only; the owner publishes",
-    "status": "version, notes, changelogs, README, install guides and quick starts written in three languages; waits for the hosted run of this commit on all four hosts, whose number and commit go into the workflow before the packages are built",
+    "status": "HELD by the owner 2027-01-01 09:51 (Tokyo) until the three coloured soft filters are in and tested. The packaging run 53064368676 was cancelled; no draft, no tag. Before packaging again: the number and commit of the new run into release-32.yml (TESTED_RUN, TESTED_COMMIT), then the owner's word",
     "not_done": "README tutorials for the features of 3.2 (only the feature table, downloads, going back and the history are brought up to date); screenshots are still those of 3.0.0",
     "after": "README and docs/readme to main once v3.2.0 is public; update centre checked against the public release"
+  },
+  "colour_mist_32": {
+    "agent": "Claude, with two agents at the owner's wish",
+    "branch": "wip/3.2-colour-mist (from integration/3.2 @ de951ef), merged into integration/3.2",
+    "owner": "2027-01-01 09:51 Tokyo: hold 3.2.0, add Kenko's blue, orange and green soft filters beside 黑柔, as true as possible, two agents, then the whole deep test",
+    "what": "藍柔, 橘柔, 綠柔 as three more kinds of 光學擴散 and 彩色光環 (Optics.diffusion_ring); tone_relay/colour_mist.py; off unless chosen; a record names them by features.colour_mist 1, 3.1.0 and earlier draw 黑柔擴散 and say that something is newer",
+    "evidence": "docs/studio/COLOUR-MIST-3.2.md (measured on the maker's web pictures, which are not in the repository), docs/studio/INTEGRATION-3.2.md, third round",
+    "tests": [
+      "test_colour_mist32 (41), test_colour_mist_panel32 (17)",
+      "36 edits of 3.1.0 in this boot: TIFF, JPEG, thumbnail 0 differ, the rest as on 2026-12-31",
+      "54 records in both versions of glow against de951ef: 482 pictures, 0 differ",
+      "one_picture 14 (8 with the filters), in_window 8 (6 with them): all one picture",
+      "walk.py 4 x 300 steps: 1 fault, the method of 追色 that is no step (3.1.0 as well)",
+      "round_trips 420, damaged 3200, originals 160 steps, odd photos 38, closing all kinds: nothing new"
+    ],
+    "repairs_here": [
+      "the bottom row changed its height by 3 px between Latin and Chinese text and moved the photo (RowLabel): the cause of Off.test_the_controls_are_only_where_they_belong on Apple silicon",
+      "Windows: the watch over a photo in Photoshop opened the file to ask for its state and could make a save fail; it asks the folder's list now (photoshop._listed), shown on a Windows host"
+    ],
+    "open": [
+      "hosts at db4444d (run 53095202234): Ubuntu, Intel Mac, Apple silicon passed, Windows failed one test of Photoshop, since repaired; the run of the repaired program is under way"
+    ],
+    "rollback": "revert the merge; records fall back to 黑柔擴散 in 3.1.0"
   }
 }

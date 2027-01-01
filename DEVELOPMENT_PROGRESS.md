@@ -1,3 +1,8 @@
+## 藍柔, 橘柔, 綠柔: three coloured soft filters — integration/3.2 (2027-01-01, Claude, with two agents at the owner's wish)
+
+- Ledger `colour_mist_32`, account in `docs/studio/COLOUR-MIST-3.2.md`. Three more kinds of 光學擴散 that imitate blue, orange and green soft filters, fitted to the maker's public pictures with and without them, and a coloured ring around the sun. Off unless chosen; photos edited before keep every pixel.
+- The whole deep test again (INTEGRATION-3.2.md, third round). It explained an intermittent failure on Apple silicon: the photo moved by 3 px when the bottom row's text went from Chinese to Latin; repaired.
+- 3.2.0 is held at the owner's word: no package, no draft, no tag.
 ## 3.2 in one tree: integration and deep test — integration/3.2 (2026-12-31, Claude)
 
 - Ledger `integration_32`, account in `docs/studio/INTEGRATION-3.2.md`. The paused first round (`qa/3.2-state`) taken up: its three branches of repairs merged, its unfinished repair finished with a test (`f7adf9b`), everything it left open looked into.

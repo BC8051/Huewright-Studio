@@ -76,6 +76,44 @@ Four more rounds of `walk.py` were ended by the system for lack of memory while 
 
 Repaired after it: the window kept the persons found on the frame of before when the manual vignetting changed, while a photo opened with it and the file of one nobody opened look on the frame with it (origin `5acb05a`, feature/3.2-output). The persons are looked for again when the vignetting of the shown frame has changed (`desktop._shade_changed`); test `test_qa32_window.PersonsAfterTheVignettingChanged`, which fails without it. The same keeping across a change of white balance or noise amounts is as in 3.1.0 and is not changed.
 
+## Third round, with the coloured soft filters (2027-01-01)
+
+藍柔, 橘柔 and 綠柔 (`COLOUR-MIST-3.2.md`) were added after the version of 3.2.0 was set (`2233236`) and before anything was packaged, at the owner's word. Tested again:
+
+| What | Count | Result |
+| --- | --- | --- |
+| Edits stored by 3.1.0 (`old_edits.py`, r2), both programs in one boot | 36 | TIFF, JPEG, thumbnail 0 differ; the previews and records that differ are those of 2026-12-31 to the last one |
+| Records of all effects in both versions of glow, against `de951ef` | 54, 482 pictures | 0 differ |
+| `one_picture.py 14 2701`, `in_window.py 8 2702` (the filters are drawn at random now) | 14 and 8, 8 and 6 with a filter | all one picture |
+| `walk.py` 9101 to 9104, 300 steps | 4 | 1 fault, see below |
+| `round_trips.py 420` with 3.1.0 | 420 settings, 1,684 records of 3.1.0 | nothing lost; byte for byte |
+| `damaged.py records`, `files` | 1,600 and 1,600 | nothing of another photo lost, no crash |
+| `originals.py 160 27` | 12 photos | content and time unchanged |
+| `odd_photos.py shapes` | 38 photos, 3,648 steps | the two warnings on 9 x 1 px as before |
+| `closing.py`, all kinds | 16 kinds, three answers | 0 faults |
+
+Found and repaired:
+
+- **The photo moved by 3 px when the text in the bottom row went from Chinese to Latin letters.** Chinese text comes from another font and is 3 px higher; on a machine whose
+  processor label is not Chinese nothing else held the row. This is what failed `test_eye_view31.Off.test_the_controls_are_only_where_they_belong` now and then on Apple
+  silicon (again at `de951ef`, run 53064365659: 581 for 584, with the jobs the test prints since `5cb5444`). `widgets.RowLabel`; the test fails without it.
+- `test_eye_view31.Grid.test_little_is_asked_for_in_advance_and_leaving_stops_it` counted every job of the window; it counts the work of the eyes now. That another job was the third one is likely and not shown.
+- **On Windows the watch over a photo in Photoshop could make Photoshop's save fail.** It asked for the file's state with `os.stat`, which opens the file there for some 40 µs, and a file
+  somebody has open cannot be replaced: 'access denied'. Seen once, `test_photoshop32.Trip.test_it_is_explained_once` on the Windows host (run 53095202234); the same test had passed in
+  the four runs before. Shown on a Windows host (branch `wip/3.2-win-diag`): 476 of 4,000 replacements refused with the same error while another process asked by `os.stat` without a pause, none
+  while it asked the folder's list (`FindFirstFileW`), none of 16,000 saves with nobody asking; the protection against viruses was off on that host. The program asks every 1.5 s, so it was rare. That the one
+  failure came from this is inferred: nothing else of ours opens the file before it is saved. `photoshop._listed`; `test_nobody_is_kept_from_saving` fails with the former way (1,081 of 1,500) and passes with this.
+- The case "parts" of `closing.py` had never met what it waits for: its photos were smaller than the preview. With a larger one: 0 faults.
+
+Seen and left: the method of 追色 chosen in its list is no step of the edit, so undo and redo bring back the one the step has; no picture changes by it, and 3.1.0 does the same (walk 9103).
+
+Hosts of this round:
+
+- 53079798754 (`ced4577`) and 53080338508 (`ac919a6`): ended by the next push.
+- 53084686715, `b6ad538`: Ubuntu and Apple silicon failed `test_edit_qa28.Messages.test_every_message_is_translated` only (a text `RowLabel` measured with was not one of the translated ones); the other two were ended by the next push.
+- 53095202234, `db4444d`: Ubuntu, the Intel Mac and Apple silicon passed the whole suite. Windows failed the one test above.
+- @HOSTS2@
+
 ## Not tested
 
 A real Photoshop, memory card, phone, trackpad, Lightroom; a physical Mac (M4) and an RTX 3080; the owner's photos; packages. The scene and depth models are not in the source package: a sky and a depth made of the picture stand in for them in `one_picture.py` and `old_edits.py`.

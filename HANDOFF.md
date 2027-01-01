@@ -1,3 +1,13 @@
+# 藍柔, 橘柔, 綠柔 in 3.2; 3.2.0 is held (2027-01-01)
+
+- Owner 09:51 (Tokyo): 3.2.0 is not pushed for now; three coloured soft filters first, then the whole deep test. Ledger `colour_mist_32`, account `docs/studio/COLOUR-MIST-3.2.md`. The packaging run was cancelled: no draft, no tag.
+- The maker's pictures the filters were measured on are not in the repository and must not come into it, nor anything made from them. The program names no maker and claims no equality.
+- `colour_mist.field` takes the frame as it is at that point (new sky, petals, lamps, parts of a match), at 1100 px out of glow2's copy. Three rules say what is a lamp; change one and look at a bright room, a white page and a blue sky at its end as well (`benchmarks/colour_mist32.py scenes`).
+- A line of a row that holds the height of that row is a `widgets.RowLabel`: Chinese text is 3 px higher than Latin.
+- A file that another program may be saving is asked for its state with `photoshop._state`, not with `os.stat`, when that is done again and again: on Windows `os.stat` opens it, and a save that replaces it is refused.
+- **Apple-silicon hosts**: of 260 jobs between 2026-12-16 and 2027-01-01 that waited for one, the share given up after 15 minutes was 4 % from 12 to 15 h Tokyo time, 16 % to 18 h, 18 % from 9 to 12 h, about 30 % from 18 to 24 h and about 40 % from 0 to 9 h. Push what needs all four hosts between 12 and 18 h (owner's idea, 13:03).
+- To package: a qa-28 run that is green on all four hosts, its number and commit into `release-32.yml`, the owner's word, then a push to `release/3.2.0` with the marker.
+
 # 3.2.0, Build 32000: draft under way (2027-01-01)
 
 - Owner 06:32 (Tokyo): 「你先打草稿」: a draft, not a publication. Ledger `release_320`. Notes `docs/studio/RELEASE-3.2.0*.md`, workflow `release-32.yml` (push to `release/3.2.0` with the marker in the message; makes a draft, never publishes).
