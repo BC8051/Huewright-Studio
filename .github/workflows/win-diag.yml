@@ -7,10 +7,6 @@ permissions:
   actions: read
 jobs:
   diag:
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [watched]
     runs-on: windows-2022
     timeout-minutes: 60
     env:
@@ -35,14 +31,19 @@ jobs:
           python scripts/build_raw_unpack.py --check
           gh release download v2.3.3 --repo "$GITHUB_REPOSITORY" --dir source-zip --clobber --pattern ToneRelay_2.3.3_Source.zip
           python scripts/stage_test_assets.py --source-zip source-zip/ToneRelay_2.3.3_Source.zip
-      - name: run
+      - name: before, the new test has to fail
         shell: bash
         run: |
           set +e
           cd tests
-          for p in 1; do
-            DIAG_LOG=$RUNNER_TEMP/$p.log PYTHONPATH=.. timeout 2700 python diag_ps.py ${{ matrix.kind }} ${{ matrix.kind == 'control' && 4000 || 4000 }} > $RUNNER_TEMP/$p.out 2>&1 &
-          done
-          wait
-          for p in 1; do echo "== $p"; tail -40 $RUNNER_TEMP/$p.out; echo "-- refused:"; cat $RUNNER_TEMP/$p.log 2>/dev/null | tail -60; echo "-- stderr of the editor:"; tail -40 $RUNNER_TEMP/$p.log.err 2>/dev/null; done; true
-          powershell -Command "Get-MpComputerStatus | Select RealTimeProtectionEnabled,AntivirusEnabled,OnAccessProtectionEnabled; Get-Service WSearch | Select Status" || true
+          PYTHONPATH=.. python - <<'PY' 2>&1 | tail -12
+          import sys, unittest
+          sys.path.insert(0, '.')
+          import test_photoshop32 as t
+          t.photoshop._listed = lambda path: None
+          unittest.main(module=t, argv=['x', 'Watching.test_nobody_is_kept_from_saving'], exit=False)
+          PY
+          echo "== after"
+          for i in 1 2 3 4 5; do PYTHONPATH=.. python -m unittest test_photoshop32 2>&1 | grep -v "GL context\|Tiff\|interface" | tail -4; done
+          PYTHONPATH=.. python -m unittest test_photoshop32.Watching test_photoshop32.Watching test_photoshop32.Watching 2>&1 | tail -4
+          true
