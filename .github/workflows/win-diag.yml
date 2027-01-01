@@ -1,4 +1,4 @@
-name: diag - the exchange of two names on Windows (no packages)
+name: diag - Photoshop's stand-in on Windows (no packages)
 on:
   push:
     branches: [wip/3.2-win-diag]
@@ -9,22 +9,38 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-24.04]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+        kind: [program, plain, control]
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: '1'
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m pip install -q -r requirements.txt
-      - name: the test, five times
+      - name: natives and assets
         shell: bash
         env:
-          QT_QPA_PLATFORM: offscreen
-          PYTHONUTF8: '1'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! command -v gcc >/dev/null; then choco install mingw -y --no-progress; fi
+          for n in lens rays color; do python scripts/build_${n}_native.py --check; done
+          python scripts/build_raw_unpack.py --check
+          gh release download v2.3.3 --repo "$GITHUB_REPOSITORY" --dir source-zip --clobber --pattern ToneRelay_2.3.3_Source.zip
+          python scripts/stage_test_assets.py --source-zip source-zip/ToneRelay_2.3.3_Source.zip
+      - name: run
+        shell: bash
         run: |
           cd tests
-          for i in 1 2 3 4 5; do PYTHONPATH=.. python -m unittest test_qa32_records.Whose.test_a_place_that_was_given_up_under_another_name_stays_given_up 2>&1 | tail -4; done
-          PYTHONPATH=.. python diag_swap.py
-          OWN=1 PYTHONPATH=.. python diag_swap.py
+          for p in 1 2 3; do
+            DIAG_LOG=$RUNNER_TEMP/$p.log PYTHONPATH=.. timeout 2000 python diag_ps.py ${{ matrix.kind }} ${{ matrix.kind == 'control' && 1500 || 60 }} > $RUNNER_TEMP/$p.out 2>&1 &
+          done
+          wait
+          for p in 1 2 3; do echo "== $p"; tail -40 $RUNNER_TEMP/$p.out; echo "-- refused:"; cat $RUNNER_TEMP/$p.log 2>/dev/null | tail -60; echo "-- stderr of the editor:"; tail -40 $RUNNER_TEMP/$p.log.err 2>/dev/null; done; true
+          powershell -Command "Get-MpComputerStatus | Select RealTimeProtectionEnabled,AntivirusEnabled,OnAccessProtectionEnabled; Get-Service WSearch | Select Status" || true
