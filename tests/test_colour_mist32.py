@@ -513,7 +513,7 @@ class OnePicture(unittest.TestCase):
 
     def test_the_lamps_of_the_relighting_are_seen(self):
         lit = Optics(studio_lights=(StudioLight(x=.5, y=.5, strength=1., use_depth=False),))
-        image = landscape()
+        image = landscape((.50, .52, .56))
         made = before(draw(image, lit))
         self.assertGreater(np.abs(made - before(image)).max(), .05)
         both = before(draw(image, replace(lit, diffusion_mode='mist_blue', diffusion_amount=.5)))
