@@ -72,7 +72,8 @@ def imported(w):
 
 
 def parts(w):
-    choose(w, 0)
+    # (drawn once more as in the file only where the photo is larger than its preview)
+    choose(w, next(row for row, shot in enumerate(w.photos) if shot.path.name == 'A_large.jpg'))
     w._load_reference(rigs.ROOT / 'tone_relay/assets/demo_reference.jpg')
     rig.quiet(90)
     w._change_page(0)
@@ -112,6 +113,8 @@ top = Path(mkdtemp(prefix='closing-')).resolve()
 rig = rigs.Rig(top, styled=False)
 rigs.photos(rig.folder, [RAW] if RAW else ())
 (rig.folder / 'G_broken.jpg').unlink()
+with rigs.Image.open(rig.folder / 'A_0.jpg') as small:
+    small.resize((5 * small.width, 5 * small.height)).save(rig.folder / 'A_large.jpg', quality=93)
 (top / 'many').mkdir(), shutil.copytree(rig.folder, top / 'card' / 'DCIM' / '100TEST')
 for number in range(400):
     shutil.copyfile(rig.folder / 'C_0.jpg', top / 'many' / f'M_{number:03}.jpg')
