@@ -72,7 +72,7 @@ class Glass:
 
 
 GLASS = {
-    'mist_blue': Glass((.986, .996, 1.083), (.29, .30, .33), (.06, .22, .54, .18), 1., (.20, .11, .02), (-.015, .005, .02), .35),
+    'mist_blue': Glass((.986, .996, 1.083), (.29, .30, .33), (.06, .22, .54, .18), 1., (.16, .11, .01), (-.015, .005, .02), .70),
     'mist_orange': Glass((1.155, .987, .671), (.06, .06, .06), (.10, .45, .25, .20), 7., (.05, .25, .13), (-.065, -.012, .038), .10),
     'mist_green': Glass((.780, 1.083, .823), (.08, .08, .08), (.05, .20, .35, .40), 7., (.25, .11, .18), (-.030, .0, .025), .20),
 }
@@ -104,34 +104,43 @@ def _reach(optics):
 
 # ------------------------------------------------------------------------------------------------ what shines, and how much
 def _light(linear, white, glare):
-    """(the light that falls on the filter without what lamps have beyond white; that; how alone each bright place is, 0 to 1), for the
-    linear values of the whole picture in small. `white`: the linear values that the edit gives to white. Steps 1 to 3 above."""
-    from .glow2 import _around, _sized, _step
+    """(the light that falls on the filter without what lamps have beyond white; that, or None when there is no lamp; how alone each
+    bright place is, 0 to 1), for the linear values of the whole picture in small. `white`: the linear values that the edit gives to
+    white. Steps 1 to 3 above."""
+    from .glow2 import _around, _sized, _step, _times
     shape, side = linear.shape[:2], max(linear.shape[:2])
     full = linear / white
     luma, peak, low = linear @ LUMA, channel_max(full), channel_min(full)
     end = _step(.72, .95, low)
     alone = _sized(1. - _step(.06, .22, _around(peak, .06)), shape)             # a coloured lamp, as in glow2._levels
     lamp = np.maximum(end, _step(.60, .90, 1. - low / np.maximum(peak, 1e-4)) * _step(.72, .95, peak) * alone)
-    around = _sized(_around(luma, .16), shape)
-    dark = 1. - _step(.04, .10, around)
-    saturated, plain = (_before(np.minimum(linear, limit)) for limit in (SATURATED, WHITE))
-    light = (saturated + np.maximum(_step(.55, .90, low), lamp)[..., None] * (plain - saturated)
-             + (end * ((glare - 1.) / (1. + float(end.sum()) / side ** 2 / GLARE)))[..., None] * plain)
+    saturated = _before(np.minimum(linear, SATURATED))
+    plain, above = saturated.copy(), channel_max(linear) > SATURATED
+    plain[above] = _before(np.minimum(linear[above], WHITE))
+    as_white = np.maximum(_step(.55, .90, low), lamp)
+    wall = (glare - 1.) / (1. + float(end.sum()) / side ** 2 / GLARE)
+    light = _times(saturated, 1. - as_white) + _times(plain, as_white + wall * end)
+    clipped = np.maximum(np.clip((low - .60) / .24, 0., 1.), lamp)              # (an edit may have laid white a little lower)
+    there = clipped > 0.
+    if not there.any():
+        return light, None, None
     # How far the surroundings are bright themselves: a lamp is small. Taken from the fullest place nearby, or the edge of a window
     # and the seam of a dress would be small.
     crowd = _around(_step(.70, .95, luma / (white @ LUMA)), .03)
     lone = 1. - _sized(cv2.GaussianBlur(cv2.dilate(crowd, np.ones((15, 15), np.uint8)), (0, 0), 2.), shape)
     lone = np.clip(lone, 0., 1.) ** 2
-    glow = _sized(_glow(np.minimum(plain, 1.), side), shape)
-    strength = channel_max(glow)
+    around, glow = _sized(_around(luma, .16), shape), _sized(_glow(np.minimum(plain, 1.), side), shape)
+    # Only at these places from here on. From nearly white to white it grows in steps that look equal: the first hundredth of such
+    # a light is a halo already.
+    small, around, glow, full, peak = lone[there], around[there], glow[there], full[there], peak[there]
+    begun = (np.exp(6. * clipped[there]) - 1.) * np.float32(1. / (np.exp(6.) - 1.))
+    dark = 1. - _step(.04, .10, around)
+    strength = glow.max(1)
     sunny = dark + (1. - dark) * _step(.5, 1.1, strength / (around + .02))      # by day the glow must be as bright as what is around
-    extra = glow * (GLOW * lone ** 6 * sunny / (1. + strength * (GLOW / MOST)))[..., None]
-    extra += full * (SPOT * lone ** 8 * dark / np.maximum(peak, 1e-4))[..., None]
-    # From below white (an edit may have laid it a little lower) to white in steps that look equal: the first hundredth of such a
-    # light is a halo already.
-    clipped = np.maximum(np.clip((low - .60) / .24, 0., 1.), lamp)
-    extra *= ((np.exp(6. * clipped) - 1.) * np.float32(1. / (np.exp(6.) - 1.)))[..., None]
+    colour = (glow / np.maximum(strength, 1e-6)[:, None]) ** np.float32(.65)    # (measured: paler than that darkest place)
+    extra = np.zeros_like(linear)
+    extra[there] = (colour * (begun * strength * GLOW * small ** 6 * sunny / (1. + strength * (GLOW / MOST)))[:, None]
+                    + full * (begun * SPOT * small ** 8 * dark / peak)[:, None])
     return light, extra, lone
 
 
@@ -159,13 +168,16 @@ def _glow(light, side):
 def _sun(extra, lone):
     """(x, y, strength 0 to 1) of the one source that makes a ring, in pixels of the small copy; None without one."""
     from .glow2 import _blur
+    if extra is None:
+        return None
     side, power = max(extra.shape[:2]), (extra @ LUMA) * lone
     heat = _blur(power, .01 * side)
     y, x = np.unravel_index(int(np.argmax(heat)), heat.shape)
     strength, rows, cols = float(heat[y, x]), np.arange(power.shape[0], dtype=np.float64), np.arange(power.shape[1], dtype=np.float64)
     others = heat * (1. - np.exp(-.5 * ((rows - y) / (.05 * side)) ** 2)[:, None] * np.exp(-.5 * ((cols - x) / (.05 * side)) ** 2))
     # (several lamps of about the same strength have none: so it never jumps from one to the other either)
-    strength = float(smoothstep(np.log(10.), np.log(36.), np.log(max(strength, 1.))) * (1. - smoothstep(.15, .45, others.max() / max(strength, 1e-6))))
+    alone = 1. - smoothstep(.15, .45, others.max() / max(strength, 1e-6))
+    strength = float(alone * smoothstep(np.log(10.), np.log(36.), np.log(max(strength, 1.))))
     if not strength:
         return None
     for _ in range(3):                                  # to its centre
@@ -256,12 +268,13 @@ def field(image, cube, optics, relight=None, parts=None):
     linear, white = _seen(image, cube, relight, parts)
     side = max(linear.shape[:2])
     light, extra, lone = _light(linear, white, glass.glare)
-    together = float((extra @ LUMA).sum(dtype=np.float64)) / side ** 2
     through = np.array(glass.through, np.float32) ** filters
     stays = through * (1. - np.array(glass.share, np.float32)) ** filters
     spread = sum(part * _blur(light, max(.55, sigma * reach * side)) for part, sigma in zip(glass.tail, SPREAD))
-    halo = sum(part * _blur(extra, max(.55, sigma * reach * side)) for part, sigma in HALO)
-    spread += halo * np.float32(1. / (1. + together / LAMPS))
+    if extra is not None:
+        together = float((extra @ LUMA).sum(dtype=np.float64)) / side ** 2
+        halo = sum(part * _blur(extra, max(.55, sigma * reach * side)) for part, sigma in HALO)
+        spread += halo * np.float32(1. / (1. + together / LAMPS))
     spread = np.maximum(spread, 0.) * (through - stays)
     if optics.diffusion_ring:
         sun = _sun(extra, lone)

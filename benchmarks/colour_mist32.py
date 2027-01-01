@@ -26,7 +26,8 @@ def scenes():
     print('5th percentile of the light x 1000: without | ' + ' | '.join(FILTERS) + '   lamps beyond white (by area), ring')
     pictures = {**NO_LAMPS, 'lamp': lamp(), 'street': made.street(), 'sunset': made.sunset(), 'landscape': made.landscape()}
     for name, image in pictures.items():
-        low = [np.percentile(light(each) @ LUMA, 5) * 1000 for each in (image, *(draw(image, optics) for optics in FILTERS.values()))]
+        drawn = image, *(draw(image, optics) for optics in FILTERS.values())
+        low = [np.percentile(light(each) @ LUMA, 5) * 1000 for each in drawn]
         print(f'{name:22s}', ' | '.join(f'{value:6.1f}' for value in low), f'   {lamp_light(image)[0]:.4f}  {ring(image):.2f}')
 
 
@@ -45,9 +46,10 @@ def sizes():
         for with_ring in (optics, ringed(optics)):
             file = draw(full, with_ring)
             part = draw(full, with_ring, region=(903, 411, 2777, 1999))
-            off = np.abs(cv2.resize(file.astype(np.float32), small.shape[1::-1], interpolation=cv2.INTER_AREA) - draw(small, with_ring)) / 257
-            print(f'{name:7s} ring {with_ring.diffusion_ring:.0f}  preview against file, of 255: mean {off.mean():.3f}, 99 % {np.percentile(off, 99):.2f}; '
-                  f'values of a part that differ: {int((part != file[411:1999, 903:2777]).sum())}')
+            reduced = cv2.resize(file.astype(np.float32), small.shape[1::-1], interpolation=cv2.INTER_AREA)
+            off = np.abs(reduced - draw(small, with_ring)) / 257
+            print(f'{name:7s} ring {with_ring.diffusion_ring:.0f}  preview against file, of 255: mean {off.mean():.3f}, '
+                  f'99 % {np.percentile(off, 99):.2f}; values of a part that differ: {int((part != file[411:1999, 903:2777]).sum())}')
 
 
 def speed():

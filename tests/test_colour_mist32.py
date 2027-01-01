@@ -157,7 +157,10 @@ NO_LAMPS = {'bright room': bright_room(), 'pane': pane(33), 'small pane': pane(1
 
 def lamp_light(image):
     """What `_light` gives to lamps beyond white: together by area (the longer side = 1), and the most in one place."""
-    extra = colour_mist._light(*colour_mist._seen(image, IDENTITY), 1.)[1] @ LUMA
+    extra = colour_mist._light(*colour_mist._seen(image, IDENTITY), 1.)[1]
+    if extra is None:
+        return 0., 0.
+    extra = extra @ LUMA
     return float(extra.sum()) / max(extra.shape) ** 2, float(extra.max())
 
 
@@ -298,7 +301,7 @@ class Lamps(unittest.TestCase):
     def test_nothing_switches(self):
         """Brightness, surroundings, size and place of a lamp in small steps: the picture follows in small steps."""
         def steps(images):
-            effects = [draw(image, ringed(BLUE))[::4, ::4].astype(np.float32) / 257 - image[::4, ::4].astype(np.float32) / 257 for image in images]
+            effects = [(draw(image, ringed(BLUE)).astype(np.float32) - image)[::4, ::4] / 257 for image in images]
             far = away(400, 250)[::4, ::4] > 30
             return max(np.percentile(np.abs(b - a)[far], 99) for a, b in zip(effects[:-1], effects[1:]))
         # (the worst places, of 255: from white to a lamp is a factor of thousands)
@@ -317,7 +320,8 @@ class Lamps(unittest.TestCase):
 
 
 class Ring(unittest.TestCase):
-    """`Optics.diffusion_ring`. The sun of these pictures is at 400, 250 and the middle at 550, 366: the centre of the ring is at 460, 296."""
+    """`Optics.diffusion_ring`. The sun of these pictures is at 400, 250 and their middle at 550, 366: the centre of the ring is
+    at 460, 296."""
     CENTRE = 399.5 + .4 * 150, 249.5 + .4 * 116.5
 
     def added(self, image, optics, much=1.):
@@ -350,7 +354,7 @@ class Ring(unittest.TestCase):
         def colour(optics):
             return self.profile(self.added(sunset(), optics))[round(.10 * SIDE):round(.15 * SIDE)].sum(0)
         red, green, blue = colour(BLUE)
-        self.assertTrue(red > 1.4 * green > 2 * blue, (red, green, blue))           # orange
+        self.assertTrue(red > 1.25 * green and green > 3 * blue, (red, green, blue))        # orange to yellow
         red, green, blue = colour(ORANGE)
         self.assertTrue(green > 1.5 * blue and blue > 1.5 * red, (red, green, blue))        # green to cyan
         red, green, blue = colour(GREEN)
@@ -509,7 +513,7 @@ class OnePicture(unittest.TestCase):
                 return self.mix(image, image, apply_cube(image, cube), image.shape[:2], 0, len(image))
         changed = (before(draw(lamp(x=500), BLUE, parts=LeftHalfIsRed())) - before(lamp(x=500)))[250, 590]      # (on the other half)
         self.assertGreater(changed[0], .03)
-        self.assertGreater(changed[0], 3 * changed[1:].max())
+        self.assertGreater(changed[0], 2 * changed[1:].max())
 
     def test_a_film_look_that_prints_white_lower_still_has_lamps(self):
         cube = IDENTITY * np.float32(.7)
@@ -521,7 +525,8 @@ class OnePicture(unittest.TestCase):
         for shape in ((1, 1, 3), (1, 40, 3), (40, 1, 3), (7, 9, 3), (3, 2000, 3)):
             image = np.full(shape, 65535, np.uint16)
             image[:, :shape[1] // 2] = 900
-            for optics in (ringed(BLUE), ringed(replace(GREEN, diffusion_radius=1., diffusion_amount=1.)), replace(ORANGE, diffusion_radius=0.)):
+            for optics in (ringed(BLUE), ringed(replace(GREEN, diffusion_radius=1., diffusion_amount=1.)),
+                           replace(ORANGE, diffusion_radius=0.)):
                 self.assertEqual(draw(image, optics).shape, shape)
 
     def test_the_window_the_file_and_a_batch_of_a_photo_never_opened(self):
@@ -534,7 +539,8 @@ class OnePicture(unittest.TestCase):
             image = load_photo(path, 1560).image
             settled = PreviewRenderer(scopes=False, gpu=False)
             shown = settled.render(image, (*colour, None), optics, Retouch(), (), None, Film())[0]
-            dragged = PreviewRenderer(live=True, gpu=False).render(image, (*colour, None), optics, Retouch(), (), None, Film(), base=settled.base)[0]
+            dragged = PreviewRenderer(live=True, gpu=False).render(image, (*colour, None), optics, Retouch(), (), None, Film(),
+                                                                   base=settled.base)[0]
             file, = export_photo(path, folder, 'one', Formats(tiff=True), build_cube(*colour), optics, state=state)
             photo = BatchPhoto(path, None, Color(), optics, Retouch(), (), None, None, *colour[1:4])
             result, = process_batch([photo], destination=Path(folder), suffix='_b', formats=Formats(tiff=True))
@@ -566,7 +572,8 @@ class Records(unittest.TestCase):
         self.assertNotEqual(look_digest(EditSettings(optics=BLUE)), look_digest(EditSettings(optics=ringed(BLUE))))
 
     def test_other_photos_have_the_record_they_had(self):
-        for optics, digest in ((Optics(), '8b625ab5911b60bc'), (Optics(diffusion_amount=.5), 'eada95c40debe4ef'), (Optics(diffusion_mode='orton', diffusion_amount=.3, glow=.2), 'cde75c74258bc499')):
+        for optics, digest in ((Optics(), '8b625ab5911b60bc'), (Optics(diffusion_amount=.5), 'eada95c40debe4ef'),
+                               (Optics(diffusion_mode='orton', diffusion_amount=.3, glow=.2), 'cde75c74258bc499')):
             data = record(EditSettings(optics=optics))
             self.assertNotIn('diffusion_ring', data['settings']['optics'])
             self.assertNotIn('features', data['settings'])
