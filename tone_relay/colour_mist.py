@@ -52,6 +52,8 @@ MODES = ('mist_blue', 'mist_orange', 'mist_green')
 LUMA = np.array([.2126, .7152, .0722], np.float32)
 # Spread of the scattered light: the parts of four Gaussian blurs, by their sigma as a part of the longer side.
 SPREAD = (.012, .05, .15, .45)
+# The same for what lamps have beyond white: a halo that falls off, and far places that stay dark.
+HALO = ((.12, .02), (.22, .05), (.66, .10))
 
 
 @dataclass(frozen=True)
@@ -74,8 +76,8 @@ GLASS = {
 _N, _TOP = 1.8, .995
 _MID = .18 * (.82 / .18) ** (1. / _N)
 SATURATED, WHITE = .90, .95             # linear values up to which a colour, and white, count as bright as they look
-GLOW, MOST, SPOT = 20000., 5000., 100.  # a lamp's light: by the glow around it, and not above; by being small
-LAMPS = .12                             # the light of all lamps together (by area, the longer side = 1) at which each has half
+GLOW, MOST, SPOT = 40000., 10000., 60.  # a lamp's light: by the glow around it, and not above; by being small
+LAMPS = .09                             # the light of all lamps together (by area, the longer side = 1) at which each has half
 RADIUS = .125                           # of the ring, as a part of the longer side, at 擴散半徑 35
 
 
@@ -107,7 +109,7 @@ def _light(linear, white, glare):
     alone = _sized(1. - _step(.06, .22, _around(peak, .06)), shape)             # a coloured lamp, as in glow2._levels
     lamp = np.maximum(end, _step(.60, .90, 1. - low / np.maximum(peak, 1e-4)) * _step(.72, .95, peak) * alone)
     around = _sized(_around(luma, .16), shape)
-    dark = 1. - _step(.05, .18, around)
+    dark = 1. - _step(.04, .10, around)
     saturated, plain = (_before(np.minimum(linear, limit)) for limit in (SATURATED, WHITE))
     light = (saturated + np.maximum(_step(.55, .90, low), lamp)[..., None] * (plain - saturated)
              + ((glare - 1.) * end)[..., None] * plain)
@@ -119,9 +121,9 @@ def _light(linear, white, glare):
     glow = _sized(_glow(np.minimum(plain, 1.), side), shape)
     strength = channel_max(glow)
     sunny = dark + (1. - dark) * _step(.5, 1.1, strength / (around + .02))      # by day the glow must be as bright as what is around
-    extra = glow * (GLOW * lone ** 4 * sunny / (1. + strength * (GLOW / MOST)))[..., None]
-    extra += full * (SPOT * lone ** 5 * dark / np.maximum(peak, 1e-4))[..., None]
-    extra *= lamp[..., None]
+    extra = glow * (GLOW * lone ** 6 * sunny / (1. + strength * (GLOW / MOST)))[..., None]
+    extra += full * (SPOT * lone ** 8 * dark / np.maximum(peak, 1e-4))[..., None]
+    extra *= np.maximum(_step(.70, .85, low), lamp)[..., None]
     return light, extra, lone
 
 
@@ -152,10 +154,12 @@ def _sun(extra, lone):
     side, power = max(extra.shape[:2]), (extra @ LUMA) * lone
     heat = _blur(power, .01 * side)
     y, x = np.unravel_index(int(np.argmax(heat)), heat.shape)
-    strength = float(smoothstep(10., 24., heat[y, x]))
+    strength, rows, cols = float(heat[y, x]), np.arange(power.shape[0], dtype=np.float64), np.arange(power.shape[1], dtype=np.float64)
+    others = heat * (1. - np.exp(-.5 * ((rows - y) / (.05 * side)) ** 2)[:, None] * np.exp(-.5 * ((cols - x) / (.05 * side)) ** 2))
+    # (several lamps of about the same strength have none: so it never jumps from one to the other either)
+    strength = float(smoothstep(15., 30., strength) * (1. - smoothstep(.15, .45, others.max() / max(strength, 1e-6))))
     if not strength:
         return None
-    rows, cols = np.arange(power.shape[0], dtype=np.float64), np.arange(power.shape[1], dtype=np.float64)
     for _ in range(3):                                  # to its centre
         gauss = [np.exp(-.5 * ((axis - at) / (.03 * side)) ** 2) for axis, at in ((rows, y), (cols, x))]
         part = power * gauss[0][:, None] * gauss[1]
@@ -245,10 +249,11 @@ def field(image, cube, optics, relight=None, parts=None):
     side = max(linear.shape[:2])
     light, extra, lone = _light(linear, white, glass.glare)
     together = float((extra @ LUMA).sum(dtype=np.float64)) / side ** 2
-    light += extra * np.float32(1. / (1. + together / LAMPS))
     through = np.array(glass.through, np.float32) ** filters
     stays = through * (1. - np.array(glass.share, np.float32)) ** filters
     spread = sum(part * _blur(light, max(.55, sigma * reach * side)) for part, sigma in zip(glass.tail, SPREAD))
+    halo = sum(part * _blur(extra, max(.55, sigma * reach * side)) for part, sigma in HALO)
+    spread += halo * np.float32(1. / (1. + together / LAMPS))
     spread = np.maximum(spread, 0.) * (through - stays)
     if optics.diffusion_ring:
         sun = _sun(extra, lone)
