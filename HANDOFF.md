@@ -1,4 +1,11 @@
-# 藍柔, 橘柔, 綠柔 in 3.2; 3.2.0 is held (2027-01-01)
+# 3.2.0: README with tutorials and pictures, then the draft (2027-01-01)
+
+- Owner 21:46 (Taipei): tutorials and screenshots first, then a new draft at once; he presses Publish. Nothing of `tone_relay`, `native_f`, `tests` or `harness` was changed after `cf7f2d2`, the commit of run 53120802488.
+- The pictures are made by the program: `benchmarks/screens32/shoot.py OUT LANGUAGE KODAK RAW [scene]`, then `client_page.py CHROME FOLDER...`. The Kodak pictures are not in the repository; the RAW samples come with `scripts/fetch_raw_qa.py` and `fetch_new_cameras.py`; the models of a full package have to be in `tone_relay/assets/models`. About four minutes a language. For a new version: take them again and give the folder its number.
+- Next version: in English the range of 光學擴散 says "Fit" (the translation of 全圖 belongs to the zoom button).
+- After v3.2.0 is public: README and `docs/readme` to `main`; the update centre against the public release.
+
+# 藍柔, 橘柔, 綠柔 in 3.2; 3.2.0 was held for them (2027-01-01)
 
 - Owner 09:51 (Tokyo): 3.2.0 is not pushed for now; three coloured soft filters first, then the whole deep test. Ledger `colour_mist_32`, account `docs/studio/COLOUR-MIST-3.2.md`. The packaging run was cancelled: no draft, no tag.
 - The maker's pictures the filters were measured on are not in the repository and must not come into it, nor anything made from them. The program names no maker and claims no equality.
@@ -12,7 +19,6 @@
 
 - Owner 06:32 (Tokyo): 「你先打草稿」: a draft, not a publication. Ledger `release_320`. Notes `docs/studio/RELEASE-3.2.0*.md`, workflow `release-32.yml` (push to `release/3.2.0` with the marker in the message; makes a draft, never publishes).
 - Its job `tested` wants a qa-28 run of this very program that passed on all four hosts: put its number and commit into the workflow first. Apple silicon often finds no host: re-run the failed jobs when the run has ended.
-- The README's tutorials do not yet describe the features of 3.2.
 
 # 3.2 in one tree (integration/3.2, 2026-12-31)
 

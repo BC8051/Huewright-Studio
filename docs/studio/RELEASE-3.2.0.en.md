@@ -4,6 +4,8 @@
 
 This version adds photo management (virtual copies, albums, snapshots, filters, two photos side by side, importing from a memory card, client selection), exporting several versions at once with layouts for social media, and retouching one person of several, character colors, eye makeup, sky replacement and scene effects. It also fixes more than ten problems of 3.1.0.
 
+Tutorial with pictures: [README](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/README.en.md#tutorial).
+
 > **Before you upgrade**
 >
 > - **Photos you edited before export to the same files.** Every new feature does nothing until you turn it on.

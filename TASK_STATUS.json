@@ -2435,12 +2435,13 @@
   },
   "release_320": {
     "title": "Huewright Studio 3.2.0 · Build 32000",
-    "owner_word": "2027-01-01 06:32 (Tokyo): 你先打草稿",
+    "owner_word": "2027-01-01 21:46 (Taipei): add the tutorials and the screenshots to the README, then make a new draft at once; he presses Publish. (Before: 06:32 Tokyo, a draft; 09:51 Tokyo, held for the coloured soft filters)",
     "branch": "integration/3.2 -> release/3.2.0",
     "workflow": ".github/workflows/release-32.yml, [release-320], a draft only; the owner publishes",
-    "status": "HELD by the owner 2027-01-01 09:51 (Tokyo) until the three coloured soft filters are in and tested. The packaging run 53064368676 was cancelled; no draft, no tag. Before packaging again: the number and commit of the new run into release-32.yml (TESTED_RUN, TESTED_COMMIT), then the owner's word. That run is 53120802488 at cf7f2d2",
-    "not_done": "README tutorials for the features of 3.2 (only the feature table, downloads, going back and the history are brought up to date); screenshots are still those of 3.0.0",
-    "after": "README and docs/readme to main once v3.2.0 is public; update centre checked against the public release"
+    "status": "Packaging from release/3.2.0 with run 53120802488 at cf7f2d2 as the tested program (the program and the tests are unchanged since). The owner publishes",
+    "not_done": "seen while taking the pictures, left for the next version (a change of the program needs the four hosts again): in English the range of 光學擴散 says Fit instead of the whole photo (ui_strings has one translation for 全圖)",
+    "after": "README and docs/readme to main once v3.2.0 is public; update centre checked against the public release",
+    "readme": "2027-01-01: tutorials of 21 sections in three languages and 55 pictures of 3.2.0 (docs/readme/3.2), made by the program itself with benchmarks/screens32/shoot.py and client_page.py from the Kodak test pictures and the public-domain RAW samples"
   },
   "colour_mist_32": {
     "agent": "Claude, with two agents at the owner's wish",

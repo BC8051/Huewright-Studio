@@ -1,3 +1,8 @@
+## 3.2.0: tutorials and pictures in the README, then the draft — integration/3.2 (2027-01-01, Claude)
+
+- README in three languages: 21 sections, 55 pictures of 3.2.0 made by the program itself (`benchmarks/screens32`), the list of known limits brought up to date. Only documents, a tool and the workflow were changed; the program and its tests are those of run 53120802488 (`cf7f2d2`).
+- Draft from `release/3.2.0` at the owner's word of 21:46 (Taipei); he publishes.
+
 ## 藍柔, 橘柔, 綠柔: three coloured soft filters — integration/3.2 (2027-01-01, Claude, with two agents at the owner's wish)
 
 - Ledger `colour_mist_32`, account in `docs/studio/COLOUR-MIST-3.2.md`. Three more kinds of 光學擴散 that imitate blue, orange and green soft filters, fitted to the maker's public pictures with and without them, and a coloured ring around the sun. Off unless chosen; photos edited before keep every pixel.
