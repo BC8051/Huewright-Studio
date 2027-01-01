@@ -71,6 +71,47 @@ def control(n):
                 for name in os.listdir(folder): os.unlink(os.path.join(folder, name))
     print('control saves', n, flush=True)
 
+FIND = r"""
+import ctypes, os, sys, time
+from ctypes import wintypes
+k = ctypes.WinDLL('kernel32', use_last_error=True)
+k.FindFirstFileW.argtypes = wintypes.LPCWSTR, ctypes.POINTER(wintypes.WIN32_FIND_DATAW); k.FindFirstFileW.restype = wintypes.HANDLE
+k.FindClose.argtypes = wintypes.HANDLE,
+def find(path):
+    data = wintypes.WIN32_FIND_DATAW(); h = k.FindFirstFileW(path, ctypes.byref(data))
+    if h in (None, wintypes.HANDLE(-1).value): return None
+    k.FindClose(h); return (data.nFileSizeHigh << 32) + data.nFileSizeLow, (data.ftLastWriteTime.dwHighDateTime << 32) + data.ftLastWriteTime.dwLowDateTime
+def stat(path):
+    try: f = os.stat(path)
+    except OSError: return None
+    return f.st_size, f.st_mtime_ns
+look = {'stat': stat, 'find': find}[sys.argv[1]]
+pause = float(sys.argv[3]); n = 0; seen = set(); t = time.perf_counter()
+while not os.path.exists(sys.argv[2] + '.stop'):
+    seen.add(look(sys.argv[2])); n += 1
+    if pause: time.sleep(pause)
+print('looks', n, 'of', sys.argv[1], 'states seen', len(seen), 'us each', round(1e6 * (time.perf_counter() - t) / max(n, 1)), flush=True)
+"""
+
+def watched(how, n, pause):
+    """The file is replaced n times by this process while another one only asks for its state."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        file, beside, script = os.path.join(folder, 'IMG_0-編輯.tif'), os.path.join(folder, 'ps0001.tmp'), os.path.join(folder, 'look.py')
+        Path(script).write_text(FIND, encoding='utf-8'); Path(file).write_bytes(b'x')
+        other = subprocess.Popen([sys.executable, script, how, file, str(pause)]); time.sleep(1.5)
+        refused, kinds = 0, {}
+        for i in range(n):
+            Path(beside).write_bytes(bytes(1000 + i))
+            try: os.replace(beside, file)
+            except OSError as e: refused += 1; kinds[e.winerror] = kinds.get(e.winerror, 0) + 1
+            time.sleep(.001)
+        Path(file + '.stop').write_bytes(b''); other.wait(30)
+    print(f'{how}, pause {pause}: replaced {n}, refused {refused} {kinds}', flush=True)
+
 kind, n = sys.argv[1], int(sys.argv[2])
+if kind == 'watched':
+    for pause in (0, .05):
+        for how in ('stat', 'find'): watched(how, n if not pause else 5 * n, pause)
+    os._exit(0)
 control(n) if kind == 'control' else program(n, kind == 'plain')
 sys.stdout.flush(); os._exit(0)

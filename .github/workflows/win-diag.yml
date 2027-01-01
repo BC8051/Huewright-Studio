@@ -6,18 +6,43 @@ permissions:
   contents: read
   actions: read
 jobs:
-  log:
-    runs-on: ubuntu-24.04
+  diag:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [watched]
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: '1'
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '2'
     steps:
-      - env:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q -r requirements.txt
+      - name: natives and assets
+        shell: bash
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/18389033644/zip > a.zip
-          unzip -q a.zip -d q
-          python3 - <<'PY'
-          t = open('q/unit.log', encoding='utf-8', errors='replace').read().splitlines()
-          hits = [i for i, l in enumerate(t) if 'test_it_is_explained_once' in l]
-          for i in hits:
-              print('======= line', i, 'of', len(t))
-              print('\n'.join(t[max(0, i - 25):i + 45]))
-          PY
+          set -euo pipefail
+          if ! command -v gcc >/dev/null; then choco install mingw -y --no-progress; fi
+          for n in lens rays color; do python scripts/build_${n}_native.py --check; done
+          python scripts/build_raw_unpack.py --check
+          gh release download v2.3.3 --repo "$GITHUB_REPOSITORY" --dir source-zip --clobber --pattern ToneRelay_2.3.3_Source.zip
+          python scripts/stage_test_assets.py --source-zip source-zip/ToneRelay_2.3.3_Source.zip
+      - name: run
+        shell: bash
+        run: |
+          set +e
+          cd tests
+          for p in 1; do
+            DIAG_LOG=$RUNNER_TEMP/$p.log PYTHONPATH=.. timeout 2700 python diag_ps.py ${{ matrix.kind }} ${{ matrix.kind == 'control' && 4000 || 4000 }} > $RUNNER_TEMP/$p.out 2>&1 &
+          done
+          wait
+          for p in 1; do echo "== $p"; tail -40 $RUNNER_TEMP/$p.out; echo "-- refused:"; cat $RUNNER_TEMP/$p.log 2>/dev/null | tail -60; echo "-- stderr of the editor:"; tail -40 $RUNNER_TEMP/$p.log.err 2>/dev/null; done; true
+          powershell -Command "Get-MpComputerStatus | Select RealTimeProtectionEnabled,AntivirusEnabled,OnAccessProtectionEnabled; Get-Service WSearch | Select Status" || true
