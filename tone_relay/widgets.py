@@ -111,7 +111,7 @@ class RowLabel(QLabel):
 
     def _as_high(self, hint):
         margins = self.contentsMargins()
-        line = self.fontMetrics().size(0, '照片Ag').height() + margins.top() + margins.bottom() + 2 * self.margin()
+        line = self.fontMetrics().size(0, '照片').height() + margins.top() + margins.bottom() + 2 * self.margin()
         return hint.expandedTo(QSize(0, line))
 
     def sizeHint(self):
