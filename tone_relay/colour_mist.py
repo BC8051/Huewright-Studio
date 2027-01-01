@@ -22,17 +22,21 @@ How bright a clipped place was
 The picture does not say, and the halo depends on it: a street lamp is some hundred times as bright as white paper.
 `_light` guesses, each step without a hard limit:
 1. A colour whose strongest channel is at its end (blue sky, yellow petal, red dress) is not brighter than white: it counts to `SATURATED`.
-2. White at its end counts a little more (`WHITE`), and as often as `Glass.glare` says: orange and green veil the picture more
-   against the light than elsewhere.
-3. A lamp is a clipped place that is small, and dark around; or one around which the lens itself has left a glow that reaches over
-   the darkest thing near it. That glow also tells the colour of the light, which the clipped place has lost. Paper, a dress and
-   a window have a hard edge and no such glow. The more light all lamps of a picture have together, the less each gets (`LAMPS`).
+2. White at its end counts a little more (`WHITE`), and up to as often as `Glass.glare` says: orange and green veil the picture
+   more against the light than elsewhere. The larger the white area, the less: an overexposed wall is no light.
+3. A lamp is far brighter than white. It is a clipped place that is small, and either the surroundings are dark, or the lens itself
+   has left a glow around it that is as bright as the surroundings. That glow says how strong the lamp is, and what colour its light
+   has, which the clipped place has lost. Paper, a dress and a window have an edge and no such glow. The more light all lamps of a
+   picture have together, the less each gets (`LAMPS`).
+What lamps have beyond white is scattered by `HALO`: measured around a street lamp, lit machines and the sun it falls off within a
+tenth of the longer side. Spread like the rest it lay as an even fog on the whole picture, whose far corners are black with the glass.
 
 The ring (`Optics.diffusion_ring`)
 ----------------------------------
 Light that is reflected between the coated filter and the lens: a thin ring around the sun and a small disc on the other side of the
-middle of the picture, in the colour that the coating reflects. `_sun` looks for the one source that makes it: the strongest lamp by
-the rules above, small and round enough. Its strength goes to 0 with what makes it a lamp: a wall, a window, an evenly white sky has none.
+middle of the picture, in the colour that the coating reflects. `_sun` looks for the one source that makes it: a lamp by the
+rules above, strong, round, and far stronger than any other. Its strength goes to 0 with each of these: a wall, a window, an evenly
+white sky have no ring, nor has a street with several lamps.
 
 The sliders
 -----------
@@ -61,7 +65,7 @@ class Glass:
     through: tuple          # colour of the light that passes, red green blue, with the luminance of a grey kept
     share: tuple            # how much of it is scattered
     tail: tuple             # how the scattered part is divided among `SPREAD`
-    glare: float            # how many times as bright as `WHITE` a clipped white is taken to be
+    glare: float            # how many times as bright as `WHITE` a small area of clipped white is taken to be
     ring: tuple             # light of the ring around a sun
     shift: tuple            # its radius in each colour, as a part of the radius: a narrow rainbow
     disc: float             # how much of the ring's light fills the circle inside it
@@ -69,14 +73,15 @@ class Glass:
 
 GLASS = {
     'mist_blue': Glass((.986, .996, 1.083), (.29, .30, .33), (.06, .22, .54, .18), 1., (.20, .11, .02), (-.015, .005, .02), .35),
-    'mist_orange': Glass((1.155, .987, .671), (.06, .06, .06), (.10, .45, .25, .20), 4., (.05, .25, .13), (-.065, -.012, .038), .10),
-    'mist_green': Glass((.780, 1.083, .823), (.08, .08, .08), (.05, .20, .35, .40), 5., (.25, .11, .18), (-.030, .0, .025), .20),
+    'mist_orange': Glass((1.155, .987, .671), (.06, .06, .06), (.10, .45, .25, .20), 7., (.05, .25, .13), (-.065, -.012, .038), .10),
+    'mist_green': Glass((.780, 1.083, .823), (.08, .08, .08), (.05, .20, .35, .40), 7., (.25, .11, .18), (-.030, .0, .025), .20),
 }
 # The curve: light / (1 + light), with a contrast of 1.8 in front and middle grey where it was.
 _N, _TOP = 1.8, .995
 _MID = .18 * (.82 / .18) ** (1. / _N)
 SATURATED, WHITE = .90, .95             # linear values up to which a colour, and white, count as bright as they look
 GLOW, MOST, SPOT = 40000., 10000., 60.  # a lamp's light: by the glow around it, and not above; by being small
+GLARE = .03                             # the clipped area (the longer side = 1) at which half of that is left: a wall is no light
 LAMPS = .09                             # the light of all lamps together (by area, the longer side = 1) at which each has half
 RADIUS = .125                           # of the ring, as a part of the longer side, at 擴散半徑 35
 
@@ -112,7 +117,7 @@ def _light(linear, white, glare):
     dark = 1. - _step(.04, .10, around)
     saturated, plain = (_before(np.minimum(linear, limit)) for limit in (SATURATED, WHITE))
     light = (saturated + np.maximum(_step(.55, .90, low), lamp)[..., None] * (plain - saturated)
-             + ((glare - 1.) * end)[..., None] * plain)
+             + (end * ((glare - 1.) / (1. + float(end.sum()) / side ** 2 / GLARE)))[..., None] * plain)
     # How far the surroundings are bright themselves: a lamp is small. Taken from the fullest place nearby, or the edge of a window
     # and the seam of a dress would be small.
     crowd = _around(_step(.70, .95, luma / (white @ LUMA)), .03)
@@ -123,7 +128,10 @@ def _light(linear, white, glare):
     sunny = dark + (1. - dark) * _step(.5, 1.1, strength / (around + .02))      # by day the glow must be as bright as what is around
     extra = glow * (GLOW * lone ** 6 * sunny / (1. + strength * (GLOW / MOST)))[..., None]
     extra += full * (SPOT * lone ** 8 * dark / np.maximum(peak, 1e-4))[..., None]
-    extra *= np.maximum(_step(.70, .85, low), lamp)[..., None]
+    # From below white (an edit may have laid it a little lower) to white in steps that look equal: the first hundredth of such a
+    # light is a halo already.
+    clipped = np.maximum(np.clip((low - .60) / .24, 0., 1.), lamp)
+    extra *= ((np.exp(6. * clipped) - 1.) * np.float32(1. / (np.exp(6.) - 1.)))[..., None]
     return light, extra, lone
 
 
@@ -157,7 +165,7 @@ def _sun(extra, lone):
     strength, rows, cols = float(heat[y, x]), np.arange(power.shape[0], dtype=np.float64), np.arange(power.shape[1], dtype=np.float64)
     others = heat * (1. - np.exp(-.5 * ((rows - y) / (.05 * side)) ** 2)[:, None] * np.exp(-.5 * ((cols - x) / (.05 * side)) ** 2))
     # (several lamps of about the same strength have none: so it never jumps from one to the other either)
-    strength = float(smoothstep(15., 30., strength) * (1. - smoothstep(.15, .45, others.max() / max(strength, 1e-6))))
+    strength = float(smoothstep(np.log(10.), np.log(36.), np.log(max(strength, 1.))) * (1. - smoothstep(.15, .45, others.max() / max(strength, 1e-6))))
     if not strength:
         return None
     for _ in range(3):                                  # to its centre
