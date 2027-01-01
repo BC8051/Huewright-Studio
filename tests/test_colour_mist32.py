@@ -199,6 +199,36 @@ class Character(unittest.TestCase):
         ratios = [through(optics)[2] / through(optics)[0] for optics in FILTERS.values()]
         self.assertTrue(1.05 < ratios[0] < 1.15 and ratios[1] < .65 and .95 < ratios[2] < 1.1, ratios)
 
+    def test_a_blue_sky_at_its_end_turns_pale_and_not_lavender(self):
+        """Orange glass, measured: a sky of 199 217 242 is 210 218 225 with it. One step brighter its blue is clipped, and was 255 afterwards."""
+        def sky(*colour, optics=ORANGE):
+            return draw(np.rint(np.full((300, 450, 3), colour, np.float32) * 257).astype(np.uint16), optics)[150, 225] / 257
+        np.testing.assert_allclose(sky(199, 217, 242), (210, 218, 225), atol=5)
+        for colour in ((212, 228, 255), (225, 236, 255), (236, 243, 255)):
+            red, green, blue = sky(*colour)
+            self.assertLess(blue, 244)
+            self.assertLess(blue - red, .55 * (255 - colour[0]))
+            self.assertGreater(green, red - 2)                                      # (lavender has less green than red)
+        self.assertLess(sky(212, 228, 255, optics=GREEN)[2], 251)                   # towards cyan
+        self.assertLess(sky(255, 200, 20, optics=GREEN)[0], 250)                    # a yellow petal
+        # White and grey are not touched by that rule.
+        for optics in FILTERS.values():
+            self.assertGreater(sky(255, 255, 255, optics=optics).min(), 253)
+        np.testing.assert_allclose(*(sky(246, 246, 246, optics=optics)[1] for optics in (replace(GREEN, diffusion_amount=1e-4), Optics())), atol=.1)
+
+    def test_from_white_to_a_colour_at_its_end_there_is_no_crease(self):
+        along = np.linspace(0, 1, SIDE, dtype=np.float32)[None, :, None]
+        for end in ((.1, .3, 1), (1, .8, 0), (1, .05, .05), (.7, .85, 1)):
+            image = np.repeat(1 - along + along * np.float32(end), 300, 0)
+            image = np.rint(image * 65535).astype(np.uint16)
+            for name, optics in FILTERS.items():
+                row = draw(image, optics)[150].astype(np.float32) / 257
+                slopes = np.diff(row[row.min(1) > 25], axis=0)                      # (the code values themselves bend near black)
+                with self.subTest(name, end=end):
+                    self.assertLess(np.abs(slopes).max(), .6)                       # (a level in two pixels; the picture has a fourth)
+                    self.assertLess(np.abs(np.diff(slopes, axis=0)).max(), .15)
+            np.testing.assert_allclose(draw(image, replace(ORANGE, diffusion_amount=1e-4)) / 257., image / 257., atol=.05)
+
     def test_light_is_moved_and_not_added(self):
         image = landscape()
         for name, optics in FILTERS.items():
@@ -273,6 +303,8 @@ class Lamps(unittest.TestCase):
             strong = int(np.argmax(colour))
             self.assertGreater(light_[strong], .03)
             self.assertGreater(light_[strong], 4 * np.delete(light_, strong).max())
+            for optics in FILTERS.values():
+                self.assertGreater(draw(lamp(colour), optics)[250, 400, strong] / 257, 240)         # (and does not go dull)
 
     def test_windows_walls_paper_and_a_dress_are_none(self):
         for name, image in NO_LAMPS.items():

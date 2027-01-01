@@ -23,7 +23,9 @@ without each of them. It is not the maker's product and contains no data of the 
 How bright a clipped place was is not in the picture, and the halo depends on it. Three rules, none with a hard limit:
 
 1. A saturated colour (blue sky, yellow petal) counts as bright as it looks. In the first attempt a clipped blue channel was a blue lamp, and a meadow under
-   a blue sky turned violet.
+   a blue sky turned violet. The same holds for the light that goes straight through: the last part of a channel (from .82) is pressed together in a
+   colour, 1 counting as .93, and drawn apart again afterwards; the less, the closer to white. Without that a blue of 255 stayed 255 behind
+   orange glass, and the sky turned lavender. White and grey are not touched.
 2. Clipped white counts a little more; in orange and green several times, the less the larger the white area is.
 3. A lamp is small and clipped, and either the surroundings are dark or the lens itself has left a glow around it that is as bright as they are. The glow
    is read from the *darkest* place within 2 % (less the darkest within 6 %): light that reaches even there is the lens's. It gives the strength and the
@@ -46,20 +48,23 @@ How far off, code values of 255, red green blue, after one factor for the bright
 
 | Picture, filter | no filter | skeleton | now |
 | --- | --- | --- | --- |
-| windmill, blue | 9.4 11.5 16.7 | 3.6 3.8 4.2 | 3.5 3.6 4.0 |
-| windmill, orange | 12.6 2.3 22.1 | 2.9 2.1 4.4 | 2.9 2.1 4.4 |
-| windmill, green | 7.0 16.3 3.0 | 3.2 3.0 4.9 | 3.2 3.0 4.9 |
-| slope under a blue sky, blue | 14.7 14.3 24.4 | 6.1 7.0 29.3 | 4.9 4.8 5.8 |
+| windmill, blue | 9.4 11.5 16.7 | 3.6 3.8 4.2 | 3.5 3.6 4.1 |
+| windmill, orange | 12.6 2.3 22.1 | 2.9 2.1 4.4 | 2.9 2.1 4.1 |
+| windmill, green | 7.0 16.3 3.0 | 3.2 3.0 4.9 | 3.2 3.0 4.7 |
+| slope under a blue sky, blue | 14.7 14.3 24.4 | 6.1 7.0 29.3 | 5.0 4.9 5.9 |
 | street at night, blue | 22.1 23.4 35.0 | 14.7 16.7 18.9 | 9.3 8.2 10.0 |
 | sunset, blue | 19.2 12.9 7.7 | 18.3 12.9 6.8 | 15.3 10.5 6.5 |
 | autumn wood, orange | 6.5 6.1 10.4 | 7.4 4.8 5.1 | 6.4 4.8 5.2 |
-| sun behind a tree, orange | 11.4 8.1 12.4 | 8.9 7.8 12.5 | 7.2 6.5 10.7 |
-| sunflower, green | 32.5 24.0 21.3 | 17.1 11.7 25.5 | 16.5 14.8 22.6 |
-| cherry blossom, green | 19.5 17.0 16.5 | 16.6 12.9 15.6 | 16.5 12.7 14.8 |
+| sun behind a tree, orange | 11.4 8.1 12.4 | 8.9 7.8 12.5 | 7.2 6.5 10.8 |
+| sunflower, green | 32.5 24.0 21.3 | 17.1 11.7 25.5 | 15.4 14.8 22.5 |
+| cherry blossom, green | 19.5 17.0 16.5 | 16.6 12.9 15.6 | 16.6 12.7 14.8 |
 
 The windmill is the best of them: one camera position, all three filters. The others were taken one after the other by hand, with other exposures.
 
 Darkest 2 % of the windmill: none 35 37 29; blue 64 70 70, ours 61 66 65; orange 41 43 26, ours 45 42 23; green 36 50 37, ours 35 53 36.
+
+A blue sky, code values: windmill 199 217 242, with the real orange glass 210 218 225, ours 208 216 228. A RAW photo whose sky has a clipped blue (212 228 255):
+ours 221 228 240 (243 to 247 and lavender in the brighter parts before the rule for the direct light), green 199 232 247.
 
 The night without any factor, the light added around the street lamp (code values, real | ours):
 
@@ -82,12 +87,12 @@ the whole, also without AVX-512. No step above one level of 8 bits along the vei
 perspective come after the rendering: they cut and turn the ring with the picture. All maps come from the frame as it is at that point, with a new sky, petals,
 lens blur, lamps and a reference match on parts of a person; `maps_source` (the window's copy for the other effects) is not used.
 
-**Speed** (Linux, 2 cores, no GPU), a render against 黑柔擴散 of the same strength: 1560 px 280 to 350 ms against 150 to 190
-(1.8 times, 1.2 where nothing is bright; the maps take 170 to 250 ms at any size); 12 MP .85 s against .8; 24 MP 1.5 s against 1.55. Without AVX-512 1.8, 1.4 and
-1.1 to 1.3 times 黑柔擴散.
+**Speed** (Linux, 2 cores, no GPU), a render against 黑柔擴散 of the same strength: 1560 px 1.4 to 2
+times (190 to 400 ms against 150 to 200; the maps take 90 to 270 ms at any size); 12 MP 1.1 times, 24 MP 1.0 to 1.15. Where most of the frame is a blue sky at its end 1.5
+to 1.7 times at 12 MP and up to 1.5 at 24. Without AVX-512 1.8, 1.4 and 1.1 to 1.3 times, measured before the rule for the direct light.
 
 **Old edits.** 54 records with all effects, film looks, masks and lamps, each in both versions of glow, drawn by 3.2.0 before the filters
-(`de951ef`) and by this branch, in separate processes: 482 pictures (preview, drag, thumbnail, 100 % view, a part of it, TIFF), 108 records and 108 names of
+(`de951ef`) and by this branch at `fdb2a56` (since then only `colour_mist.py` has changed, which they do not enter), in separate processes: 482 pictures (preview, drag, thumbnail, 100 % view, a part of it, TIFF), 108 records and 108 names of
 thumbnails, 0 different (SHA-256). Lamps with depth and shafts of light were left out: the depth model is not on the machine.
 
 ## Known, not solved
