@@ -8,6 +8,7 @@ import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from threading import Event, Thread
 from time import monotonic, sleep
 import unittest
 from unittest.mock import patch
@@ -251,6 +252,33 @@ class Watching(Folder):
             self.until(count)
         self.assertEqual(self.told, [('saved', self.path, self.source)] * 2)
 
+    def test_nobody_is_kept_from_saving(self):
+        """On Windows a file cannot be replaced while anybody has it open, and `os.stat` opens it: the stand-in for Photoshop was
+        refused once in many runs of these tests (run 53095202234), and Photoshop would have been."""
+        stop, looks = Event(), []
+
+        def look():
+            while not stop.is_set():
+                looks.append(photoshop._state(self.path))
+        looking = Thread(target=look)
+        looking.start()
+        refused, beside = 0, self.folder / 'ps1.tmp'
+        try:
+            for size in range(1, 1501):
+                beside.write_bytes(bytes(size))
+                try:
+                    os.replace(beside, self.path)
+                except PermissionError:
+                    refused += 1
+        finally:
+            stop.set()
+            looking.join()
+        self.assertEqual(refused, 0, f'{len(looks)} looks')
+        self.assertGreater(len(set(looks)), 20)                     # (they did see the file change)
+        there = os.stat(self.path)
+        self.assertEqual(photoshop._state(self.path), (there.st_size, there.st_mtime_ns))       # (in the same units, asked either way)
+        self.assertIsNone(photoshop._state(self.folder / 'none.tif'))
+
     def test_saved_before_the_first_look(self):
         self.watch.pause = .2
         self.watch.add(self.path, self.source)
@@ -334,7 +362,8 @@ class Trip(versions32.Window):
             self.addCleanup(patched.stop)
 
     def launch(self, program, files):
-        self.started.append((program, list(files), subprocess.Popen([sys.executable, str(self.editor), self.mode, *map(str, files)], stdout=subprocess.PIPE)))
+        self.started.append((program, list(files), subprocess.Popen([sys.executable, str(self.editor), self.mode, *map(str, files)], stdout=subprocess.PIPE,
+                                                                   stderr=subprocess.STDOUT)))
 
     def names(self):
         return [shot.path.name for shot in self.w.photos]
@@ -347,7 +376,8 @@ class Trip(versions32.Window):
         self.until(lambda: len(self.started) > before and self.w.export_job is None, 'started')
         if mode != 'twice':
             self.addCleanup(self.started[-1][2].stdout.close)
-            self.assertEqual((self.started[-1][2].wait(60), self.started[-1][2].stdout.read().strip()), (0, b'done'))
+            code, said = self.started[-1][2].wait(60), self.started[-1][2].stdout.read().decode('utf-8', 'replace').strip()
+            self.assertEqual((code, said.splitlines()[-1:]), (0, ['done']), said)
 
     def opened(self, path):
         self.until(lambda: self.w.current is not None and self.w.current.path == path and self.w.current.photo is not None and not self.w.preview_running, f'{path} is shown')
