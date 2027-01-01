@@ -50,6 +50,7 @@ This version adds photo management (virtual copies, albums, snapshots, filters, 
 #### The picture
 - **Replace Sky**: use a sky photo of your own. Color temperature and brightness of the whole picture follow it, and the amount can be set. A gap that was missed can be added with a click. No sky pictures come with the program.
 - **Scene Effects**: petals, snow, sparks and rain, all drawn by the program. Set amount, size, direction, blur and color. They are placed in front of and behind things by depth, and keep off faces by default. The same photo gives the same result every time.
+- **Blue, Orange and Green Mist Style** (Optics › Optical Diffusion): imitations of blue, orange and green soft filters. Blue softens strongly and gives shadows a little blue; orange tints the whole photo warm orange and keeps blacks solid; green tints it pale green. Strength 50 is about one filter, 100 about two stacked. Color Ring adds a ring of colored light around the sun or a lamp and is off by default. They are modeled on measurements of published comparison photos, not on data from a filter maker, and are not promised to be identical.
 
 #### Lenses and cameras
 - **Lens corrections**: new for Olympus / OM System and Canon, with your own `.lcp` files, with the Lensfun database (1,480 lenses), and with manual distortion and manual vignetting.
