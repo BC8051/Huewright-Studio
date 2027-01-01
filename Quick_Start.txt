@@ -131,6 +131,7 @@ Note: Lens Blur is not at Lightroom's level yet. Hair and body edges can be blur
 4. Set Light Color by color temperature or with the color wheel. You can use up to four lights.
 5. To line a light up with a lamp, the sun or a window in the photo, click Snap to Nearest Bright Spot.
 6. To light a photo as in a studio, open Multiple Lights under Optics on the right edge. Click Add Light and drag it on the photo. Dim Ambient Light makes the lamps stand out, and Shadow Softness sets the edges of the shadows.
+7. For the look of a soft filter in front of the lens, use Optical Diffusion under Optics on the right edge. Choose Blue, Orange, Green or Black Mist Style and set Diffusion Strength. For the first three, 50 is about one filter. All of them are imitations.
 
 12. Apply edits to other photos
 ────────────────────────
