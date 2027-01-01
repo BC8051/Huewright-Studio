@@ -5,34 +5,52 @@ promised to equal the glass. What was measured, and how far off this is: docs/st
 
 What such a filter does
 -----------------------
-It colours the light that goes through (`THROUGH`) and sends a share of it astray (`SHARE`), most of it far: with a spread of a
-sixth of the picture's longer side and more. So the picture gets a veil that is brighter near bright places, and lamps get a
-wide halo. Light is moved, not added: what the halo has is missing where it came from. Blue scatters much and colours little;
+It colours the light that goes through (`Glass.through`) and sends a part of it astray (`Glass.share`), most of it far: with a
+spread of a sixth of the picture's longer side and more. So the picture gets a veil that is brighter near bright places, and lamps
+get a wide halo. Light is moved, not added: what the halo has is missing where it came from. Blue scatters much and colours little;
 orange and green colour much and scatter little.
 
 Where it is computed
 --------------------
 A filter sits before the lens; the light it mixes has not been through a tone curve yet. Mixed in the finished picture,
 blacks came out two to three times as milky as in the measured pictures. So the picture's light is taken back to about what it was
-(`_before`: a general curve of a camera, which also says that a clipped lamp was much brighter than white), mixed there, and
-brought forward again (`_after`). What is added to the picture is the difference between the two, so that an amount of 0, and
-a place where nothing changes, is the picture itself.
+(`_before`: a general curve of a camera), mixed there, and brought forward again (`_after`). What is added to the picture is the
+difference between the two: an amount of 0 is the picture itself.
 
-The slider
-----------
+How bright a clipped place was
+------------------------------
+The picture does not say, and the halo depends on it: a street lamp is some hundred times as bright as white paper.
+`_light` guesses, each step without a hard limit:
+1. A colour whose strongest channel is at its end (blue sky, yellow petal, red dress) is not brighter than white: it counts to `SATURATED`.
+2. White at its end counts a little more (`WHITE`), and as often as `Glass.glare` says: orange and green veil the picture more
+   against the light than elsewhere.
+3. A lamp is a clipped place that is small, and dark around; or one around which the lens itself has left a glow that reaches over
+   the darkest thing near it. That glow also tells the colour of the light, which the clipped place has lost. Paper, a dress and
+   a window have a hard edge and no such glow. The more light all lamps of a picture have together, the less each gets (`LAMPS`).
+
+The ring (`Optics.diffusion_ring`)
+----------------------------------
+Light that is reflected between the coated filter and the lens: a thin ring around the sun and a small disc on the other side of the
+middle of the picture, in the colour that the coating reflects. `_sun` looks for the one source that makes it: the strongest lamp by
+the rules above, small and round enough. Its strength goes to 0 with what makes it a lamp: a wall, a window, an evenly white sky has none.
+
+The sliders
+-----------
 擴散強度 50 is one filter, 100 is two on top of each other. 擴散半徑 35 is the spread that was measured (wide to normal lenses); more is
-what a longer lens does. Ring: 彩色光環, off unless asked for.
+what a longer lens does, for the ring too: its radius is an eighth of the longer side there, a half at 100.
+
+One picture at every size: all maps come from glow2's copy of the photo with 1100 px on the longer side.
 """
 from dataclasses import dataclass
 
 import cv2
 import numpy as np
 
-from .color import apply_cube, srgb_to_linear
+from .color import apply_cube, channel_max, channel_min, smoothstep, srgb_to_linear
 
 MODES = ('mist_blue', 'mist_orange', 'mist_green')
 LUMA = np.array([.2126, .7152, .0722], np.float32)
-# Spread of the scattered light: the shares of four Gaussian blurs, by their sigma as a part of the longer side.
+# Spread of the scattered light: the parts of four Gaussian blurs, by their sigma as a part of the longer side.
 SPREAD = (.012, .05, .15, .45)
 
 
@@ -41,49 +59,179 @@ class Glass:
     through: tuple          # colour of the light that passes, red green blue, with the luminance of a grey kept
     share: tuple            # how much of it is scattered
     tail: tuple             # how the scattered part is divided among `SPREAD`
+    glare: float            # how many times as bright as `WHITE` a clipped white is taken to be
+    ring: tuple             # light of the ring around a sun
+    shift: tuple            # its radius in each colour, as a part of the radius: a narrow rainbow
+    disc: float             # how much of the ring's light fills the circle inside it
 
 
 GLASS = {
-    'mist_blue': Glass((.986, .996, 1.083), (.29, .30, .33), (.10, .20, .52, .18)),
-    'mist_orange': Glass((1.155, .987, .671), (.06, .06, .06), (.10, .45, .25, .20)),
-    'mist_green': Glass((.780, 1.083, .823), (.08, .08, .08), (.05, .20, .35, .40)),
+    'mist_blue': Glass((.986, .996, 1.083), (.29, .30, .33), (.06, .22, .54, .18), 1., (.20, .11, .02), (-.015, .005, .02), .35),
+    'mist_orange': Glass((1.155, .987, .671), (.06, .06, .06), (.10, .45, .25, .20), 4., (.05, .25, .13), (-.065, -.012, .038), .10),
+    'mist_green': Glass((.780, 1.083, .823), (.08, .08, .08), (.05, .20, .35, .40), 5., (.25, .11, .18), (-.030, .0, .025), .20),
 }
+# The curve: light / (1 + light), with a contrast of 1.8 in front and middle grey where it was.
 _N, _TOP = 1.8, .995
 _MID = .18 * (.82 / .18) ** (1. / _N)
+SATURATED, WHITE = .90, .95             # linear values up to which a colour, and white, count as bright as they look
+GLOW, MOST, SPOT = 20000., 5000., 100.  # a lamp's light: by the glow around it, and not above; by being small
+LAMPS = .12                             # the light of all lamps together (by area, the longer side = 1) at which each has half
+RADIUS = .125                           # of the ring, as a part of the longer side, at 擴散半徑 35
 
 
 def _before(light):
     """About the light before the tone curve of a picture whose linear values are `light`."""
     light = np.clip(light, 0., _TOP)
-    return _MID * cv2.pow(light / (1. - light), 1. / _N)
+    light /= 1. - light
+    return np.float32(_MID) * light ** np.float32(1. / _N)
 
 
 def _after(light):
-    t = cv2.pow(light * np.float32(1. / _MID), _N)
-    return t / (1. + t)
+    light = (light * np.float32(1. / _MID)) ** np.float32(_N)
+    return light / (1. + light)
 
 
+def _reach(optics):
+    return 2. ** (2. * (optics.diffusion_radius - .35) / .65)
+
+
+# ------------------------------------------------------------------------------------------------ what shines, and how much
+def _light(linear, white, glare):
+    """(the light that falls on the filter without what lamps have beyond white; that; how alone each bright place is, 0 to 1), for the
+    linear values of the whole picture in small. `white`: the linear values that the edit gives to white. Steps 1 to 3 above."""
+    from .glow2 import _around, _sized, _step
+    shape, side = linear.shape[:2], max(linear.shape[:2])
+    full = linear / white
+    luma, peak, low = linear @ LUMA, channel_max(full), channel_min(full)
+    end = _step(.72, .95, low)
+    alone = _sized(1. - _step(.06, .22, _around(peak, .06)), shape)             # a coloured lamp, as in glow2._levels
+    lamp = np.maximum(end, _step(.60, .90, 1. - low / np.maximum(peak, 1e-4)) * _step(.72, .95, peak) * alone)
+    around = _sized(_around(luma, .16), shape)
+    dark = 1. - _step(.05, .18, around)
+    saturated, plain = (_before(np.minimum(linear, limit)) for limit in (SATURATED, WHITE))
+    light = (saturated + np.maximum(_step(.55, .90, low), lamp)[..., None] * (plain - saturated)
+             + ((glare - 1.) * end)[..., None] * plain)
+    # How far the surroundings are bright themselves: a lamp is small. Taken from the fullest place nearby, or the edge of a window
+    # and the seam of a dress would be small.
+    crowd = _around(_step(.70, .95, luma / (white @ LUMA)), .03)
+    lone = 1. - _sized(cv2.GaussianBlur(cv2.dilate(crowd, np.ones((15, 15), np.uint8)), (0, 0), 2.), shape)
+    lone = np.clip(lone, 0., 1.) ** 2
+    glow = _sized(_glow(np.minimum(plain, 1.), side), shape)
+    strength = channel_max(glow)
+    sunny = dark + (1. - dark) * _step(.5, 1.1, strength / (around + .02))      # by day the glow must be as bright as what is around
+    extra = glow * (GLOW * lone ** 4 * sunny / (1. + strength * (GLOW / MOST)))[..., None]
+    extra += full * (SPOT * lone ** 5 * dark / np.maximum(peak, 1e-4))[..., None]
+    extra *= lamp[..., None]
+    return light, extra, lone
+
+
+_NEXT = np.ones((3, 3), np.uint8)
+
+
+def _glow(light, side):
+    """The glow that the lens has left around a lamp: what the darkest place within 2 % has more than the darkest within 6 %.
+    None where that darkest place is as bright as a surface can be: the inside of a window, a cloud, a wall."""
+    def disc(radius):
+        radius = max(1, round(radius * size))
+        return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+    size = min(275, side)
+    h, w = light.shape[:2]
+    small = cv2.resize(light, (max(1, round(w * size / side)), max(1, round(h * size / side))), interpolation=cv2.INTER_AREA)
+    near = cv2.erode(small, disc(.02))
+    near = cv2.dilate(cv2.erode(near, _NEXT), _NEXT)        # (without the one pixel between the inside of a window and its edge)
+    far = cv2.dilate(cv2.erode(small, disc(.06)), disc(.04))
+    from .glow2 import _step
+    glow = np.maximum(near - far, 0.) * (1. - _step(.45, .80, cv2.dilate(near @ LUMA, _NEXT)))[..., None]
+    return cv2.GaussianBlur(glow, (0, 0), 2.)
+
+
+# ------------------------------------------------------------------------------------------------ the ring
+def _sun(extra, lone):
+    """(x, y, strength 0 to 1) of the one source that makes a ring, in pixels of the small copy; None without one."""
+    from .glow2 import _blur
+    side, power = max(extra.shape[:2]), (extra @ LUMA) * lone
+    heat = _blur(power, .01 * side)
+    y, x = np.unravel_index(int(np.argmax(heat)), heat.shape)
+    strength = float(smoothstep(10., 24., heat[y, x]))
+    if not strength:
+        return None
+    rows, cols = np.arange(power.shape[0], dtype=np.float64), np.arange(power.shape[1], dtype=np.float64)
+    for _ in range(3):                                  # to its centre
+        gauss = [np.exp(-.5 * ((axis - at) / (.03 * side)) ** 2) for axis, at in ((rows, y), (cols, x))]
+        part = power * gauss[0][:, None] * gauss[1]
+        total = part.sum()
+        y, x = part.sum(1) @ rows / total, part.sum(0) @ cols / total
+    down, along = rows - y, cols - x
+    spread = np.array([[part.sum(1) @ down ** 2, down @ part @ along], [0., part.sum(0) @ along ** 2]]) / total
+    thin, long = np.linalg.eigvalsh(spread, UPLO='U') + .1
+    strength *= float(smoothstep(.10, .25, thin / long))        # a tube is no sun
+    return (float(x), float(y), strength) if strength else None
+
+
+def _ring(shape, sun, glass, reach):
+    """The light of ring and ghost, three channels. Measured: the centre lies between the sun and the middle of the picture, the side
+    towards the sun is brighter, the outer edge is sharp and the inner one soft."""
+    h, w = shape
+    x, y, strength = sun
+    to_x, to_y = .5 * w - .5 - x, .5 * h - .5 - y
+    radius = RADIUS * reach * max(h, w)
+    across, down = np.arange(w, dtype=np.float32) - np.float32(x + .4 * to_x), np.arange(h, dtype=np.float32) - np.float32(y + .4 * to_y)
+    away = np.sqrt(across ** 2 + down[:, None] ** 2)
+    aside = np.hypot(to_x, to_y)
+    lean = .5 * min(1., aside / (.05 * max(h, w))) / max(aside, 1e-6)
+    side = 1. - lean * (across * to_x + down[:, None] * to_y) / np.maximum(away, 1e-3)
+    light = np.empty((h, w, 3), np.float32)
+    ghost = np.sqrt((across - np.float32(1.3 * to_x)) ** 2 + (down[:, None] - np.float32(1.3 * to_y)) ** 2) / (.1 * radius)
+    ghost = .8 / (1. + np.minimum(ghost, 9.) ** 8)
+    for channel, (colour, shift) in enumerate(zip(glass.ring, glass.shift)):
+        at = away / radius - 1. - shift
+        inside = (.75 - .5 * glass.disc) * np.exp(-.5 * (at / .030) ** 2) + .25 * np.exp(np.minimum(at, 0.) / .10) + .5 * glass.disc
+        line = np.where(at < 0., inside, np.exp(-.5 * (at / .022) ** 2))
+        light[..., channel] = colour * strength * (line * side + ghost)
+    return light
+
+
+# ------------------------------------------------------------------------------------------------ the filter on a frame
 @dataclass
 class Field:
-    """The scattered light of one frame. `apply` mixes it into rows of it."""
-    optics: object
+    """The light that a frame gets from elsewhere, and the part of its own that stays. `apply` mixes them in rows of it."""
+    stays: np.ndarray
     planes: tuple
 
     def apply(self, result, shape, y, stop, cols=None, mask=None):
         from .imaging import scale_map
-        glass, filters = GLASS[self.optics.diffusion_mode], 2. * self.optics.diffusion_amount
-        stays = (1. - np.array(glass.share, np.float32)) ** filters
-        through = np.array(glass.through, np.float32) ** filters
-        astray = np.stack([scale_map(plane, shape, y, stop, cols) for plane in self.planes], axis=-1)
-        was = _before(result)
-        change = _after(through * (stays * was + (1. - stays) * np.maximum(astray, 0.))) - _after(was)
+        light = _before(result)
+        light *= self.stays
+        for channel, plane in enumerate(self.planes):
+            light[..., channel] += scale_map(plane, shape, y, stop, cols)
+        change = _after(light)
+        change -= np.clip(result, 0., _TOP)             # (_after(_before()) of it)
         if mask is not None:
             change *= np.clip(scale_map(mask, shape, y, stop, cols), 0., 1.)[..., None]
-        return result + change
+        change += result
+        return change
 
 
 def active(optics):
     return bool(optics.diffusion_amount and optics.diffusion_mode in MODES)
+
+
+def _seen(image, cube, relight=None, parts=None):
+    """(the edited picture in small, linear; the linear values of its white)."""
+    from . import glow2
+    small = glow2._reduced(image)
+    linear = srgb_to_linear(apply_cube(small, cube) if parts is None else parts.whole(small, cube))
+    if relight is not None:
+        linear = relight(linear)
+    return np.clip(linear, 0., 1.).astype(np.float32), srgb_to_linear(np.clip(cube[-1, -1, -1], .6, 1.)).astype(np.float32)
+
+
+def ring_source(image, cube, optics, relight=None, parts=None):
+    """Where the ring of these settings would have its sun, and how strong: (x, y, strength), x and y as parts of the frame's width and
+    height. None: this picture has none. Costs about as much as `field`."""
+    linear, white = _seen(image, cube, relight, parts)
+    sun = _sun(*_light(linear, white, 1.)[1:])
+    return None if sun is None else ((sun[0] + .5) / linear.shape[1], (sun[1] + .5) / linear.shape[0], sun[2])
 
 
 def field(image, cube, optics, relight=None, parts=None):
@@ -91,13 +239,19 @@ def field(image, cube, optics, relight=None, parts=None):
     if not active(optics):
         return None
     from PIL import Image
-    from . import glow2
-    small = glow2._reduced(image)
-    linear = srgb_to_linear(apply_cube(small, cube) if parts is None else parts.whole(small, cube))
-    if relight is not None:
-        linear = np.clip(relight(linear), 0., 1.)
-    light = _before(linear.astype(np.float32))
-    side, reach = max(light.shape[:2]), 2. ** (2. * (optics.diffusion_radius - .35) / .65)
-    spread = sum(part * glow2._blur(light, max(.55, sigma * reach * side))
-                 for part, sigma in zip(GLASS[optics.diffusion_mode].tail, SPREAD))
-    return Field(optics, tuple(Image.fromarray(plane) for plane in cv2.split(spread)))
+    from .glow2 import _blur
+    glass, filters, reach = GLASS[optics.diffusion_mode], 2. * optics.diffusion_amount, _reach(optics)
+    linear, white = _seen(image, cube, relight, parts)
+    side = max(linear.shape[:2])
+    light, extra, lone = _light(linear, white, glass.glare)
+    together = float((extra @ LUMA).sum(dtype=np.float64)) / side ** 2
+    light += extra * np.float32(1. / (1. + together / LAMPS))
+    through = np.array(glass.through, np.float32) ** filters
+    stays = through * (1. - np.array(glass.share, np.float32)) ** filters
+    spread = sum(part * _blur(light, max(.55, sigma * reach * side)) for part, sigma in zip(glass.tail, SPREAD))
+    spread = np.maximum(spread, 0.) * (through - stays)
+    if optics.diffusion_ring:
+        sun = _sun(extra, lone)
+        if sun is not None:
+            spread += _ring(spread.shape[:2], sun, glass, reach) * np.float32(filters * optics.diffusion_ring)
+    return Field(stays, tuple(Image.fromarray(plane) for plane in cv2.split(spread)))
