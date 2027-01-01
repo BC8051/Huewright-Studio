@@ -617,7 +617,7 @@ def decode_state(encoded, notes=None, path=None):
                # (a later version than this build knows is drawn as the latest it knows; `newer_features` says so)
                light_model=2 if studio_lights and _bounded(optics.get('light_model'), 1, (1, 99)) >= 2 else 1,
                light_ambient=_bounded(optics.get('light_ambient'), 0., (0., 1.)) if studio_lights else 0.,
-               diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
+               diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in (*DIFFUSION_MODES, *colour_mist.MODES)
                else 'black_mist',
                diffusion_ring=_bounded(optics.get('diffusion_ring'), 0., (0., 1.)),
                diffusion_scope=optics['diffusion_scope'] if optics.get('diffusion_scope') in AI_MASK_LABELS else ''),
