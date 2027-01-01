@@ -3046,7 +3046,7 @@
     "整張染成暖橘，柔光弱，黑色仍然紮實。強度 50 約等於一片濾鏡，100 約等於兩片疊用。": "Tints the whole photo warm orange with little softening; blacks stay solid. Strength 50 is about one filter, 100 about two stacked.",
     "整張淡綠，藍天偏青，柔光弱。強度 50 約等於一片濾鏡，100 約等於兩片疊用。": "Tints the whole photo pale green, blue skies lean toward cyan, little softening. Strength 50 is about one filter, 100 about two stacked.",
     "藍柔、橘柔、綠柔仿彩色的柔光濾鏡，依公開的對照照片模擬，和實際的濾鏡不完全相同。藍柔：柔光強，暗部帶一點藍並變淡，整體色偏輕。橘柔：整張染成暖橘，柔光弱，黑色仍然紮實。綠柔：整張淡綠，藍天偏青，柔光弱。": "Blue, Orange and Green Mist imitate colored soft filters. They are modeled on published comparison photos and are not identical to real filters. Blue: strong softening, shadows turn a little blue and fade, the overall cast is light. Orange: the whole photo turns warm orange, little softening, blacks stay solid. Green: the whole photo turns pale green, blue skies lean toward cyan, little softening.",
-    "強光源（太陽、燈）在畫面裡時，繞著它的彩色光環；大小跟著擴散半徑。找不到強光源時不會出現。": "A colored ring around a strong light (the sun, a lamp) in the picture. Its size follows Spread Radius. Where no strong light is found, there is no ring."
+    "畫面裡有單獨一個強光源（例如太陽）時，繞著它的彩色光環；大小跟著擴散半徑。沒有強光源，或有好幾個一樣亮的，就不會出現。": "A colored ring around a single strong light in the picture, such as the sun. Its size follows Spread Radius. Without a strong light, or with several equally bright ones, there is no ring."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -6095,6 +6095,6 @@
     "整張染成暖橘，柔光弱，黑色仍然紮實。強度 50 約等於一片濾鏡，100 約等於兩片疊用。": "整张染成暖橘，柔光弱，黑色仍然扎实。强度 50 约等于一片滤镜，100 约等于两片叠用。",
     "整張淡綠，藍天偏青，柔光弱。強度 50 約等於一片濾鏡，100 約等於兩片疊用。": "整张淡绿，蓝天偏青，柔光弱。强度 50 约等于一片滤镜，100 约等于两片叠用。",
     "藍柔、橘柔、綠柔仿彩色的柔光濾鏡，依公開的對照照片模擬，和實際的濾鏡不完全相同。藍柔：柔光強，暗部帶一點藍並變淡，整體色偏輕。橘柔：整張染成暖橘，柔光弱，黑色仍然紮實。綠柔：整張淡綠，藍天偏青，柔光弱。": "蓝柔、橘柔、绿柔仿彩色的柔光滤镜，依公开的对照照片模拟，和实际的滤镜不完全相同。蓝柔：柔光强，暗部带一点蓝并变淡，整体色偏轻。橘柔：整张染成暖橘，柔光弱，黑色仍然扎实。绿柔：整张淡绿，蓝天偏青，柔光弱。",
-    "強光源（太陽、燈）在畫面裡時，繞著它的彩色光環；大小跟著擴散半徑。找不到強光源時不會出現。": "强光源（太阳、灯）在画面里时，绕着它的彩色光环；大小跟着扩散半径。找不到强光源时不会出现。"
+    "畫面裡有單獨一個強光源（例如太陽）時，繞著它的彩色光環；大小跟著擴散半徑。沒有強光源，或有好幾個一樣亮的，就不會出現。": "画面里有单独一个强光源（例如太阳）时，绕着它的彩色光环；大小跟着扩散半径。没有强光源，或有好几个一样亮的，就不会出现。"
   }
 }

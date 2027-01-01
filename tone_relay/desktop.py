@@ -1566,7 +1566,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             self.optical_knobs[key] = knob
             controls.addWidget(knob)
         self.ring_knob = self.optical_knobs['diffusion_ring']
-        set_tooltip(self.ring_knob, '強光源（太陽、燈）在畫面裡時，繞著它的彩色光環；大小跟著擴散半徑。找不到強光源時不會出現。')
+        set_tooltip(self.ring_knob, '畫面裡有單獨一個強光源（例如太陽）時，繞著它的彩色光環；大小跟著擴散半徑。沒有強光源，或有好幾個一樣亮的，就不會出現。')
         self.ring_knob.hide()
         controls.addSpacing(8)
         reset = button('重設光學效果', lambda: self._reset_grade_group('optical'), 'Quiet')
