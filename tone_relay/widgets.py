@@ -100,6 +100,27 @@ def label(text='', role='', wrap=False):
         widget.setObjectName(role)
     return widget
 
+
+class RowLabel(QLabel):
+    """A line whose row keeps its height whatever is written there. Chinese text comes from another font than Latin and is 3 px
+    higher: a row with a file name or a processor's name only got lower, and the photo above it was fitted anew."""
+    def __init__(self, text='', role=''):
+        super().__init__(text)
+        if role:
+            self.setObjectName(role)
+
+    def _as_high(self, hint):
+        margins = self.contentsMargins()
+        line = self.fontMetrics().size(0, '照片Ag').height() + margins.top() + margins.bottom() + 2 * self.margin()
+        return hint.expandedTo(QSize(0, line))
+
+    def sizeHint(self):
+        return self._as_high(super().sizeHint())
+
+    def minimumSizeHint(self):
+        return self._as_high(super().minimumSizeHint())
+
+
 def photo_pixmap(values, max_side=None):
     rgb = np.ascontiguousarray((values >> 8).astype(np.uint8))
     h, w = rgb.shape[:2]
