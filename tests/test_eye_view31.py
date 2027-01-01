@@ -438,7 +438,9 @@ class Off(Window):
         self.key('Y')
         self.assertTrue(own.view_bar.isVisible())
         self.assertFalse(w.photo_controls.isVisible() or own.grid_bar.isVisible())
-        self.assertEqual(own.view.height(), height)                                 # (the picture's place stays)
+        self.assertEqual(own.view.height(), height,                                 # (the picture's place stays; 581 of 584 on that host)
+                         dict(progress=w.progress.isVisible(), busy=len(w.busy_jobs), status=w.status.height(), bar=own.view_bar.height(),
+                              jobs=[getattr(job[0].work, '__qualname__', repr(job[0].work)) for job in w.jobs.values()]))
         self.key('Y')
         self.assertEqual(w.canvas.height(), height)
 
@@ -455,6 +457,20 @@ class Off(Window):
                 self.assertEqual(w.progress.width(), 74)
                 self.assertGreaterEqual(w.progress.height(), 12)                    # (it is still to be seen)
         w.progress.hide()
+        # Nor does it move with what the row says: Chinese text is 3 px higher than Latin, and on a Mac nothing else in the row was Chinese.
+        was = {line: line.text() for line in (w.engine_status, w.file_status, w.status)}
+        try:
+            for line in was:
+                line.setText('GPU')
+            self.spin(.05)
+            self.assertEqual((w.canvas.height(), w.progress.parentWidget().height()), (height, row))
+            for text in ('預覽處理完成', 'p0001.jpg', ''):
+                w.status.setText(text)
+                self.spin(.05)
+                self.assertEqual((w.canvas.height(), w.progress.parentWidget().height()), (height, row), text)
+        finally:
+            for line, text in was.items():
+                line.setText(text)
 
 
 class Grid(Window):
@@ -558,7 +574,8 @@ class Grid(Window):
         self.engine.gate.clear()
         self.key('Y')
         self.spin(.1)
-        self.assertLessEqual(len(w.jobs), w.eyes.pool.maxThreadCount() + 1)
+        names = [getattr(job[0].work, '__qualname__', repr(job[0].work)) for job in w.jobs.values()]
+        self.assertLessEqual(len(w.eyes.running), w.eyes.pool.maxThreadCount() + 1, names)     # (the window may have other work: 3 of 2 once)
         self.assertLessEqual(w.eyes.pool.maxThreadCount(), 3)
         self.key('Y')
         self.wait(lambda: not w.jobs, 'stopped, though the search never answers')

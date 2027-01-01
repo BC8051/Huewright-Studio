@@ -26,7 +26,7 @@ import numpy as np                      # noqa: E402
 from PIL import Image                   # noqa: E402
 import tifffile                         # noqa: E402
 
-from tone_relay import (camera_look, capture_info, compare_view, eyes, fuji_settings, lens_move, lens_sources, look_thumbnail, match_region,     # noqa: E402
+from tone_relay import (colour_mist, camera_look, capture_info, compare_view, eyes, fuji_settings, lens_move, lens_sources, look_thumbnail, match_region,     # noqa: E402
                         model_store, photo_facts, scene_effects, sky_store, social_export)
 from tone_relay.color import Color, fit_match                               # noqa: E402
 from tone_relay.color_gpu import accelerator                                # noqa: E402
@@ -64,6 +64,7 @@ def features(sky, frame):
         dark=EditSettings(raw=replace(LEGACY, vignetting=-70., distortion=-40.)),
         turned=EditSettings(geometry=Geometry(turns=1, flip=True, angle=5., vertical=10.), crop=(.2, .2, .7, .7)),
         noise=EditSettings(optics=Optics(denoise=.5, denoise_order=2, masks=(LightMask('subject', (0., 0.), (1., 1.), exposure=.5),))),
+        **{kind: EditSettings(optics=Optics(diffusion_mode=kind, diffusion_amount=.8, diffusion_radius=.9, diffusion_ring=1.)) for kind in colour_mist.MODES},
         glow=EditSettings(optics=Optics(glow=.4, halation=.3, diffusion_amount=.3, clarity=.3, dehaze=.2, grain=.3, glow_model=2)),
         face=EditSettings(portrait=replace(Retouch(smooth=.5, eye_veins=.5), eye_shadow=.6, eye_liner=.6, eye_lashes=.6, iris_tint=.5, face_form=.6, shape=Reshape(jaw=.3),
                                            people=(((.5, .5), (('smooth', .9),)),))),

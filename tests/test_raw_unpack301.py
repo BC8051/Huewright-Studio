@@ -5,6 +5,7 @@ of the helper a few lines of Python that answer as it does. The real helper runs
 tests/raw_unpack_smoke.py, and here too where TR_RAW_PACKED or TR_RAW_QA names a folder with them."""
 import os
 from pathlib import Path
+import re
 import struct
 import sys
 import tempfile
@@ -122,7 +123,10 @@ class PackedFiles(unittest.TestCase):
         path = self.nikon()
         head = f'{{"width": {WIDTH}, "height": {HEIGHT}, "black": 1008, "white": 16383, "decoder": "test"}}\n'.encode()
         size = 2 * WIDTH * HEIGHT
-        cases = {'nothing': 'pass', 'an exit code': 'sys.exit(4)', 'a crash': 'import os; os.abort()',
+        # Ended by a signal that leaves no crash report: os.abort() made macOS show "Python quit unexpectedly" at every run of
+        # the suite on a Mac with a screen (the owner's M4, 2026-12-31), which read as a fault of the program. Windows has no such signal.
+        crash = 'import os; os.abort()' if os.name == 'nt' else 'import os, signal; os.kill(os.getpid(), signal.SIGKILL)'
+        cases = {'nothing': 'pass', 'an exit code': 'sys.exit(4)', 'a crash': crash,
                  'too little': f'out.write({head!r} + bytes({size - 1}))', 'too much': f'out.write({head!r} + bytes({size + 1}))',
                  'all of it, and an exit code': f'out.write({head!r} + bytes({size})); out.flush(); sys.exit(4)',
                  'no JSON': f'out.write(b"hello\\n" + bytes({size}))',
@@ -134,6 +138,15 @@ class PackedFiles(unittest.TestCase):
                 with self.assertLogs(raw_unpack._LOG, 'WARNING'), self.assertRaises(failures.UnsupportedRaw) as told:
                     imaging.load_photo(path, 60)
                 self.assertIn('Nikon HE', str(told.exception))
+
+    def test_no_test_asks_macos_for_a_crash_report(self):
+        """A process that a test ends on purpose by abort or a fault brings up the system's crash window on a Mac."""
+        asks = re.compile(r'os\.abort\(\)|faulthandler\._(read_null|sigsegv|sigabrt|fatal_error|stack_overflow)|SIGABRT|SIGSEGV|SIGBUS')
+        allowed = {('test_crash_log28.py', 'faulthandler._read_null()')}             # in a session of ctypes.WinDLL: Windows alone
+        here = Path(__file__)                   # (this file names them above and here; its one use is for Windows alone)
+        found = {(path.name, line.strip()) for path in here.parent.glob('*.py') if path != here
+                 for line in path.read_text(encoding='utf-8').splitlines() if asks.search(line)}
+        self.assertEqual({(name, line) for name, line in found if not any(name == file and line.startswith(start) for file, start in allowed)}, set())
 
     def test_a_helper_that_does_not_end_is_ended(self):
         self.helper('import time; time.sleep(60)')

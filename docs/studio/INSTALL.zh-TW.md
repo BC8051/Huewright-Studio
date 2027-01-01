@@ -2,9 +2,9 @@
 
 **繁體中文** · [简体中文](INSTALL.zh-CN.md) · [English](INSTALL.en.md)
 
-## Huewright Studio 3.1.0 · Build 31000（原名 ToneRelay）
+## Huewright Studio 3.2.0 · Build 32000（原名 ToneRelay）
 
-新功能與改動見 [3.1.0 版本說明](RELEASE-3.1.0.md)；3.0 的新介面、新功能與教學見 [3.0.0 版本說明](RELEASE-3.0.0.md)。
+新功能與改動見 [3.2.0 版本說明](RELEASE-3.2.0.md)；3.1 的見 [3.1.0 版本說明](RELEASE-3.1.0.md)；3.0 的新介面、新功能與教學見 [3.0.0 版本說明](RELEASE-3.0.0.md)。
 
 ### 下載與開啟
 
@@ -12,17 +12,17 @@
 
 | 電腦 | 下載檔 | 開啟方式 |
 | --- | --- | --- |
-| Mac（M 系列 Apple 晶片，macOS 13 以上） | `Huewright_3.1.0_Mac_AppleSilicon.zip` | 解壓後開啟 `Huewright.app` |
-| Mac（Intel，macOS 14 以上） | `Huewright_3.1.0_Mac_Intel.zip` | 解壓後開啟 `Huewright.app` |
-| Windows 10／11（64 位元） | `Huewright_3.1.0_Windows_x64.zip` | 整個資料夾解壓後開啟 `Huewright.exe` |
+| Mac（M 系列 Apple 晶片，macOS 13 以上） | `Huewright_3.2.0_Mac_AppleSilicon.zip` | 解壓後開啟 `Huewright.app` |
+| Mac（Intel，macOS 14 以上） | `Huewright_3.2.0_Mac_Intel.zip` | 解壓後開啟 `Huewright.app` |
+| Windows 10／11（64 位元） | `Huewright_3.2.0_Windows_x64.zip` | 整個資料夾解壓後開啟 `Huewright.exe` |
 
 - **Mac 第一次開啟被擋下**：Mac 版採 ad-hoc 簽章，沒有經過 Apple 公證。請到「系統設定 › 隱私權與安全性」，確認名稱是 Huewright 後按「強制打開」。
 - **Windows 第一次開啟被擋下**：Windows 版沒有程式碼簽章。若出現「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」。
 
-### 從 3.0 升級
+### 從 3.0 或 3.1 升級
 
 1. 關閉 Huewright，備份資料夾（位置見下表）和照片旁邊的 XMP。
-2. 把 ZIP 解壓到新的資料夾，開啟新版。3.0 和 3.1 用同一個資料夾，編輯會直接出現。
+2. 把 ZIP 解壓到新的資料夾，開啟新版。3.0、3.1 和 3.2 用同一個資料夾，編輯會直接出現。
 3. 3.1 會把編輯、評分、旗標和標籤存到照片旁邊的 `.xmp`；以前編輯過的照片，在打開它的資料夾時補上。原始照片不會被改寫。不想要的話，到「偏好設定」（Ctrl+,）關閉「編輯時自動把設定存到照片旁邊（XMP）」。
 
 ### 從 2.4.0 或更早的版本升級
@@ -36,7 +36,7 @@
 
 ### 資料放在哪裡
 
-| 電腦 | 3.0、3.1 的資料夾 | 2.4 以前的資料夾 |
+| 電腦 | 3.0、3.1、3.2 的資料夾 | 2.4 以前的資料夾 |
 | --- | --- | --- |
 | Mac | `~/Library/Application Support/Huewright/Data` | `~/Library/Application Support/ToneRelay/拾色 RAW · ToneRelay` |
 | Windows | `%LOCALAPPDATA%\Huewright\Data` | `%LOCALAPPDATA%\ToneRelay\拾色 RAW · ToneRelay` |
@@ -59,6 +59,7 @@
 
 ### 回到舊版
 
+- **退回 3.1**：關閉 3.2，開啟 3.1。編輯都還在，但 3.2 的新功能不會作用；虛擬副本、快照、相簿和規則在 3.1 看不到，回到 3.2 時還在。在 3.1 繼續編輯某張照片，那張照片 3.2 才有的設定會消失。
 - **退回 3.0**：關閉 3.1，開啟 3.0。編輯都還在，但 3.1 的新功能不會作用，用過這些功能的照片樣子會不同。照片旁邊的 `.xmp` 可以留著。
 - **退回 2.4 或更早的版本**：關閉新版，開啟原本的舊版。升級前的編輯還在它自己的資料夾裡；被新版改寫過的 XMP，請用升級前的備份還原。新版的資料留在自己的資料夾，之後還能再用。
 

@@ -2,7 +2,7 @@
 
 柔光, 暖色光暈 (and the film panel's 紅色光暈), 多尺度輝光 and 黑柔擴散 are computed here while `Optics.glow_model` is 2.
 Version 1 (imaging._spatial_maps, bloom.py, optical_diffusion.py) stays as it was, to the bit, for the photos that have it.
-Orton 柔焦 and 微光擴散 are the same in both versions.
+Orton 柔焦 and 微光擴散 are the same in both versions, and so are 藍柔, 橘柔 and 綠柔 (colour_mist.py).
 
 What was wrong with version 1
 -----------------------------
@@ -45,7 +45,8 @@ One photo has one version (`Optics.glow_model`), for its own effects and for the
    under the pointer), makes it version 2. When the last glow is taken away it is version 1 again.
 2. A photo that has glow keeps its version, whatever is added or changed: one of 3.0.1 or earlier stays with version 1, also the
    halation of a film look put on it later, until 改用新版光暈 is pressed (one step, can be undone). One exception, without
-   effect on what is there: Orton or 微光擴散 alone look the same in both, so a first other glow beside them is version 2.
+   effect on what is there: Orton, 微光擴散, 藍柔, 橘柔 or 綠柔 alone look the same in both, so a first other glow beside them is version 2.
+   Another kind of 光學擴散 is no first glow: an older photo's 黑柔擴散 that is made 藍柔 and 黑柔擴散 again looks as it did.
 3. A drag is one edit, from where it began: a slider pulled to 0 and up again before it is let go changes no version.
 4. Copied settings (`pasted`): glow that stays on the photo keeps its version, and pasted glow is then drawn by that one.
    Where no glow stays, the pasted glow brings its own version along, old or new: it looks as on the photo it came from.
@@ -275,7 +276,7 @@ def _light(optics):
 
 
 def _own(optics):
-    """Whether the two versions draw the photo's own effects differently (Orton and 微光擴散 are the same in both)."""
+    """Whether the two versions draw the photo's own effects differently (the other kinds of 光學擴散 are the same in both)."""
     return _light(optics) or bool(optics.diffusion_amount and optics.diffusion_mode == 'black_mist')
 
 

@@ -35,7 +35,7 @@ from .scene_effects import EffectEdit
 from .relight import (LightShafts, StudioLight, apply_light, apply_procedural_shafts, apply_studio_light, light_field,
                       procedural_shaft_field, shaft_grid, shaft_uses_depth, shaft_uses_subject,
                       studio_active, studio_fields, studio_needs_depth, studio_needs_subject)
-from . import denoise_order, glow2, lens_checked, lens_makers, lens_sources, mask_grade, raw_clean, raw_denoise, relight2
+from . import colour_mist, denoise_order, glow2, lens_checked, lens_makers, lens_sources, mask_grade, raw_clean, raw_denoise, relight2
 from .raw_develop import _embedded_preview, develop_camera_raw, note_time, three_channels
 from . import raw_exposure
 from . import camera_updates, cameras, raw_container, raw_unpack, tiff_photos
@@ -634,6 +634,8 @@ class Optics:
     sky: SkyEdit = SkyEdit()
     # 3.2: petals, snow, sparks or rain (scene_effects.py). Not in a record while there are none.
     scene_effects: EffectEdit = EffectEdit()
+    # 3.2: the coloured ring around the sun, with the filters of colour_mist.py only. Not in a record while it is 0.
+    diffusion_ring: float = 0.
 
     @property
     def active(self):
@@ -1693,9 +1695,13 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             diffusion_mask = Image.fromarray(selected)
         else:
             optics = replace(optics, diffusion_amount=0.)
-    glowing = glow2.fields(image, cube, optics, (lambda linear: _apply_lighting(
-        linear, optics, light, studio, rays, linear.shape[:2], 0, len(linear), lamps=lamps)) if lit else None, parts)
+    lighted = (lambda linear: _apply_lighting(
+        linear, optics, light, studio, rays, linear.shape[:2], 0, len(linear), lamps=lamps)) if lit else None
+    glowing = glow2.fields(image, cube, optics, lighted, parts)
+    misted = colour_mist.field(image, cube, optics, lighted, parts)
     optics = glow2.without(optics)
+    if misted is not None:
+        optics = replace(optics, diffusion_amount=0.)
     glow, halo, clarity, haze, grain, bloom, diffusion = _spatial_maps(image, cube, optics, light, studio, rays,
                                                                        small=maps_source, lamps=lamps, parts=parts)
     texture_sigma = max(.60, max(h, w) * .00072)
@@ -1753,7 +1759,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             much = mask_grade.amount('clarity', optics.clarity, enabled_masks, covers)
             result = result + ((lightness - base) * much * weight * .88)[..., None]
         if (glow is not None or optics.vignette or lit_masks or haze is not None or bloom is not None
-                or lit or diffusion is not None or glowing is not None):
+                or lit or diffusion is not None or glowing is not None or misted is not None):
             result = srgb_to_linear(result)
             if haze is not None:
                 veil = scale_map(haze, (h, w), y, stop, cols)
@@ -1777,6 +1783,8 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
                 field = np.stack([scale_map(channel, (h, w), y, stop, cols) for channel in diffusion], axis=-1)
                 alpha = scale_map(diffusion_mask, (h, w), y, stop, cols) if diffusion_mask is not None else None
                 result = apply_diffusion(result, field, optics.diffusion_mode, optics.diffusion_amount, mask=alpha)
+            if misted is not None:
+                result = misted.apply(result, (h, w), y, stop, cols, diffusion_mask)
             if optics.vignette:
                 falloff = smoothstep(edge0, edge1, (xx if cols is None else xx[cols])[None, :] + yy[y:stop, None])
                 result *= 1 - falloff[..., None] * optics.vignette * .72

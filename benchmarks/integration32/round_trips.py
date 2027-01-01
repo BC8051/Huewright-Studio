@@ -18,7 +18,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import random_edits as made                                                                                    # noqa: E402
-from tone_relay import adobe, copy_settings, sidecar                                                           # noqa: E402
+from tone_relay import colour_mist, adobe, copy_settings, sidecar                                                           # noqa: E402
 from tone_relay.edit_state import CatalogMark, EditSettings, EditStore, decode_state, encode_state, file_signature     # noqa: E402
 from tone_relay.photo_copies import path_of                                                                    # noqa: E402
 from tone_relay.retouch import EYE_LOOK                                                                        # noqa: E402
@@ -38,7 +38,8 @@ def old(state):
     mine = state.portrait
     return replace(
         state, portrait=replace(mine, people=(), face_form=0., **EYE_LOOK, shape=replace(mine.shape, people=()), v2=replace(mine.v2, people=())),
-        optics=replace(state.optics, sky=type(state.optics.sky)(), scene_effects=type(state.optics.scene_effects)(), denoise_order=1),
+        optics=replace(state.optics, sky=type(state.optics.sky)(), scene_effects=type(state.optics.scene_effects)(), denoise_order=1, diffusion_ring=0.,
+                       diffusion_mode='black_mist' if state.optics.diffusion_mode in colour_mist.MODES else state.optics.diffusion_mode),
         raw=replace(state.raw, lens_profile='', lens_numbers='', vignetting=0., vignetting_midpoint=50., camera_colours=''),
         match_regions=tuple(part for part in state.match_regions if part[0] != '@'))
 

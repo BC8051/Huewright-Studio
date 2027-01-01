@@ -171,9 +171,11 @@ class Dog(Base):
     def test_idle_in_the_event_loop_with_nothing_running_is_left_alone(self):
         """A display that sleeps naps the frontmost application too: late ticks, the application "active"."""
         dog = self.dog()
-        threading.Timer(1.1, dog.stop).start()              # (before this thread goes on: reading the file below is
-        dog.beat(True, sys._getframe())                     # Python code of its own, and that is a stall again)
-        sleep(1.2)                                              # this frame runs the "loop" and waits in it
+        ended = threading.Lock()                            # (a lock, not a second sleep: a host that holds the process
+        ended.acquire()                                     # for a moment makes the timer late, and this thread was
+        threading.Timer(1.1, lambda: (dog.stop(), ended.release())).start()    # reading the file below before the watch
+        dog.beat(True, sys._getframe())                     # had ended: Python code of its own, and that is a stall)
+        ended.acquire()                                         # this frame runs the "loop" and waits in it: one native call
         self.assertEqual((dog.dumps, self.text()), (0, ''))
 
     def test_idle_in_the_event_loop_while_the_process_works_is_a_stall(self):

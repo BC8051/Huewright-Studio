@@ -2396,7 +2396,7 @@
     "branch": "integration/3.2",
     "base": "integration/3.1 @ 5ee92b5",
     "owner": "2026-12-31 05:39 Tokyo: 現在開始進行整合跟深度測試",
-    "status": "merged and tested on Linux; hosts of the last commit pending; no package, no release, not in main",
+    "status": "merged and tested; four hosts green at f4a5723 (run 52983852220) and at 9adc80c; two tests of test_eye_view31 failed once on Apple silicon at 9a6f7cb, cause not known; no package, no release, not in main",
     "merged": [
       "fix/3.1.1 17626e0",
       "feature/3.2-library dd1f30a",
@@ -2408,7 +2408,10 @@
     ],
     "repairs_here": [
       "f7adf9b eyes, spots and face form in the file of a photo nobody opened",
-      "4668429 eyes on a photo of a few pixels; test of a file Photoshop is still writing"
+      "4668429 eyes on a photo of a few pixels; test of a file Photoshop is still writing",
+      "9adc80c test of two frames that exchange names (Windows)",
+      "d1987ef idle test of the watch (Apple silicon, cause inferred)",
+      "persons looked for again when the manual vignetting changes (window against batch, 0.04 of 255)"
     ],
     "evidence": "docs/studio/INTEGRATION-3.2.md; branch qa/3.2-state for the paused first round",
     "tests": [
@@ -2418,10 +2421,25 @@
       "walk.py 20 rounds, 7200 steps: 0 faults",
       "closing.py 11 runs: 0 faults",
       "seam tests on Linux: test_seams32, test_library_seams32, test_qa32_pixels, test_qa32_records, test_qa32_window, test_all_together32 passed",
-      "hosts run 52837905989 at adc3568: Ubuntu, Windows, Intel Mac passed; Apple silicon not run (no host)"
+      "hosts run 52837905989 at adc3568: Ubuntu, Windows, Intel Mac passed; Apple silicon not run (no host)",
+      "hosts run 52871438964 at 37b850a: Ubuntu, Intel Mac passed; Windows failed test_qa32_records...stays_given_up twice (a fault of the test, shown by run 52909250504; test changed); Apple silicon failed test_stall_watch28...is_left_alone once (timing test of 2.8, not looked into)",
+      "hosts run 52909855543 at 9adc80c: all four passed (Ubuntu, Windows, Intel Mac, Apple silicon)",
+      "second round by two test agents on 9adc80c: see docs/studio/INTEGRATION-3.2.md; one fault (vignetting and the persons kept in the window), repaired",
+      "hosts run 52933182798 at 9a6f7cb: Ubuntu, Windows, Intel Mac passed; Apple silicon (3rd attempt) failed test_eye_view31 Grid...leaving_stops_it and Off...where_they_belong",
+      "owner's M4 at c0c9061: 3422 tests, 1 failure test_compare32.Window.test_they_are_what_the_single_view_shows; alone 5 of 5 passed",
+      "hosts run 52983852220 at f4a5723: all four passed (Apple silicon in the second attempt); the M4's test_compare32 was the test (0c5bbf0), 5 of 5 there after"
     ],
     "not_tested": "whole suite on the commits after adc3568 until the next host run; Apple silicon; real Photoshop, card, phone, trackpad, Lightroom; physical M4 and RTX 3080; packages",
-    "next": "four hosts on the head; then the owner decides about the release",
+    "next": "the owner decides about the release; the two tests of the eyes name their jobs when they fail again",
     "rollback": "revert the merges"
+  },
+  "release_320": {
+    "title": "Huewright Studio 3.2.0 · Build 32000",
+    "owner_word": "2027-01-01 06:32 (Tokyo): 你先打草稿",
+    "branch": "integration/3.2 -> release/3.2.0",
+    "workflow": ".github/workflows/release-32.yml, [release-320], a draft only; the owner publishes",
+    "status": "version, notes, changelogs, README, install guides and quick starts written in three languages; waits for the hosted run of this commit on all four hosts, whose number and commit go into the workflow before the packages are built",
+    "not_done": "README tutorials for the features of 3.2 (only the feature table, downloads, going back and the history are brought up to date); screenshots are still those of 3.0.0",
+    "after": "README and docs/readme to main once v3.2.0 is public; update centre checked against the public release"
   }
 }

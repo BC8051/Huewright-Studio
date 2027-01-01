@@ -11,7 +11,7 @@
 
 ![Huewright Studio 3.0 編輯畫面](docs/readme/3.0/zh-TW/02-edit.jpg)
 
-> 本頁說明適用於正式版 **3.1.0（Build 31000）**；截圖取自 3.0.0，畫面大致相同，但看不到 3.1 新增的按鈕。範例照片來源見文末。
+> 本頁說明適用於正式版 **3.2.0（Build 32000）**；截圖取自 3.0.0，畫面大致相同，但看不到 3.1 和 3.2 新增的按鈕。範例照片來源見文末。
 
 ## 目錄
 
@@ -40,6 +40,9 @@
 | **AI 移除與修復** | 圈起路人、電線或雜物，由本機模型補上背景；計算時可以先修別張照片 |
 | **鏡頭模糊（實驗性）** | 依本機深度分析產生散景 |
 | **多光源打光** | 替照片加上最多四盞燈，可壓暗環境光，並投出影子 |
+| **照片管理** | 虛擬副本、相簿、步驟與快照、依拍攝資料篩選與排序、相似照片分組、兩張並排比較、從記憶卡匯入、客戶選片 |
+| **匯出** | 一次匯出多個版本；白邊、補邊、拼圖與前後對照；Display P3、Adobe RGB；在 Photoshop 編輯並帶回 |
+| **人像與畫面** | 多人合照分人修、角色色彩範本、眼妝、臉部立體、換天空、花瓣／雪／火花／雨、藍柔／橘柔／綠柔 |
 | **創意光束** | 七種光效，最多四盞光源，寬度、強度與顏色都可調 |
 | **保護編輯** | 編輯目錄每日備份、較早的 XMP 版本、照片改名或搬移後沿用編輯 |
 | **匯出** | JPEG、PNG、TIFF、WebP、PSD、DNG；可設定尺寸、銳利化、浮水印與中繼資料 |
@@ -52,9 +55,9 @@
 
 | 電腦 | 下載檔 | 開啟方式 |
 | --- | --- | --- |
-| Mac（M 系列 Apple 晶片） | `Huewright_3.1.0_Mac_AppleSilicon.zip` | 解壓後開啟 `Huewright.app` |
-| Mac（Intel） | `Huewright_3.1.0_Mac_Intel.zip` | 解壓後開啟 `Huewright.app` |
-| Windows 10／11（64 位元） | `Huewright_3.1.0_Windows_x64.zip` | **整個資料夾**解壓後開啟 `Huewright.exe` |
+| Mac（M 系列 Apple 晶片） | `Huewright_3.2.0_Mac_AppleSilicon.zip` | 解壓後開啟 `Huewright.app` |
+| Mac（Intel） | `Huewright_3.2.0_Mac_Intel.zip` | 解壓後開啟 `Huewright.app` |
+| Windows 10／11（64 位元） | `Huewright_3.2.0_Windows_x64.zip` | **整個資料夾**解壓後開啟 `Huewright.exe` |
 
 系統需求：Apple 晶片版需 macOS 13 以上，Intel 版需 macOS 14 以上；Windows ARM64 沒有原生版。
 
@@ -77,10 +80,10 @@ Windows 版沒有程式碼簽章。若出現「Windows 已保護您的電腦」�
 
 ### 回復到舊版
 
-- **退回 3.0**：3.0 和 3.1 用同一個資料夾，編輯都還在，但 3.1 的新功能不會作用，用過這些功能的照片樣子會不同。
+- **退回 3.1 或 3.0**：3.0、3.1 和 3.2 用同一個資料夾，編輯都還在，但新版才有的功能不會作用，用過這些功能的照片樣子會不同。3.2 的虛擬副本、快照、相簿和規則在舊版看不到，回到 3.2 時還在。
 - **退回 2.4 或更早的版本**：升級前的編輯還在它自己的資料夾裡。
 
-關閉 Huewright，再開啟原本的舊版。被新版改寫過的 XMP，請用第 1 步的備份還原。資料放在哪裡，見[安裝說明](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/INSTALL.zh-TW.md)。
+關閉 Huewright，再開啟原本的舊版。被新版改寫過的 XMP，請用第 1 步的備份還原。資料放在哪裡，見[安裝說明](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/INSTALL.zh-TW.md)。
 
 ### 核對下載檔
 
@@ -88,9 +91,9 @@ Windows 版沒有程式碼簽章。若出現「Windows 已保護您的電腦」�
 
 ```bash
 # macOS
-shasum -a 256 Huewright_3.1.0_Mac_AppleSilicon.zip
+shasum -a 256 Huewright_3.2.0_Mac_AppleSilicon.zip
 # Windows（PowerShell）
-Get-FileHash Huewright_3.1.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash Huewright_3.2.0_Windows_x64.zip -Algorithm SHA256
 ```
 
 ## 使用教學
@@ -217,6 +220,7 @@ Get-FileHash Huewright_3.1.0_Windows_x64.zip -Algorithm SHA256
 4. 「光色」可用色溫或色輪自訂，最多四盞光源。
 5. 光源要對準照片裡的燈、太陽或窗戶時，按「吸附到最近的亮處」。
 6. 要像攝影棚一樣打光，用右緣「光學」裡的 **多光源**：按「新增光源」，在照片上拖曳位置；「壓暗環境光」讓燈更明顯，「陰影柔和度」調整影子的邊緣。
+7. 要像在鏡頭前加柔光濾鏡，用右緣「光學」裡的 **光學擴散**：選藍柔、橘柔、綠柔或黑柔擴散，再調「擴散強度」。前三種的 50 約等於一片濾鏡，都是仿效的效果。
 
 ### 12. 把調整套到其他照片
 
@@ -291,11 +295,24 @@ Mac 上的 Ctrl 為 ⌘。完整清單在程式裡按 **?**。
 - 「AI 去雜毛」偶爾會動到失焦的樹葉或牆面，使用後請放大檢查。
 - Mac 版沒有 Apple 公證，Windows 版沒有程式碼簽章；實體 Apple M4 與 NVIDIA RTX 3080 的完整驗收尚未完成。
 
-完整清單見 [3.1.0](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.md#已知限制) 與 [3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.md#已知限制) 的「已知限制」。
+完整清單見 [3.2.0](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/RELEASE-3.2.0.md#已知限制)、[3.1.0](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.md#已知限制) 與 [3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.md#已知限制) 的「已知限制」。
 
 ## 更新記錄
 
 完整說明與 SHA-256 請看各版本的 [Release 頁面](https://github.com/BC8051/Huewright-Studio/releases)。
+
+### 3.2.0 · Build 32000（2027-01-01）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.2.0) · [完整說明](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/RELEASE-3.2.0.md)
+
+**新增**
+- 照片管理：虛擬副本、相簿、步驟與快照、篩選與排序、相似照片分組、兩張並排（Alt+C）、從記憶卡匯入、客戶選片。
+- 匯出：一次多個版本、社群版面與拼圖、Display P3 與 Adobe RGB、在 Photoshop 編輯。
+- 人像與畫面：多人合照分人修、角色色彩範本、眼妝、臉部立體、換天空、場景特效、仿彩色柔光濾鏡的藍柔／橘柔／綠柔。
+- 直方圖底下的拍攝參數；Olympus、Canon、`.lcp`、Lensfun 與手動的鏡頭校正；富士機內設定。
+
+**修正**
+- AI 降噪加 AI 遮罩、創意光束的預覽和匯出不一致；`.ORI` 打不開；修復計算中關閉程式不會先問等。
+
+以前編輯過的照片，匯出的檔案不變。
 
 ### 3.1.0 · Build 31000（2026-12-30）· [下載](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.1.0) · [完整說明](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.md)
 

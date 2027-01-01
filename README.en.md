@@ -11,7 +11,7 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 
 ![Huewright Studio 3.0, Edit page](docs/readme/3.0/en/02-edit.jpg)
 
-> The text on this page is for the stable release **3.1.0 (Build 31000)**. The screenshots are from 3.0.0: most of it looks the same, but the buttons new in 3.1 are missing. Sources of the sample photos are listed at the end.
+> The text on this page is for the stable release **3.2.0 (Build 32000)**. The screenshots are from 3.0.0: most of it looks the same, but the buttons new in 3.1 and 3.2 are missing. Sources of the sample photos are listed at the end.
 
 ## Contents
 
@@ -40,6 +40,9 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 | **AI Removal & Repair** | Draw round passers-by, wires or clutter and an on-device model fills in the background; you can work on another photo meanwhile |
 | **Lens Blur (experimental)** | Bokeh from on-device depth estimation |
 | **Multiple Lights** | Add up to four lamps to a photo, dim the ambient light and cast shadows |
+| **Photo management** | Virtual copies, albums, steps and snapshots, filter and sort by capture data, groups of similar photos, two photos side by side, import from a memory card, client selection |
+| **Export** | Several versions at once; borders, padding, collages and before/after pictures; Display P3 and Adobe RGB; edit in Photoshop and bring the result back |
+| **Portrait and picture** | One person of several, character colors, eye makeup, face form, sky replacement, petals / snow / sparks / rain, blue / orange / green mist |
 | **Creative Rays** | Seven light effects with up to four lights; adjustable width, intensity and color |
 | **Protecting your edits** | A daily backup of the edit catalog, earlier XMP versions, and edits that follow renamed or moved photos |
 | **Export** | JPEG, PNG, TIFF, WebP, PSD and DNG, with size, sharpening, watermark and metadata settings |
@@ -52,9 +55,9 @@ Download the ZIP for your computer from the [**latest release**](https://github.
 
 | Computer | File | How to open |
 | --- | --- | --- |
-| Mac with Apple silicon (M series) | `Huewright_3.1.0_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
-| Mac with Intel | `Huewright_3.1.0_Mac_Intel.zip` | Extract, then open `Huewright.app` |
-| Windows 10/11 (64-bit) | `Huewright_3.1.0_Windows_x64.zip` | Extract the **whole folder**, then open `Huewright.exe` |
+| Mac with Apple silicon (M series) | `Huewright_3.2.0_Mac_AppleSilicon.zip` | Extract, then open `Huewright.app` |
+| Mac with Intel | `Huewright_3.2.0_Mac_Intel.zip` | Extract, then open `Huewright.app` |
+| Windows 10/11 (64-bit) | `Huewright_3.2.0_Windows_x64.zip` | Extract the **whole folder**, then open `Huewright.exe` |
 
 You need macOS 13 or later for Apple silicon and macOS 14 or later for Intel. There is no native Windows ARM64 build.
 
@@ -77,10 +80,10 @@ Versions from before the rename (ToneRelay) are not notified of this update, so 
 
 ### Rolling back
 
-- **Back to 3.0**: 3.0 and 3.1 use the same folder, so your edits are still there. The new features of 3.1 have no effect in 3.0, and photos that use them will look different.
+- **Back to 3.1 or 3.0**: 3.0, 3.1 and 3.2 use the same folder, so your edits are still there. Features that only the newer version has have no effect, and photos that use them will look different. The virtual copies, snapshots, albums and rules of 3.2 are not shown by the older versions and are there again when you return to 3.2.
 - **Back to 2.4 or earlier**: your edits from before the upgrade are still in its own folder.
 
-Quit Huewright and open the old version. Restore XMP files that the new version has rewritten from the backup of step 1. The [installation guide](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/INSTALL.en.md) says where the data is.
+Quit Huewright and open the old version. Restore XMP files that the new version has rewritten from the backup of step 1. The [installation guide](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/INSTALL.en.md) says where the data is.
 
 ### Checking a download
 
@@ -88,9 +91,9 @@ Each release page lists the SHA-256 of its ZIPs. Check yours with:
 
 ```bash
 # macOS
-shasum -a 256 Huewright_3.1.0_Mac_AppleSilicon.zip
+shasum -a 256 Huewright_3.2.0_Mac_AppleSilicon.zip
 # Windows (PowerShell)
-Get-FileHash Huewright_3.1.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash Huewright_3.2.0_Windows_x64.zip -Algorithm SHA256
 ```
 
 ## Tutorial
@@ -217,6 +220,7 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 4. Set Light Color by color temperature or with the color wheel. You can use up to four lights.
 5. To line a light up with a lamp, the sun or a window in the photo, click Snap to Nearest Bright Spot.
 6. To light a photo as in a studio, open **Multiple Lights** under Optics on the right edge. Click Add Light and drag it on the photo. Dim Ambient Light makes the lamps stand out, and Shadow Softness sets the edges of the shadows.
+7. For the look of a soft filter in front of the lens, use **Optical Diffusion** under Optics on the right edge. Choose Blue, Orange, Green or Black Mist Style and set Diffusion Strength. For the first three, 50 is about one filter. All of them are imitations.
 
 ### 12. Apply edits to other photos
 
@@ -291,11 +295,24 @@ On a Mac, Ctrl is ⌘. Press **?** in the app for the full list.
 - AI Stray Hair Removal now and then changes blurred leaves or a wall. Check the result at 100%.
 - The Mac app is not notarized and the Windows app is not code-signed. Full acceptance on a physical Apple M4 and an NVIDIA RTX 3080 is still open.
 
-The complete lists are in the release notes of [3.1.0](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.en.md#known-limitations) and [3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#known-limitations).
+The complete lists are in the release notes of [3.2.0](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/RELEASE-3.2.0.en.md#known-limitations), [3.1.0](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.en.md#known-limitations) and [3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#known-limitations).
 
 ## Release history
 
 Full notes and SHA-256 values are on each [release page](https://github.com/BC8051/Huewright-Studio/releases).
+
+### 3.2.0 · Build 32000 (2027-01-01) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.2.0) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/RELEASE-3.2.0.en.md)
+
+**New**
+- Photo management: virtual copies, albums, steps and snapshots, filter and sort, groups of similar photos, Side by Side (Alt+C), import from a memory card, client selection.
+- Export: several versions at once, layouts and collages for social media, Display P3 and Adobe RGB, Edit in Photoshop.
+- Portrait and picture: one person of several, character colors, eye makeup, face form, sky replacement, scene effects, and blue, orange and green mist in the manner of colored soft filters.
+- Capture data under the histogram; lens corrections for Olympus and Canon, from `.lcp` files and Lensfun, and manual ones; Fujifilm camera settings.
+
+**Fixed**
+- Preview and export differed with AI denoise plus an AI mask and with Creative Rays; `.ORI` files could not be opened; closing during a repair did not ask first; and more.
+
+Photos you edited before export to the same files.
 
 ### 3.1.0 · Build 31000 (2026-12-30) · [Download](https://github.com/BC8051/Huewright-Studio/releases/tag/v3.1.0) · [Full notes](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.en.md)
 
