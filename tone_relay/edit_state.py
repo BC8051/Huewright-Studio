@@ -18,7 +18,7 @@ import zlib
 
 import numpy as np
 
-from . import (albums, camera_updates, cameras, denoise_order, eye_look, frame_change, glow2, lens_checked, lens_curves, mask_grade, one_person,
+from . import (albums, camera_updates, cameras, colour_mist, denoise_order, eye_look, frame_change, glow2, lens_checked, lens_curves, mask_grade, one_person,
                open_rules, photo_copies, photo_prints, snapshots)
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
@@ -335,11 +335,12 @@ def _load_grade(data):
 # lens_profile 1: lens numbers that are not the file's (lens_sources.py); an earlier build does not correct the lens then
 # camera_colours 1: colours from a downloaded data file (camera_updates.py); an earlier build has those it knows
 # match 2: a reference match on parts of the person (match_region.py); an earlier build lays it on the whole photo
+# colour_mist 1: 藍柔, 橘柔 and 綠柔 (colour_mist.py); an earlier build draws 黑柔擴散 of the same strength
 # people 1: settings of single persons, or a match on one person (one_person.py); an earlier build leaves them out, and lays
 #   that match on everybody
 FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
             'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1, 'lens_profile': 1, 'camera_colours': 1,
-            'people': 1, 'face_form': 1, 'sky': 1, 'scene_effects': 1, 'eye_look': 1}
+            'people': 1, 'face_form': 1, 'sky': 1, 'scene_effects': 1, 'eye_look': 1, 'colour_mist': 1}
 
 
 def feature_levels(state):
@@ -375,6 +376,8 @@ def feature_levels(state):
         levels['sky'] = 1
     if state.optics.scene_effects.active:
         levels['scene_effects'] = 1
+    if colour_mist.active(state.optics):
+        levels['colour_mist'] = 1
     if state.portrait.face_form:
         levels['face_form'] = 1
     if eye_look.used(state.portrait):
@@ -448,7 +451,7 @@ def _pack_raw(raw):
 def _pack_optics(optics):
     data = asdict(optics)
     # (left out at their defaults: records, and the names of kept thumbnails taken from them, stay as they were)
-    for name in ('light_model', 'light_ambient', 'glow_model', 'denoise_order'):
+    for name in ('light_model', 'light_ambient', 'glow_model', 'denoise_order', 'diffusion_ring'):
         if data[name] == getattr(Optics(), name):
             del data[name]
     if optics.sky.active:
@@ -604,7 +607,8 @@ def decode_state(encoded, notes=None, path=None):
         _load_grade(data.get('grade', {})),
         Optics(**_fields(Optics, optics, ('masks', 'studio_lights', 'light_shafts',
                                          'diffusion_mode', 'diffusion_scope', 'lens', 'rays', 'denoise_detail',
-                                         'light_model', 'light_ambient', 'glow_model', 'denoise_order', 'sky', 'scene_effects'), optics_limits),
+                                         'light_model', 'light_ambient', 'glow_model', 'denoise_order', 'sky', 'scene_effects',
+                                         'diffusion_ring'), optics_limits),
                lens=lens_blur, rays=rays, sky=decode_sky(optics.get('sky')), scene_effects=decode_effects(optics.get('scene_effects')),
                # A record from before the detail setting: its denoised photo stays as it was (0); a photo that
                # never used the denoise has the default, so that it does not count as edited.
@@ -615,6 +619,7 @@ def decode_state(encoded, notes=None, path=None):
                light_ambient=_bounded(optics.get('light_ambient'), 0., (0., 1.)) if studio_lights else 0.,
                diffusion_mode=optics['diffusion_mode'] if optics.get('diffusion_mode') in DIFFUSION_MODES
                else 'black_mist',
+               diffusion_ring=_bounded(optics.get('diffusion_ring'), 0., (0., 1.)),
                diffusion_scope=optics['diffusion_scope'] if optics.get('diffusion_scope') in AI_MASK_LABELS else ''),
         retouch,
         strokes, _load_match(data.get('match')),

@@ -2,16 +2,18 @@
 import cv2
 import numpy as np
 
+from . import colour_mist
 from .color import exposure_luminance, smoothstep
 
 
-DIFFUSION_MODES = ('orton', 'black_mist', 'glimmer')
+OWN_MODES = ('orton', 'black_mist', 'glimmer')
+DIFFUSION_MODES = (*OWN_MODES, *colour_mist.MODES)        # (those are drawn by colour_mist.py)
 _LUMA = np.array([.2126, .7152, .0722], dtype=np.float32)
 
 
 def diffusion_field(linear_rgb, mode, radius):
     """Build the three channels of an image-space diffusion field."""
-    if mode not in DIFFUSION_MODES:
+    if mode not in OWN_MODES:
         raise ValueError('Unknown optical diffusion mode')
     rgb = np.clip(np.asarray(linear_rgb, dtype=np.float32), 0., 1.)
     sigma = max(.55, max(rgb.shape[:2]) * (.003 + .030 * radius))
@@ -31,7 +33,7 @@ def apply_diffusion(linear_rgb, scaled_field, mode, amount, *, mask=None):
     """Composite a diffusion field into the matching output tile in linear light."""
     if not amount:
         return linear_rgb
-    if mode not in DIFFUSION_MODES:
+    if mode not in OWN_MODES:
         raise ValueError('Unknown optical diffusion mode')
     base = np.clip(linear_rgb, 0., 1.)
     field = np.clip(scaled_field, 0., 1.)
