@@ -1,6 +1,6 @@
 """藍柔, 橘柔 and 綠柔 (3.2, colour_mist.py) in the window: choosing one, 彩色光環, what is kept and copied of them, and that the
 preview, the view at 100 %, the file, a batch and the small pictures of a photo all have the same filter. What the filters look like
-is not tested here (test_colour_mist32.py)."""
+is not tested here."""
 from dataclasses import replace
 import json
 import os
