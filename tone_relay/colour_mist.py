@@ -21,7 +21,8 @@ How bright a clipped place was
 ------------------------------
 The picture does not say, and the halo depends on it: a street lamp is some hundred times as bright as white paper.
 `_light` guesses, each step without a hard limit:
-1. A colour whose strongest channel is at its end (blue sky, yellow petal, red dress) is not brighter than white: it counts to `SATURATED`.
+1. A colour whose strongest channel is at its end (blue sky, yellow petal, red dress) is not brighter than white: it counts to
+   `SATURATED` for the light that is scattered, and little more for the light that goes straight through (`_bent`).
 2. White at its end counts a little more (`WHITE`), and up to as often as `Glass.glare` says: orange and green veil the picture
    more against the light than elsewhere. The larger the white area, the less: an overexposed wall is no light.
 3. A lamp is far brighter than white. It is a clipped place that is small, and either the surroundings are dark, or the lens itself
@@ -80,6 +81,7 @@ GLASS = {
 _N, _TOP = 1.8, .995
 _MID = .18 * (.82 / .18) ** (1. / _N)
 SATURATED, WHITE = .90, .95             # linear values up to which a colour, and white, count as bright as they look
+ENDS, BEND = .82, 2.2                   # where the last part of a channel begins; 1 counts as .93 there, in a colour
 GLOW, MOST, SPOT = 40000., 10000., 60.  # a lamp's light: by the glow around it, and not above; by being small
 GLARE = .03                             # the clipped area (the longer side = 1) at which half of that is left: a wall is no light
 LAMPS = .09                             # the light of all lamps together (by area, the longer side = 1) at which each has half
@@ -96,6 +98,19 @@ def _before(light):
 def _after(light):
     light = (light * np.float32(1. / _MID)) ** np.float32(_N)
     return light / (1. + light)
+
+
+def _bent(value, bend):
+    """Rule 1 for the light that goes straight through: the last part of a channel of a colour that is not white, pressed together.
+    `bend` 0: none of it, for white."""
+    over = np.maximum(value - ENDS, 0.)
+    return value - bend * over * over
+
+
+def _unbent(value, bend):
+    """The way back."""
+    over = np.maximum(value - ENDS, 0.)
+    return value - over + 2. * over / (1. + np.sqrt(np.maximum(1. - 4. * bend * over, 0.)))
 
 
 def _reach(optics):
@@ -121,7 +136,10 @@ def _light(linear, white, glare):
     wall = (glare - 1.) / (1. + float(end.sum()) / side ** 2 / GLARE)
     light = _times(saturated, 1. - as_white) + _times(plain, as_white + wall * end)
     clipped = np.maximum(np.clip((low - .60) / .24, 0., 1.), lamp)              # (an edit may have laid white a little lower)
-    there = clipped > 0.
+    # A lamp: in the dark, or with a glow that by day is as bright as what is around. Only at these places from here on.
+    around, glow = _sized(_around(luma, .16), shape), _sized(_glow(np.minimum(plain, 1.), side), shape)
+    strength = channel_max(glow)
+    there = (clipped > 0.) & ((around < .10) | (strength > .5 * (around + .02)))
     if not there.any():
         return light, None, None
     # How far the surroundings are bright themselves: a lamp is small. Taken from the fullest place nearby, or the edge of a window
@@ -129,14 +147,11 @@ def _light(linear, white, glare):
     crowd = _around(_step(.70, .95, luma / (white @ LUMA)), .03)
     lone = 1. - _sized(cv2.GaussianBlur(cv2.dilate(crowd, np.ones((15, 15), np.uint8)), (0, 0), 2.), shape)
     lone = np.clip(lone, 0., 1.) ** 2
-    around, glow = _sized(_around(luma, .16), shape), _sized(_glow(np.minimum(plain, 1.), side), shape)
-    # Only at these places from here on. From nearly white to white it grows in steps that look equal: the first hundredth of such
-    # a light is a halo already.
-    small, around, glow, full, peak = lone[there], around[there], glow[there], full[there], peak[there]
+    small, around, glow, strength, full, peak = (each[there] for each in (lone, around, glow, strength, full, peak))
+    # From nearly white to white it grows in steps that look equal: the first hundredth of such a light is a halo already.
     begun = (np.exp(6. * clipped[there]) - 1.) * np.float32(1. / (np.exp(6.) - 1.))
     dark = 1. - _step(.04, .10, around)
-    strength = glow.max(1)
-    sunny = dark + (1. - dark) * _step(.5, 1.1, strength / (around + .02))      # by day the glow must be as bright as what is around
+    sunny = dark + (1. - dark) * _step(.5, 1.1, strength / (around + .02))
     colour = (glow / np.maximum(strength, 1e-6)[:, None]) ** np.float32(.65)    # (measured: paler than that darkest place)
     extra = np.zeros_like(linear)
     extra[there] = (colour * (begun * strength * GLOW * small ** 6 * sunny / (1. + strength * (GLOW / MOST)))[:, None]
@@ -224,12 +239,23 @@ class Field:
 
     def apply(self, result, shape, y, stop, cols=None, mask=None):
         from .imaging import scale_map
-        light = _before(result)
+        own = np.clip(result, 0., _TOP)
+        high, low = channel_max(own), channel_min(own)
+        # A blue of 1 in a sky is not seven times as bright as white: through orange glass it would stay 1, and the sky turn lavender.
+        ends = np.flatnonzero((high > ENDS) & (low < .98 * high))
+        seen = own
+        if len(ends):
+            bend = BEND * smoothstep(.02, .18, 1. - low.ravel()[ends] / high.ravel()[ends])[:, None]
+            seen = own.copy()
+            seen.reshape(-1, 3)[ends] = _bent(own.reshape(-1, 3)[ends], bend)
+        light = _before(seen)
         light *= self.stays
         for channel, plane in enumerate(self.planes):
             light[..., channel] += scale_map(plane, shape, y, stop, cols)
         change = _after(light)
-        change -= np.clip(result, 0., _TOP)             # (_after(_before()) of it)
+        if len(ends):
+            change.reshape(-1, 3)[ends] = _unbent(change.reshape(-1, 3)[ends], bend)
+        change -= own                                   # (nothing, where no light goes or comes)
         if mask is not None:
             change *= np.clip(scale_map(mask, shape, y, stop, cols), 0., 1.)[..., None]
         change += result
