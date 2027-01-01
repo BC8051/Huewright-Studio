@@ -142,7 +142,7 @@ from .light_gizmo import LightGizmo
 from .studio_controls import StudioControls, entry_open
 from .tool_search import ToolSearch
 from .update_center import UpdateCenter
-from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, STYLE, guard_wheel, label, menu_action, photo_image,
+from .widgets import (Canvas, DetailImage, Histogram, Knob, Palette, RowLabel, STYLE, guard_wheel, label, menu_action, photo_image,
                       photo_pixmap, reduced_image, release_button, thumbnail_icon)
 from .workspace_style import WORKSPACE_STYLE
 from .workspace import Rail, SOURCES, TOOLS, WORKSPACE_MODE_STYLE
@@ -1505,7 +1505,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         bar.setContentsMargins(13, 4, 13, 4)
         self.file_status = label('尚未載入照片', 'Meta')
         self.file_status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.status = label('就緒', 'Meta')
+        self.status = RowLabel('就緒', 'Meta')       # (it holds the height of this row)
         self.engine_status = label(accelerator.label(), 'Meta')
         self.progress = QProgressBar()
         self.progress.setRange(0, 0)
