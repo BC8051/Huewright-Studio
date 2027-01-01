@@ -2438,7 +2438,7 @@
     "owner_word": "2027-01-01 21:46 (Taipei): add the tutorials and the screenshots to the README, then make a new draft at once; he presses Publish. (Before: 06:32 Tokyo, a draft; 09:51 Tokyo, held for the coloured soft filters)",
     "branch": "integration/3.2 -> release/3.2.0",
     "workflow": ".github/workflows/release-32.yml, [release-320], a draft only; the owner publishes",
-    "status": "Packaging from release/3.2.0 with run 53120802488 at cf7f2d2 as the tested program (the program and the tests are unchanged since). The owner publishes",
+    "status": "DRAFT v3.2.0 is there (release 506598767, target 5e9bb58, run 53151959215: all four jobs passed at the first attempt). Four ZIPs, sizes and SHA-256 equal to GitHub's own digests. No tag yet: it comes with the publication, which the owner presses",
     "not_done": "seen while taking the pictures, left for the next version (a change of the program needs the four hosts again): in English the range of 光學擴散 says Fit instead of the whole photo (ui_strings has one translation for 全圖)",
     "after": "README and docs/readme to main once v3.2.0 is public; update centre checked against the public release",
     "readme": "2027-01-01: tutorials of 21 sections in three languages and 55 pictures of 3.2.0 (docs/readme/3.2), made by the program itself with benchmarks/screens32/shoot.py and client_page.py from the Kodak test pictures and the public-domain RAW samples"
