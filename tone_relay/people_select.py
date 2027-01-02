@@ -116,16 +116,24 @@ def title(kind):
 
 
 class Labels(dict):
-    """The names of the AI selections by kind. The kinds of single persons are endless (one per place and parts): they are
-    known and named without being listed, so that a list of the kinds (a menu) shows the fixed ones only."""
+    """The names of the AI selections by kind. The kinds of single persons are endless (one per place and parts), and so
+    are those of `open`, [(whether a kind is one of them, their name)] (`colour_range.py`): they are known and named
+    without being listed, so that a list of the kinds (a menu) shows the fixed ones only."""
+    open = ()
 
-    def __contains__(self, kind):
-        return dict.__contains__(self, kind) or is_kind(kind)
-
-    def __missing__(self, kind):
+    def named(self, kind):
         if is_kind(kind):
             return LABEL
-        raise KeyError(kind)
+        return next((name for known, name in self.open if known(kind)), None)
+
+    def __contains__(self, kind):
+        return dict.__contains__(self, kind) or self.named(kind) is not None
+
+    def __missing__(self, kind):
+        name = self.named(kind)
+        if name is None:
+            raise KeyError(kind)
+        return name
 
     def get(self, kind, default=None):
         return self[kind] if kind in self else default
@@ -229,8 +237,40 @@ def by_scene(image, known, progress=None):
     if ai_masks.scene_scores(image, known, progress) is None:
         return None
     if '_scene_people' not in known:
-        known['_scene_people'] = scene.people(image, known['_scene_key'])
+        known['_scene_people'] = _with_loose_cells(scene.people(image, known['_scene_key']), known['_scene'])
     return known['_scene_people']
+
+
+def _with_loose_cells(found, scores):
+    """The people with the cells that are of a person by the model's classes and of nobody by its queries: a forearm over a
+    table, a hat, a boot, which it answers with a query of their own that it is not sure of. A piece that touches somebody
+    goes to one person, whole; one that touches nobody is left (somebody the model is not sure of)."""
+    from . import scene
+    if not found:
+        return found
+    shape = found[0][1].shape
+    person = cv2.resize(scene.share(scores, 'person').astype(np.float32), shape[::-1], interpolation=cv2.INTER_LINEAR) > .4
+    owner = np.zeros(shape, np.int32)
+    for number, (_, own, _) in enumerate(found, 1):
+        owner[own] = number
+    loose = person & (owner == 0)
+    if not loose.any():
+        return found
+    count, pieces = cv2.connectedComponents(loose.astype(np.uint8), connectivity=8)
+    beside = [cv2.dilate(own.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0 for _, own, _ in found]
+    given = np.zeros(shape, np.int32)
+    for index in range(1, count):
+        piece = pieces == index
+        contact = [int((piece & near).sum()) for near in beside]
+        if not max(contact):
+            continue
+        # Whose it is: the one whose own query saw the most of it, clearly; else the one it touches most.
+        seen = [float(share[piece].mean()) for _, _, share in found]
+        first, second = sorted(seen, reverse=True)[:2] if len(seen) > 1 else (seen[0], 0.)
+        whose = int(np.argmax(seen)) if first >= .05 and first >= 1.5 * second and contact[int(np.argmax(seen))] else int(np.argmax(contact))
+        given[piece] = whose + 1
+    return [(sure, own | (given == number), np.maximum(share, (given == number).astype(np.float32)))
+            for number, (sure, own, share) in enumerate(found, 1)]
 
 
 def by_pose(image, known, progress=None):
@@ -407,8 +447,18 @@ def whole_of(image, people, known=None, *, gpu=True, again=False, cutout=..., pr
                     gate = gate * (1 - other[b:d, a:c] * smoothstep(.4 * cell, 1.1 * cell, away))
                 # Inside, the finder fills what the cutout left out (a dark leg behind a table).
                 core = smoothstep(cell, 2.2 * cell, inside) * sure
+                fused = np.maximum(alpha * gate, core)
+                # What the cutout passed over of him (a gloved hand on a dark table, a boot) keeps the plain outline: the
+                # pieces of his cells it left out that are wider than a rim.
+                side = 2 * max(1, round(.8 * cell)) + 1
+                left_out = cv2.morphologyEx((mine & (alpha < .35)).astype(np.uint8), cv2.MORPH_OPEN,
+                                            cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side, side)))
+                if left_out.any():
+                    side = 2 * max(1, round(1.5 * cell)) + 1
+                    around = cv2.dilate(left_out, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side, side))) > 0
+                    fused = np.where(around, np.maximum(fused, plain[number][b:d, a:c]), fused)
                 matte = np.zeros(size[::-1], np.float32)
-                matte[b:d, a:c] = np.maximum(alpha * gate, core)
+                matte[b:d, a:c] = fused
                 wholes[number] = matte
         for number in range(len(wholes)):
             if wholes[number] is None:

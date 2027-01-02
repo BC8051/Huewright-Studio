@@ -20,7 +20,7 @@ import numpy as np
 
 from . import (albums, camera_updates, cameras, colour_mist, denoise_order, eye_look, frame_change, glow2, lens_checked, lens_curves, mask_grade, one_person,
                open_rules, photo_copies, photo_prints, snapshots)
-from . import people_select
+from . import colour_range, people_select
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -267,7 +267,7 @@ def _mask_kind(kind):
     """The kind of a mask or of a mask's part as this version knows it, or None. 3.3: one person's (`people_select.py`)."""
     if kind in MASK_SHAPES or dict.__contains__(AI_MASK_LABELS, kind):
         return kind
-    return people_select.clean(kind)
+    return people_select.clean(kind) or colour_range.clean(kind)
 
 
 def _mask_parts(value):
@@ -359,8 +359,8 @@ def feature_levels(state):
         levels['masks'] = 2
     if any(mask.texture or mask.clarity or mask_grade.graded(mask) for mask in state.optics.masks):
         levels['masks'] = 3
-    if any(people_select.is_kind(kind) for mask in state.optics.masks for kind in mask.ai_kinds):
-        levels['masks'] = 4             # 3.3: a selection of one person; an earlier version leaves such a mask out
+    if any(people_select.is_kind(kind) or colour_range.is_kind(kind) for mask in state.optics.masks for kind in mask.ai_kinds):
+        levels['masks'] = 4             # 3.3: a selection of one person or of a colour; an earlier version leaves such a mask out
     if state.portrait.method > 1 and needs_method(state.portrait, state.strokes):
         levels['portrait'] = state.portrait.method
     if state.optics.light_model != 1:

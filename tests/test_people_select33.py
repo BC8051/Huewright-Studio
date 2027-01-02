@@ -176,6 +176,11 @@ class Queries(unittest.TestCase):
         found = scene.persons_of(*self.answer((0, .99, 20, 90, 30, 70), (0, .9, 22, 88, 32, 68)), 400, 640)
         self.assertEqual(len(found), 1)
 
+    def test_a_table_under_a_hand_does_not_take_the_hand(self):
+        found = scene.persons_of(*self.answer((0, .9, 20, 90, 30, 70), (60, .99, 60, 100, 50, 100)), 400, 640)
+        self.assertEqual(len(found), 1)
+        self.assertTrue(found[0][1][300, 240])                          # (his, where the surer table lies as well)
+
     def test_nobody(self):
         self.assertEqual(scene.persons_of(*self.answer((60, .95, 60, 100, 60, 100)), 400, 640), [])
         self.assertEqual(scene.persons_of(*self.answer(), 400, 640), [])
@@ -273,6 +278,29 @@ class Whole(Given):
         self.assertEqual((people.finder, len(people.persons)), ('pose', 1))
         self.assertEqual(S.FINDERS[0][0], 'scene')
         self.assertEqual(S.FINDERS[1], ('pose', S.by_pose))
+
+
+class LooseCells(unittest.TestCase):
+    """A forearm over a table, a hat: of a person by the model's classes, of nobody by its sure queries."""
+
+    def people(self, *loose):
+        scores = scores_of(*((0, box) for box in loose))
+        return S._with_loose_cells(queries(LEFT, RIGHT), scores)
+
+    def test_a_piece_that_touches_one_person_is_his(self):
+        left, right = self.people((50, 56, 70, 82))                     # an arm from the left person towards the right one
+        self.assertTrue(left[1][212, 300] and not right[1][212, 300])
+        self.assertEqual(float(left[2][212, 300]), 1.)
+        self.assertTrue(left[1][200, 200] and right[1][200, 440])       # (and they keep what they had)
+
+    def test_a_piece_between_two_goes_whole_to_the_one_it_touches_most(self):
+        left, right = self.people((50, 56, 70, 90), (50, 90, 86, 90))   # reaches both; along the right one it lies
+        self.assertTrue(right[1][212, 300] and not left[1][212, 300])   # (whole: not cut in the middle)
+
+    def test_a_piece_that_touches_nobody_is_left(self):
+        left, right = self.people((5, 12, 140, 155))
+        self.assertFalse(left[1][32, 590] or right[1][32, 590])
+        self.assertEqual(S._with_loose_cells([], scores_of()), [])
 
 
 class Parts(Given):

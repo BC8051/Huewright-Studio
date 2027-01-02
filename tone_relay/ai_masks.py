@@ -7,7 +7,7 @@ from threading import Lock, local
 import cv2
 import numpy as np
 
-from . import birefnet, people_select, scene
+from . import birefnet, colour_range, people_select, scene
 from .color import as_float, smoothstep
 from .compute import COREML, CPU, DIRECTML, LABELS, inference_providers, inference_session, note_fallback
 from .depth import DEPTH_KINDS, near_matte
@@ -30,6 +30,7 @@ AI_MASK_LABELS = people_select.Labels({
     'bright_range': '亮度 · 高光',
     'dark_range': '亮度 · 陰影',
 })
+AI_MASK_LABELS.open = ((colour_range.is_kind, colour_range.LABEL),)         # 3.3: 'colour@r,g,b/range'
 SCENE_KINDS = ('sky', 'architecture', 'vegetation', 'mountain', 'water', 'ground')     # one class of the scene model each
 MATTE_SIDE = 1536                   # px of the long side an AI selection is kept at
 ASSETS = Path(__file__).with_name('assets')
@@ -627,6 +628,11 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
             base = 'subject' if kind == 'background' else kind
         selection = None
         single = people_select.is_kind(base)
+        if colour_range.is_kind(base):              # (no model, and nothing of the photo's other selections)
+            if base not in known:
+                known[base] = colour_range.matte(image, base)
+            result[kind] = known[base]
+            continue
         if base in ('subject', 'person') or single:
             selection = _selected_subject()
             key = selection, gpu

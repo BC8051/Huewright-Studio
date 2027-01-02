@@ -173,7 +173,8 @@ def persons_of(classes, masks, h, w):
     share = np.exp(logits)
     share /= share.sum(1, keepdims=True)
     score, label = share[:, :-1].max(1), share[:, :-1].argmax(1)
-    kept = np.nonzero(score > .5)[0]
+    # Only people take cells from each other: a table a hand lies on has a query too, and the hand is still the person's.
+    kept = np.nonzero((label == PERSON) & (score >= SURE_PERSON))[0]
     if not len(kept):
         return []
     pixels = 1. / (1. + np.exp(-np.clip(masks[0][kept].astype(np.float32), -32., 32.)))
@@ -181,8 +182,6 @@ def persons_of(classes, masks, h, w):
     owner = (pixels * score[kept][:, None, None]).argmax(0)
     found = []
     for index, query in enumerate(kept):
-        if label[query] != PERSON or score[query] < SURE_PERSON:
-            continue
         whole = pixels[index] >= .5
         own = whole & (owner == index)
         if not whole.any() or own.sum() < OWN * whole.sum() or own.mean() < LEAST_PERSON:
