@@ -902,7 +902,7 @@ class RemovalPanel(QScrollArea):
             return
         source, raw, negative = shot.path, shot.raw, shot.negative
         held = shot.photo.image if shot.decoded_options == (raw, negative) else None
-        snapshot = self.editor._render_snapshot(shot)[1:]
+        snapshot = self.editor._render_snapshot(shot, seen=False)[1:]         # (a file: with what the masks do, shown or not)
         self.editor._commit_crop()
         mask, geometry, crop = self.mask, shot.geometry, shot.crop
         self.apply.setEnabled(False)

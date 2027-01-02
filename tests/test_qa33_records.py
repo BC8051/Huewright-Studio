@@ -1,11 +1,19 @@
 """The deep test of 3.3, what is computed and what is stored (docs/studio/QA-RECORDS-3.3.md): one test for each repair."""
 import json
+from pathlib import Path
 import unittest
+from unittest.mock import patch
 import zlib
 
-from tone_relay import edit_state
-from tone_relay.color import Color
-from tone_relay.imaging import LightMask, Optics
+import cv2
+import numpy as np
+
+from test_mask_page33 import Page
+from tone_relay import edit_state, removal_panel
+from tone_relay.color import Color, build_cube
+from tone_relay.imaging import LightMask, Optics, render_color
+
+GRADIENT = LightMask('linear', (.1, .5), (.9, .5), exposure=1.5)
 
 
 def damaged(state, change):
@@ -45,6 +53,70 @@ class AKindThatIsNoText(unittest.TestCase):
         self.assertEqual(state.optics.masks, self.STATE.optics.masks)
         record = edit_state.encode_state(state)         # (what was read once is written the same ever after)
         self.assertEqual(edit_state.encode_state(edit_state.decode_state(record)), record)
+
+
+class HideAllEffectsIsOnlyAWayOfLooking(Page):
+    """「隱藏全部效果」 changes nothing of the photo. The frame without the masks' work was kept as the photo's thumbnail (on
+    disk too, under the name of its real settings), and the PNG of 另存 PNG was written without the masks' work."""
+
+    def hidden(self, before=lambda: None):
+        w = self.w
+        for row in (0, 1):
+            self.show(row)
+            self.put(GRADIENT)
+        self.show(0)
+        self.open()
+        self.pump()
+        before()
+        self.click(self.place(self.page.list_panel.all_button))
+        self.settled()
+        self.assertTrue(self.page.all_off)
+        plain = render_color(w.current.photo.image, build_cube(), Optics(), use_gpu=False)
+        self.assertLessEqual(abs(w.preview_pixels.astype(int) - plain.astype(int)).max(), 1)        # (what is looked at: without)
+
+    def test_the_thumbnail_is_not_taken_from_the_frame_without_the_masks(self):
+        w = self.w
+        taken = []
+        with patch.object(w, '_thumbnail_from_preview', lambda shot, pixels: taken.append((shot, pixels.copy()))):
+            self.hidden(taken.clear)
+            self.show(1)                                    # the switch stays on for the next photo
+            self.settled()
+            w._change_photo('exposure', grade=Color(exposure=.2))
+            w._queue_preview()
+            self.settled()
+            self.pump()
+            self.assertEqual(taken, [])
+            self.click(self.place(self.page.list_panel.all_button))       # shown again: the thumbnail is the photo with its masks
+            self.settled()
+            self.pump()
+        self.assertTrue(taken)
+        shot, pixels = taken[-1]
+        self.assertIs(shot, w.current)
+        without = render_color(shot.photo.image, build_cube(fine=shot.grade), Optics(), use_gpu=False)
+        self.assertGreater(abs(pixels.astype(int) - without.astype(int)).max(), 3000)
+
+    def test_the_png_of_the_removal_page_has_what_the_masks_do(self):
+        w = self.w
+        self.hidden()
+        shot = w.current
+        h, width = shot.photo.image.shape[:2]
+        files = []
+        for name in ('hidden.png', 'shown.png'):
+            target = Path(self.folder) / name
+            w.removal.mask = np.zeros((h, width), np.uint8)         # (what is cut away: a corner)
+            w.removal.mask[:8, :8] = 255
+            with patch.object(removal_panel.file_dialogs, 'getSaveFileName', lambda *_, **__: (str(target), 'PNG (*.png)')):
+                w.removal._export(False)
+            self.wait(lambda: target.is_file() and not w.busy_jobs if hasattr(w, 'busy_jobs') else target.is_file(), 'the PNG is written')
+            self.pump()
+            files.append(cv2.imread(str(target), cv2.IMREAD_UNCHANGED)[..., :3].astype(int))
+            if name == 'hidden.png':
+                self.click(self.place(self.page.list_panel.all_button))
+                self.settled()
+                self.assertFalse(self.page.all_off)
+        self.assertTrue(np.array_equal(*files))             # the same file, whatever is looked at
+        left, right = files[0][:, :files[0].shape[1] // 12].mean(), files[0][:, -files[0].shape[1] // 12:].mean()
+        self.assertGreater(abs(right - left), 2000)           # and the gradient is in it
 
 
 if __name__ == '__main__':

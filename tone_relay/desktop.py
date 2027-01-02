@@ -4381,7 +4381,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
 
     def _own_look(self, shot):
         """True when the preview shows the photo's own settings: no preset being tried, no depth view."""
-        return (self._hover_film(shot) or self._trial_film(shot)) is None and not self.lens_panel.view_mode()
+        # (3.3: nor with 「隱藏全部效果」 hiding what its masks do: that frame became the photo's thumbnail, kept on disk)
+        return ((self._hover_film(shot) or self._trial_film(shot)) is None and not self.lens_panel.view_mode()
+                and self.mask_page.viewed(shot.optics) is shot.optics)
 
     def _thumbnail_from_preview(self, shot, pixels):
         """The settled preview of the photo on screen is its thumbnail: at once, cropped as the photo is, and
@@ -7879,7 +7881,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             self._show_preview_progress(PreviewProgress('等待預覽渲染…'))
             self.preview_timer.start(delay)
 
-    def _render_snapshot(self, shot):
+    def _render_snapshot(self, shot, *, seen=True):
+        """`seen` False: for a file that is written, without what is only a way of looking at the photo."""
         color = (self._effective_match(shot), shot.tone/100, shot.chroma/100, shot.skin/100, shot.grade, shot.match_guard,
                  shot.match_regions)
         # (Healed spots need no analysis: they are drawn without it, with the photo's own method.)
@@ -7887,7 +7890,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         film = self._hover_film(shot) or self._trial_film(shot) or shot.film
         # (a look that is only tried is drawn as it will be when it is applied)
         optics = shot.optics if film is shot.film else glow2.settled(shot.optics, film, shot.optics, shot.film)
-        optics = self.mask_page.viewed(optics)      # 3.3: 「隱藏全部效果」 of the mask page, in what is looked at only
+        if seen:
+            optics = self.mask_page.viewed(optics)  # 3.3: 「隱藏全部效果」 of the mask page, in what is looked at only
         return shot.photo.image, color, facing(optics, shot.geometry), portrait, tuple(shot.strokes), shot.analysis, film
 
     def _kelvin_change(self, shot):
