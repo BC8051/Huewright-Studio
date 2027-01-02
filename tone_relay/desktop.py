@@ -73,7 +73,7 @@ from .even_faces import EvenFaces
 from .photo_filter import Elided, PhotoFilter
 from .exports import ADOBE_DOWNLOAD, Formats, find_adobe, find_dnglab, planned_tails, safe_stem
 from .export_presets import VersionNames
-from .export_simple import TAKE_REFERENCE, TAKE_REFERENCE_TIP, SimpleExportDialog, as_exported, interface as export_interface
+from .export_simple import FOLDER_NOTE, TAKE_REFERENCE, TAKE_REFERENCE_TIP, SimpleExportDialog, as_exported, chosen_folder, interface as export_interface
 from .failures import UnsupportedRaw, describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
@@ -164,6 +164,8 @@ WIDE_VIEW = .8
 CLOSE_WAIT, CLOSE_WAIT_FILES = 4., 60.
 CLOSE_SAVES = 3         # catalog saves that may fail in a closing window before the user is asked
 WARM_DELAY = 1500       # ms a photo rests before its full-size frame is developed in the background
+FLIPPING = .35          # s between two photos that are chosen: the user is going through them
+REST_ON_PHOTO = 180     # ms he stays on one before it is developed then
 # 2.8: thumbnails of photos whose settings changed without being shown are drawn in the background, one at a
 # time, after the editor has been quiet for LOOK_QUIET ms; each render that had to stop because work began
 # doubles the wait (up to LOOK_QUIET_MOST), a finished one sets it back.
@@ -655,11 +657,8 @@ class ExportDialog(QDialog):
             main.addWidget(section('檔名'))
         main.addWidget(self.filename)
         self.folder = QLineEdit(str(folder))
-        row = QHBoxLayout()
-        row.addWidget(self.folder, 1)
-        row.addWidget(button('選擇…', self.choose_folder))
-        main.addWidget(section('資料夾'))
-        main.addLayout(row)
+        self.folder.hide()                  # (3.3: asked for when the export is started, as in the simple window)
+        main.addWidget(label(FOLDER_NOTE, 'Meta', True))
         main.addWidget(line())
         main.addWidget(section('匯出格式'))
         raw_sources = [
@@ -721,7 +720,7 @@ class ExportDialog(QDialog):
         set_text(controls.button(QDialogButtonBox.StandardButton.Ok), '開始匯出')
         controls.button(QDialogButtonBox.StandardButton.Ok).setObjectName('Primary')
         set_text(controls.button(QDialogButtonBox.StandardButton.Cancel), '取消')
-        controls.accepted.connect(self.check)
+        controls.accepted.connect(self.ask_folder)
         controls.rejected.connect(self.reject)
         footer = QHBoxLayout()
         footer.addWidget(button('簡潔匯出介面…', self.to_simple, 'Quiet'))
@@ -737,10 +736,9 @@ class ExportDialog(QDialog):
         self.switch_once = True
         self.to_simple()
 
-    def choose_folder(self):
-        selection = file_dialogs.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
-        if selection:
-            self.folder.setText(selection)
+    def ask_folder(self):
+        if chosen_folder(self):
+            self.check()
 
     def pick_converter(self):
         result, _ = file_dialogs.getOpenFileName(self, tr('選擇 Adobe DNG Converter'))
@@ -956,6 +954,12 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.reference_parts = {}       # {reference_epoch: match_region.Reference} of the loaded reference
         self.fit_alternatives = {}      # id(cross-scene match) -> (that match, its 整體色盤 fit): match_report.note
         self.loading = set()
+        self.load_stops = {}        # 3.3: photo -> Event: it was only passed, its development is given up
+        self.load_waiting = None    # the photo that is developed once the user stays on it (it counts as being loaded)
+        self.passed_at = 0.         # when another photo was chosen last
+        self.load_timer = QTimer(self)
+        self.load_timer.setSingleShot(True)
+        self.load_timer.timeout.connect(self._load_chosen)
         # Photos whose last load failed. The read-ahead leaves them alone (it used to ask for the same file again
         # as soon as it had failed, without end); choosing the photo tries again.
         self.load_failed = set()
@@ -4890,6 +4894,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.clip_readout.clear()
         shot = self.photos[row] if 0 <= row < len(self.photos) else None
         self.current = shot
+        self._give_up_loads(shot)
         self.capture_line.show_row(self.photos, row)
         self.clone_point = None
         self.display_warp = None
@@ -4941,7 +4946,37 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         if shot in self.loading:
             return
         self._message('解碼來源照片…')
-        self._load_source(shot)
+        # 3.3: photos that are flipped through are not developed one after the other: until 3.2 each of them was, and the one the
+        # user stopped at came last (owner, 2027-01-02: some 20 s). The first is begun at once, the next when he stays on one.
+        passed, self.passed_at = monotonic() - self.passed_at, monotonic()
+        if passed < FLIPPING:
+            self.load_waiting = shot
+            self.loading.add(shot)
+            self.load_timer.start(REST_ON_PHOTO)
+        else:
+            self._load_source(shot)
+
+    def _no_longer_waiting(self):
+        self.load_timer.stop()
+        waiting, self.load_waiting = self.load_waiting, None
+        if waiting is not None:
+            self.loading.discard(waiting)
+
+    def _load_chosen(self):
+        self._no_longer_waiting()
+        shot = self.current
+        if (shot is not None and shot.photo is None and shot not in self.loading and not self.gallery_open
+                and not self.closing and not self.closed and not self._is_missing(shot)):
+            self._load_source(shot)
+
+    def _give_up_loads(self, chosen):
+        """Another photo was chosen: those that are still being developed for a look at them, or ahead of one, give way to it."""
+        self._no_longer_waiting()
+        for shot, stop in self.load_stops.items():
+            if shot is chosen:
+                stop.clear()                # (chosen again before it was given up)
+            else:
+                stop.set()
 
     def _first_look(self, shot):
         pixmap = self.quick_looks.get(shot.path)
@@ -4958,13 +4993,20 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         if shot.path in self.quick_looks or shot.path in self.quick_pending:
             return
         self.quick_pending.add(shot.path)
-        path = shot.path
+        path, passed = shot.path, []
 
         def read(_):
+            if self.current is None or self.current.path != path:       # (3.3: not of one that was only passed)
+                passed.append(True)
+                return None
             return quick_preview(path, 1600)
 
         def complete(image, error):
             self.quick_pending.discard(path)
+            if (passed and self.current is not None and self.current.path == path and self.current.photo is None
+                    and self.stage_stack.currentWidget() is self.quick_look):
+                self._show_quick_look(self.current)         # (it was passed, and is here again)
+                return
             shown = (self.current is not None and self.current.path == path and self.current.photo is None
                      and self.stage_stack.currentWidget() is self.quick_look)
             refused = shown and path in self.unsupported and self.current not in self.loading
@@ -5019,6 +5061,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
     def _load_source(self, shot):
         prefetch = shot is not self.current
         self.loading.add(shot)
+        stop = self.load_stops[shot] = Event()
+        given_up = []
         needs_metadata = not shot.settings_ready
         raw, negative = shot.raw, shot.negative
         newer = {}                  # what a newer version put into the settings the file brings along
@@ -5030,7 +5074,13 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
 
         found = []
 
+        def going():
+            if stop.is_set():
+                given_up.append(True)
+                raise CancelledError('已換到別張照片')
+
         def read(report):
+            going()
             metadata = self._settings_brought(shot.path, newer) if needs_metadata else None
             outside = later_sidecar_settings(shot.path, stored_at)
             if beside:
@@ -5039,7 +5089,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             def decode(pair):
                 began = monotonic()
                 loaded = load_photo(shot.path, PREVIEW, raw_options=pair[0], negative=pair[1], keep_wide=True,
-                                    progress=lambda *event: report(PreviewProgress(*event)))
+                                    progress=lambda *event: (going(), report(PreviewProgress(*event))))
+                going()
                 if loaded.is_raw:
                     _perf_develop('preview develop' + (' (ahead of the view)' if prefetch else ''), loaded.image,
                                   monotonic() - began)
@@ -5055,6 +5106,17 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
 
         def loaded(result, error):
             self.loading.discard(shot)
+            if self.load_stops.get(shot) is stop:
+                del self.load_stops[shot]
+            if given_up:
+                if stored_at is not None:
+                    self.sidecar_looked.discard(shot.path)      # (not compared yet)
+                self._sidecars_found(found)
+                if self.current is shot:
+                    self._load_chosen()
+                elif self.current is not None and self.current.photo is not None:
+                    QTimer.singleShot(0, self._prefetch_neighbours)
+                return
             self.load_failed.discard(shot)
             if isinstance(result, UnsupportedRaw):
                 # Not a fault of the file, and nothing to click away: the camera's JPEG stays on the stage, and
@@ -7096,6 +7158,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         image = self.current.photo.image
         h, w = image.shape[:2]
         tab = self.fine_tabs.currentIndex()
+        if tab == 4 and self.pages.currentIndex() != MASK_PAGE:
+            tab = -1                # 3.3: off the mask page the photo is the photo: no lines, no handles, no tint (owner 2027-01-03)
         covers = None               # (what it depends on: values, and objects that must be the same ones; how it is made)
         if (tab == 2 and self.color_tools.currentIndex() == 3 and self.show_point_range.isChecked()
                 and (point := self._active_point_color()) is not None):
@@ -8781,6 +8845,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.live_timer.stop()
         self.detail_timer.stop()
         self.warm_timer.stop()
+        self._no_longer_waiting()
         self.thumbnail_timer.stop()
         self.edit_filter_timer.stop()
         self.look_timer.stop()

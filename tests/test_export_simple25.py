@@ -18,7 +18,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 from PySide6.QtCore import QSettings  # noqa: E402
-from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
+from PySide6.QtWidgets import QApplication, QDialog, QPushButton  # noqa: E402
 
 from tone_relay import batch, exports  # noqa: E402
 from tone_relay.exports import Formats, OUTPUT_SUFFIXES, output_tail, output_tails  # noqa: E402
@@ -272,6 +272,33 @@ class Window(unittest.TestCase):
         third.quality.setValue(70)
         third.check()
         self.assertEqual((third.formats.encoding.jpeg_quality, third.formats.encoding.jpeg_subsampling), (70, 2))
+
+    def test_the_folder_is_asked_for_when_export_is_pressed(self):
+        """3.3 (owner, 2027-01-02): he exported into the folder of last time by mistake, because it was chosen before 匯出 and not after."""
+        from tone_relay import file_dialogs
+        from tone_relay.desktop import ExportDialog
+        self.open('IMG_0001.jpg')
+        other = self.out / 'other'
+        other.mkdir()
+        for make in (self.sheet, lambda: ExportDialog(self.w, self.w.current, self.out, None)):
+            dialog, asked = make(), []
+            dialog.show()
+            self.assertFalse(dialog.folder.isVisible())             # nothing to overlook: no folder stands there beforehand
+            answers = ['', str(other)]
+
+            def ask(parent, title, start='', asked=asked, answers=answers):
+                asked.append(start)
+                return answers.pop(0)
+            go = dialog.go if hasattr(dialog, 'go') else next(
+                button for button in dialog.findChildren(QPushButton) if button.text() == '開始匯出')
+            with patch.object(file_dialogs, 'getExistingDirectory', ask):
+                go.click()
+                self.assertTrue(dialog.isVisible())                 # no folder was chosen: the window stays, nothing is exported
+                self.assertEqual((dialog.result(), dialog.folder.text()), (0, str(self.out)))
+                go.click()
+            self.assertEqual(asked, [str(self.out)] * 2)            # (it opens at the one of last time)
+            self.assertEqual((dialog.result(), dialog.folder.text()), (1, str(other)))
+            dialog.deleteLater()
 
     def test_a_missing_folder_or_an_empty_watermark_stops_it(self):
         self.open('IMG_0001.jpg')

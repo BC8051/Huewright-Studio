@@ -2489,7 +2489,7 @@
     "hosts": [
       "run 53255399815 at 1091ab8: Ubuntu, Apple silicon and Windows failed (7 tests on each, 4 more on Windows; causes and repairs in SUITE-3.3.md)",
       "run 53286148518 at 1f6abf4: Windows passed everything; Ubuntu failed two tests that went by the width of letters (corrected in a1b93c4); Apple silicon the same two and test_eye_view31.Off.test_the_controls_are_only_where_they_belong (581 for 584 px, seen there since 3.1, cause not known); Intel Mac not finished, cancelled by the next push",
-      "run 53301189990 at 4449f77: Ubuntu passed everything; Windows one error of the test driver (PySide gave a QWidgetItem for the window's handle; the handle is held now); Apple silicon test_eye_view31.Off.test_the_controls_are_only_where_they_belong again (581 for 584 px; the test names what moved from now on); Intel Mac under way when this was written"
+      "run 53301189990 at 4449f77: Ubuntu and Intel Mac passed everything; Windows one error of the test driver (repaired); Apple silicon test_eye_view31.Off.test_the_controls_are_only_where_they_belong again (581 for 584 px; the test names what moved from now on)"
     ],
     "owner_decisions": [
       "a 3.1.0 photo with AI noise reduction whose only AI mask is hidden and shown takes the order of 3.2 (18:12: stays)",
@@ -2513,6 +2513,13 @@
       "12 random combinations of 3.3: one picture each",
       "30 photos in a row: peak 1.49 GB; 40 MP: peak 2.04 GB",
       "walk33.py seeds 11 to 16 x 600: no held edit"
+    ],
+    "owner_reports_320": [
+      "2027-01-02 23:49: the wheel over a panel enlarged the photo (Qt holds on to the widget a scroll began on; widgets.WheelGuard.elsewhere)",
+      "23:50: radial masks can be turned (LightMask.angle, MaskPart.angle; not written at 0)",
+      "23:54: some 20 s for the photo he stopped at after flipping through: each photo passed was developed first (desktop._give_up_loads)",
+      "23:56: the folder is asked for when Export is pressed, in both export windows",
+      "2027-01-03 00:04: off the mask page no lines, handles or tint"
     ]
   }
 }

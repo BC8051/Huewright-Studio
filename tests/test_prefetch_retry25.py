@@ -12,6 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
+from unittest import mock
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
@@ -136,6 +137,65 @@ class ReadAhead(unittest.TestCase):
         w._prefetch_neighbours()
         self.spin(.3)
         self.assertEqual(len(self.asked), asked)
+
+    def flip(self, count, rest):
+        """`count` photos gone through from the last to the first, `rest` seconds on each, each 0.5 s of development; gives (the seconds
+        until the one he stops at is there, the names that were begun)."""
+        import tone_relay.desktop as desktop
+        w = self.w
+        w.add_files([self.photo(f'f{index:02}.jpg', index) for index in range(count)])
+        self.wait(lambda: len(w.photos) == count, 'listed')
+        w.list.setCurrentRow(count - 1)
+        self.settled()
+        self.wait(lambda: not w.jobs and not w.thumbnail_running, 'jobs')
+        w.loaded_previews.clear()
+        for shot in w.photos:
+            shot.photo = shot.compare_photo = shot.decoded_options = shot.analysis = None
+        begun, load = [], desktop.load_photo
+
+        def slow(path, *more, progress=None, **named):
+            begun.append(Path(path).name)
+            for step in range(5):
+                sleep(.1)
+                if progress is not None:
+                    progress('x', step, 5)
+            return load(path, *more, progress=progress, **named)
+        with mock.patch.object(desktop, 'load_photo', slow):
+            for row in range(count - 2, -1, -1):
+                w.list.setCurrentRow(row)
+                self.spin(rest)
+            chosen, began = w.current, monotonic()
+            self.assertEqual(chosen.path.name, 'f00.jpg')
+            self.wait(lambda: chosen.photo is not None, 'the photo he stopped at')
+            waited = monotonic() - began
+            self.settled()
+            self.wait(lambda: not w.jobs and not w.loading, 'the rest')
+        self.assertEqual(self.alerts, [])
+        self.assertEqual(w.load_failed, set())
+        return waited, begun
+
+    def test_photos_that_are_only_passed_do_not_stand_in_the_way(self):
+        """Owner, 2027-01-02, 3.2.0: going from the last photo to the first, the one he stopped at took some 20 s: each photo on the way
+        was developed first."""
+        waited, begun = self.flip(16, .05)
+        self.assertLess(waited, 2.)                                 # (before: 16 x 0.5 s on two threads, 4 s)
+        self.assertLess(len(begun), 6)
+        # At a slower pace each is begun and given up.
+        for shot in self.w.photos:
+            self.assertNotIn(shot, self.w.load_stops)
+
+    def test_a_photo_that_is_passed_and_chosen_again_is_shown(self):
+        w = self.w
+        self.flip(4, .05)
+        for shot in w.photos:
+            shot.photo = shot.compare_photo = shot.decoded_options = None
+        w.loaded_previews.clear()
+        for row in (2, 1, 2, 3, 2):
+            w.list.setCurrentRow(row)
+            self.spin(.02)
+        self.wait(lambda: w.current.photo is not None, 'the photo that was passed twice')
+        self.assertEqual(w.current.path.name, 'f02.jpg')
+        self.settled()
 
 
 if __name__ == '__main__':

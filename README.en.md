@@ -239,6 +239,8 @@ Click Mask on the right edge to open the masks' own page. Click it again to retu
 
 **Adjust, add and subtract**
 
+- Radial gradient: drag the solid handle outside the ellipse to turn it, with Shift in steps of 15°. Drag a point on its edge to change a radius and the center to move it.
+- When you leave the mask page, the lines and the mask color on the photo go away by themselves.
 - Select a mask in the list and use the sliders below it. Amount makes the whole mask stronger or weaker.
 - Click Add or Subtract to correct the area with a brush, a gradient or another selection. With the mask brush, hold Alt/Option to erase.
 - A mask's menu has Rename, Duplicate, Invert and Delete; the eye hides it for now. Hide All Effects only changes what you see: exported photos still have their masks.
@@ -375,7 +377,7 @@ All new in 3.2.
 
 ![Export](docs/readme/3.2/en/09-export.jpg)
 
-1. Click **Export…** at the top right (**Shift+E**) and choose the file type, size, quality and folder.
+1. Click **Export…** at the top right (**Shift+E**) and choose the file type, size and quality. When you click Export, you are asked for the folder (3.3).
 2. After that, **Ctrl+E** exports with the same settings right away.
 3. With several photos selected, **Export…** exports those. **Batch Export…** (**Ctrl+Shift+E**) exports every photo in the list when only one is selected.
 4. For DNG or .cube, click Classic Export Dialog at the bottom of the window.

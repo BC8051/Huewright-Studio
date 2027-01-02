@@ -314,6 +314,41 @@ class Floating(Whole):
 
 
 class BroughtBack(Whole):
+    def test_off_the_mask_page_nothing_of_a_mask_is_drawn_over_the_photo(self):
+        """Owner, 2027-01-03 00:04: once the mask page is left its lines, handles and 顯示遮罩 are gone; back on it they are there again."""
+        w, canvas, page = self.w, self.canvas, self.page
+        self.open()
+        self.put(*THREE)
+        self.click(self.place(self.rows()[0].name))
+        w.show_light_range.setChecked(True)
+        self.settled()
+        on = canvas.grab().toImage()
+        self.assertIsNotNone(canvas.light_outline)
+        self.assertFalse(canvas.grade_overlay.isNull())
+        self.assertTrue(page.pins.wanted())
+        for leave in (lambda: self.click(self.place(w.tool_rail.buttons['mask'])), lambda: self.click(self.place(w.tool_rail.buttons['edit'])),
+                      lambda: self.click(self.place(w.tool_rail.buttons['match'])), lambda: self.type(Qt.Key.Key_E),
+                      lambda: self.type(Qt.Key.Key_Escape)):
+            leave()
+            self.settled()
+            self.assertIsNot(w.pages.currentWidget(), page)
+            self.assertIsNone(canvas.light_outline)
+            self.assertTrue(canvas.grade_overlay.isNull())
+            self.assertFalse(page.pins.wanted() or any(pin.isVisible() for pin in page.pins.items))
+            w._sync()                                               # (and nothing that brings the window up to date puts them back)
+            w._queue_preview(1)
+            self.settled()
+            self.assertIsNone(canvas.light_outline)
+            self.assertTrue(canvas.grade_overlay.isNull())
+            # Where the lines and the tint were is the photo, as the preview has it.
+            self.assertNotEqual(canvas.grab().toImage(), on)
+            self.open()
+            self.click(self.place(self.rows()[0].name))
+            self.settled()
+            self.assertIsNotNone(canvas.light_outline)
+            self.assertFalse(canvas.grade_overlay.isNull())
+        self.assertEqual(self.masks(), THREE)                       # (only not shown: what they do to the photo stays)
+
     def test_a_handle_brought_back_to_where_it_was_ends_its_edit(self):
         """Found by the random walk (an edit that was never ended): the release of a handle that lies where it was taken hold of was
         told to nobody, though its steps were an edit: the preview and the history waited for the next one."""

@@ -5,6 +5,7 @@
 - Accounts: `docs/studio/*-3.3.md`. An edit of 3.2.0 draws as before in all 28 of 54 records compared. `FEATURES['masks']` is 4: 3.2.0 opens a photo of 3.3, says it was edited by a newer version where it draws differently, and loses the new fields if it saves.
 - Hosts: run 53255399815 at `1091ab8` failed on three hosts for the reasons in `SUITE-3.3.md`, repaired; read the run of the branch's head next. A push to the branch cancels a run under way. `fix/*` and `qa/*` do not start the workflow.
 - `scripts/audit_sources.py` refuses any tracked file that names a home folder of a user, documents too: run it before each push.
+- Late on 2027-01-02 the owner reported five things on 3.2.0 and 3.3: all repaired here, listed under `owner_reports_320`; tests `test_wheel_radial33`, `test_prefetch_retry25`, `test_export_simple25`, `test_qa_window33.BroughtBack`.
 - Next: what `integration_33` lists under `open` and `not_checked`; README, Quick Start and tutorial texts and pictures (masks moved); then the owner's trial on his M4 and on Windows.
 
 # 3.2.0: README with tutorials and pictures, then the draft (2027-01-01)

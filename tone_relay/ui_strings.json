@@ -3149,7 +3149,9 @@
     "建立物件遮罩": "Create Object Mask",
     "物件選取": "Object selection",
     "開啟模型庫": "Open Model Library",
-    "先完成或按 Esc 放下手上的遮罩工具，再按 Delete。": "Finish or press Esc to put the mask tool down, then press Delete."
+    "先完成或按 Esc 放下手上的遮罩工具，再按 Delete。": "Finish or press Esc to put the mask tool down, then press Delete.",
+    "按「匯出」後，會請你選擇要存到哪個資料夾。": "When you press Export, you are asked which folder to save to.",
+    "已換到別張照片": "Another photo was chosen"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -6301,6 +6303,8 @@
     "建立物件遮罩": "建立物件蒙版",
     "物件選取": "物件选取",
     "開啟模型庫": "打开模型库",
-    "先完成或按 Esc 放下手上的遮罩工具，再按 Delete。": "先完成或按 Esc 放下手上的蒙版工具，再按 Delete。"
+    "先完成或按 Esc 放下手上的遮罩工具，再按 Delete。": "先完成或按 Esc 放下手上的蒙版工具，再按 Delete。",
+    "按「匯出」後，會請你選擇要存到哪個資料夾。": "点“导出”后，会请你选择要存到哪个文件夹。",
+    "已換到別張照片": "已换到别的照片"
   }
 }

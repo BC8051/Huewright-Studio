@@ -45,6 +45,17 @@ PREVIEW_SIDE = 1200
 SIDE = 372                  # pixels: the width of the settings, where the letters are not wider than usual
 
 
+FOLDER_NOTE = '按「匯出」後，會請你選擇要存到哪個資料夾。'
+
+
+def chosen_folder(dialog):
+    """Ask for the folder of an export, beginning at that of last time; False when none was chosen."""
+    selection = file_dialogs.getExistingDirectory(dialog, tr('選擇輸出資料夾'), dialog.folder.text())
+    if selection:
+        dialog.folder.setText(selection)
+    return bool(selection)
+
+
 def interface(settings):
     """Which export dialog the user chose."""
     chosen = settings.value('export/interface', DEFAULT_INTERFACE, type=str)
@@ -174,7 +185,7 @@ class SimpleExportDialog(QDialog):
         self.go = QPushButton(f'匯出 {count} 張照片')
         self.go.setObjectName('Primary')
         self.go.setDefault(True)
-        self.go.clicked.connect(self.check)
+        self.go.clicked.connect(self.ask_folder)
         head.addWidget(cancel)
         head.addWidget(self.go)
         column.addLayout(head)
@@ -293,14 +304,11 @@ class SimpleExportDialog(QDialog):
         column = whole
         column.addWidget(self._line())
 
-        column.addWidget(label('資料夾', 'Section'))
+        # 3.3 (owner 2027-01-02: one exported into the folder of last time by mistake, as it had to be chosen before): the
+        # folder is asked for when 匯出 is pressed. The one of last time is where that window opens.
         self.folder = QLineEdit(str(folder))
-        folder_row = QHBoxLayout()
-        folder_row.addWidget(self.folder, 1)
-        choose = QPushButton('選擇…')
-        choose.clicked.connect(self._choose_folder)
-        folder_row.addWidget(choose)
-        column.addLayout(folder_row)
+        self.folder.hide()
+        column.addWidget(label(FOLDER_NOTE, 'Meta', True))
 
         self.take_reference = self.take_portrait = None
         if self.batch:
@@ -353,10 +361,14 @@ class SimpleExportDialog(QDialog):
     def _restore(self, control, key, default):
         control.setCurrentIndex(max(0, control.findData(self.settings.value('export_simple/' + key, default, type=str))))
 
-    def _choose_folder(self):
-        selection = file_dialogs.getExistingDirectory(self, tr('選擇輸出資料夾'), self.folder.text())
-        if selection:
-            self.folder.setText(selection)
+    def ask_folder(self):
+        """匯出 was pressed: where to, then the export. Without a folder the window stays as it is. Not asked where every version
+        that is ticked has a folder of its own."""
+        ticked = self.panel.ticked()
+        if not ticked or any(not os.path.isabs(os.path.expanduser(preset.folder or '')) for preset in ticked):
+            if not chosen_folder(self):
+                return
+        self.check()
 
     def _to_classic(self):
         self.switch_to = 'classic'

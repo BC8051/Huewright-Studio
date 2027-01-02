@@ -102,6 +102,8 @@ Make a mask
 - Object: brush roughly over something, or drag a box around it. The first time, download MobileSAM (about 45 MB) from the Model Library.
 - Color Range (under Range): click a color in the photo, then set how much is selected with the Range slider.
 Adjust, add and subtract
+- Radial gradient: drag the solid handle outside the ellipse to turn it, with Shift in steps of 15°. Drag a point on its edge to change a radius and the center to move it.
+- When you leave the mask page, the lines and the mask color on the photo go away by themselves.
 - Select a mask in the list and use the sliders below it. Amount makes the whole mask stronger or weaker.
 - Click Add or Subtract to correct the area with a brush, a gradient or another selection. With the mask brush, hold Alt/Option to erase.
 - A mask's menu has Rename, Duplicate, Invert and Delete; the eye hides it for now. Hide All Effects only changes what you see: exported photos still have their masks.
@@ -152,7 +154,7 @@ Note: Lens Blur is not at Lightroom's level yet. Hair and body edges can be blur
 13. Export
 ────────────────────────
 
-1. Click Export… at the top right (Shift+E) and choose the file type, size, quality and folder.
+1. Click Export… at the top right (Shift+E) and choose the file type, size and quality. When you click Export, you are asked for the folder (3.3).
 2. After that, Ctrl+E exports with the same settings right away.
 3. With several photos selected, Export… exports those. Batch Export… (Ctrl+Shift+E) exports every photo in the list when only one is selected.
 4. For several formats at once, DNG or .cube, click Classic Export Dialog at the bottom of the window.
