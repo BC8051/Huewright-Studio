@@ -131,7 +131,22 @@ SCENE = ModelVersion(
                   f'{_EOMT}/resolve/{_EOMT_REV}/model.safetensors'),
     ), 'MIT', _EOMT, 768, paper='https://arxiv.org/abs/2503.19108',
 )
-REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT, BIREFNET, SCENE, MODNET, RAWNIND)
+_MOBILESAM = 'https://huggingface.co/Acly/MobileSAM'
+_MOBILESAM_REV = '0d3b403339b4674a82493d5e97964dd78089ddc8'
+# 3.3: a thing selected with a stroke or a rectangle (object_select.py). Never in a package: the model library offers it.
+# The encoder first: `model_path` gives it. Both files agree with an export of our own from the authors' checkpoint
+# (docs/studio/OBJECT-3.3.md).
+OBJECT = ModelVersion(
+    'object', 'mobilesam-0d3b4033', 'MobileSAM · 物件選取', (
+        ModelFile('mobile_sam_image_encoder.onnx', 28157093,
+                  '580f5fb648ea1062c0aabc26217aed56921985f03f0cbbd852bba81d760cc749',
+                  f'{_MOBILESAM}/resolve/{_MOBILESAM_REV}/mobile_sam_image_encoder.onnx'),
+        ModelFile('sam_mask_decoder_multi.onnx', 16496559,
+                  '8976b90a87ba50a6a72217a5ff994f7d25ce16f2229fcc1ed259e1294c622ffe',
+                  f'{_MOBILESAM}/resolve/{_MOBILESAM_REV}/sam_mask_decoder_multi.onnx'),
+    ), 'Apache-2.0', _MOBILESAM, 768, paper='https://arxiv.org/abs/2306.14289',
+)
+REGISTRY = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, LAMA_COMPACT, SUBJECT, BIREFNET, SCENE, MODNET, RAWNIND, OBJECT)
 FULL_PACKAGE_MODELS = (DEPTH_FP32, DEPTH_Q4, LAMA_FP32, BIREFNET, SCENE)
 QUALITY_PROFILES = {
     'lite': ('Lite', DEPTH_Q4, SUBJECT, LAMA_COMPACT),
@@ -354,8 +369,10 @@ class ModelStore:
             choices.append(SUBJECT)
         elif family == 'scene':
             choices.append(SCENE)
+        elif family == 'object':
+            choices.append(OBJECT)
         return next((item for item in choices if self.model_fits(item)
-                     and (self.bundled_directory(item) or item in (BIREFNET, SCENE) and self.installed(item))), None)
+                     and (self.bundled_directory(item) or item in (BIREFNET, SCENE, OBJECT) and self.installed(item))), None)
 
     def active(self, family):
         model = _registered_version(family, self._read_state(family).get('current'))

@@ -146,7 +146,7 @@ class NewMask(Page):
     def test_every_kind_has_its_button_and_makes_its_mask(self):
         w, page = self.w, self.page
         self.open()
-        self.assertEqual(set(page.kind_buttons) - {'colour'}, set(w.mask_labels))      # (顏色範圍 of 3.3: test_mask_colour33)            # nothing the old list offered is missing
+        self.assertEqual(set(page.kind_buttons) - {'colour', 'object'}, set(w.mask_labels))      # (顏色範圍, 物件 of 3.3: test_mask_colour33, test_mask_object33)            # nothing the old list offered is missing
         w.display_ai_mattes = {}
         made = []
         for kind in ('subject', 'sky', 'background'):                           # the large buttons (所有人: test_mask_person33)

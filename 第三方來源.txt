@@ -115,6 +115,13 @@
   授權附於 assets/LICENSE-BiRefNet.txt。
   https://github.com/ZhengPeng7/BiRefNet
   https://huggingface.co/CoderViking/birefnet-lite-onnx
+
+• MobileSAM（Chaoning Zhang 等人，Apache-2.0）。遮罩頁的物件選取；不在安裝包內，需要時從模型庫下載。
+  使用 Acly/MobileSAM 的 ONNX 匯出（該頁標示 MIT），來源版本 0d3b403339b4674a82493d5e97964dd78089ddc8。
+  授權附於 assets/LICENSE-MobileSAM.txt。
+  https://github.com/ChaoningZhang/MobileSAM
+  https://huggingface.co/Acly/MobileSAM
+
 • Depth Anything V2 Small（Apache-2.0）。相對深度，供遮罩與鏡頭模糊使用。
   使用 onnx-community/depth-anything-v2-small-ONNX 的 FP32 與 Q4 匯出，來源版本 c3b67641fd837b2368757101311e5d21e511441e。
   授權附於 assets/LICENSE-DepthAnythingV2.txt。

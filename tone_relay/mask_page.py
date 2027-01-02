@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QCheckBox
 from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton,
                                QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
-from . import colour_range, mask_people, people_select
+from . import colour_range, mask_object, mask_people, people_select
 from .grade_choices import mask_shape, mask_type_icon
 from .mask_numbers import number_of
 from .i18n import set_text, set_tooltip, tr
@@ -883,6 +883,7 @@ class MaskPage(QWidget):
         self.dock_mark.setStyleSheet(STYLE)
         self.dock_mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.dock_mark.hide()
+        mask_object.install(self)           # 3.3: the row 物件 (MobileSAM, on demand), `self.object_entry`
         self.dress(self)
         QTimer.singleShot(0, self._restore)
 
@@ -1329,6 +1330,13 @@ class MaskPage(QWidget):
             menu.addAction(mask_type_icon(kind), title).triggered.connect(lambda _=False, kind=kind: fixed(kind))
         menu.addAction(mask_type_icon(colour_range.PREFIX), '顏色範圍').triggered.connect(
             lambda _=False: self.pick_colour(row, mode))
+        if mode in ('add', 'subtract'):
+
+            def thing():
+                if w.light_picker.currentRow() != row:
+                    w.light_picker.setCurrentRow(row)
+                self.object_entry.take_up(mode)
+            menu.addAction(mask_type_icon('object@'), '物件').triggered.connect(lambda _=False: thing())
         people = self.people()
         if isinstance(people, tuple) and people:
             menu.addSeparator()
@@ -1576,6 +1584,8 @@ class MaskPage(QWidget):
         """Esc with no tool in hand: from the page for a new mask back to the list; from the list back to the edit page."""
         if not self.shown() or self.w.gallery_open:
             return False
+        if self.object_entry.put_down():        # (the object tool in hand goes first)
+            return True
         if self.person is not None:
             self.leave_person()
         elif self.adding and self.w.current is not None and self.w.current.optics.masks:
@@ -1694,4 +1704,5 @@ class MaskPage(QWidget):
     def retranslate(self):
         self.list_panel._signature = None       # (the names the program gave are in the language chosen)
         self.people_row._of = self.person_row._of = None
+        self.object_entry.retranslate()
         self.sync()
