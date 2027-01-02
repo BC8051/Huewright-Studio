@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 
 from test_mask_page33 import Page
-from tone_relay import edit_state, removal_panel
+from tone_relay import colour_template, edit_state, i18n, removal_panel
 from tone_relay.color import Color, build_cube
 from tone_relay.imaging import LightMask, Optics, render_color
 
@@ -117,6 +117,23 @@ class HideAllEffectsIsOnlyAWayOfLooking(Page):
         self.assertTrue(np.array_equal(*files))             # the same file, whatever is looked at
         left, right = files[0][:, :files[0].shape[1] // 12].mean(), files[0][:, -files[0].shape[1] // 12:].mean()
         self.assertGreater(abs(right - left), 2000)           # and the gradient is in it
+
+    def test_a_template_is_not_measured_on_the_frame_without_the_masks(self):
+        w = self.w
+        measured = []
+        with patch.object(colour_template, 'measure_each', lambda found, finished, *more: measured.append(finished.copy()) or (((None, {}),), None)):
+            self.hidden()
+            w._save_template()
+            self.pump()
+            self.assertEqual(measured, [])
+            self.assertIn('隱藏全部效果', i18n.source_text(w.status) if hasattr(i18n, 'source_text') else w.status.text())
+            self.assertFalse(w.template_saving)
+            self.click(self.place(self.page.list_panel.all_button))
+            self.settled()
+            w._save_template()
+            self.wait(lambda: measured and not w.template_saving, 'the template is measured')
+        without = render_color(w.current.photo.image, build_cube(), Optics(), use_gpu=False)
+        self.assertGreater(abs(measured[0].astype(int) - without.astype(int)).max(), 3000)          # the finished photo
 
 
 if __name__ == '__main__':

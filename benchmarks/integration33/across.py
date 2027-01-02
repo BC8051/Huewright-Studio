@@ -255,5 +255,21 @@ def report(count, first):
     return sum(times for name, times in count.items() if name.startswith('WRONG'))
 
 
+def stores(number=240):
+    """`benchmarks/integration32/round_trips.py` with the masks of 3.3 in its settings: record, catalog, virtual copy,
+    snapshots, both .xmp, the command 讀取 XMP, settings pasted by groups."""
+    import round_trips
+    plain = made.settings
+
+    def settings(rng):
+        state = plain(rng)
+        return replace(state, optics=replace(state.optics, masks=tuple(new_mask(rng, mask) for mask in state.optics.masks)))
+    made.settings = settings
+    return round_trips.main(number)
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == 'stores':
+        sys.exit(bool(stores(*map(int, sys.argv[2:3]))))
     sys.exit(bool({'old': old, 'new': new}[sys.argv[1]](Path(sys.argv[2]).resolve(), *map(int, sys.argv[3:4]))))
+
