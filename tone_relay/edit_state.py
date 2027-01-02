@@ -20,6 +20,7 @@ import numpy as np
 
 from . import (albums, camera_updates, cameras, colour_mist, denoise_order, eye_look, frame_change, glow2, lens_checked, lens_curves, mask_grade, one_person,
                open_rules, photo_copies, photo_prints, snapshots)
+from . import people_select
 from .ai_masks import AI_MASK_LABELS, SCENE_KINDS
 from .color import Color, GradeWheel, Match, PointColor
 from .crop import FULL as CROP_FULL, valid as valid_crop
@@ -262,12 +263,18 @@ def _strokes(value):
     return tuple(strokes)
 
 
+def _mask_kind(kind):
+    """The kind of a mask or of a mask's part as this version knows it, or None. 3.3: one person's (`people_select.py`)."""
+    if kind in MASK_SHAPES or dict.__contains__(AI_MASK_LABELS, kind):
+        return kind
+    return people_select.clean(kind)
+
+
 def _mask_parts(value):
-    kinds = (*MASK_SHAPES, *AI_MASK_LABELS)
-    return tuple(MaskPart(p['kind'], p['mode'] if p.get('mode') in MASK_PART_MODES else 'add',
+    return tuple(MaskPart(_mask_kind(p['kind']), p['mode'] if p.get('mode') in MASK_PART_MODES else 'add',
                           _reach(p.get('start', (.5, .5))), _reach(p.get('end', (.75, .5))),
                           _number(p.get('feather', .5), 0, 1), bool(p.get('inverted')), _strokes(p.get('strokes')))
-                 for p in list(value or ())[:16] if isinstance(p, dict) and p.get('kind') in kinds)
+                 for p in list(value or ())[:16] if isinstance(p, dict) and _mask_kind(p.get('kind')))
 
 
 # What a mask got in 3.3, as a record would have it at its default.
@@ -338,7 +345,7 @@ def _load_grade(data):
 # colour_mist 1: 藍柔, 橘柔 and 綠柔 (colour_mist.py); an earlier build draws 黑柔擴散 of the same strength
 # people 1: settings of single persons, or a match on one person (one_person.py); an earlier build leaves them out, and lays
 #   that match on everybody
-FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
+FEATURES = {'lens': 2, 'masks': 4, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
             'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1, 'lens_profile': 1, 'camera_colours': 1,
             'people': 1, 'face_form': 1, 'sky': 1, 'scene_effects': 1, 'eye_look': 1, 'colour_mist': 1}
 
@@ -352,6 +359,8 @@ def feature_levels(state):
         levels['masks'] = 2
     if any(mask.texture or mask.clarity or mask_grade.graded(mask) for mask in state.optics.masks):
         levels['masks'] = 3
+    if any(people_select.is_kind(kind) for mask in state.optics.masks for kind in mask.ai_kinds):
+        levels['masks'] = 4             # 3.3: a selection of one person; an earlier version leaves such a mask out
     if state.portrait.method > 1 and needs_method(state.portrait, state.strokes):
         levels['portrait'] = state.portrait.method
     if state.optics.light_model != 1:
@@ -565,13 +574,13 @@ def decode_state(encoded, notes=None, path=None):
     if notes is not None:
         notes.update(newer_features(data))
     optics = data.get('optics', {})
-    masks = tuple(LightMask(m['kind'], _reach(m['start']), _reach(m['end']), _number(m['exposure'], -4, 4),
+    masks = tuple(LightMask(_mask_kind(m['kind']), _reach(m['start']), _reach(m['end']), _number(m['exposure'], -4, 4),
                             _number(m['feather'], 0, 1), bool(m['inverted']),
                             operation=m.get('operation') if m.get('operation') in MASK_OPERATIONS else 'none',
-                            operand=m.get('operand') if m.get('operand') in AI_MASK_LABELS else '',
+                            operand=_mask_kind(m.get('operand')) if m.get('operand') in AI_MASK_LABELS else '',
                             strokes=_strokes(m.get('strokes')), parts=_mask_parts(m.get('parts')),
                             **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]}, **_mask_added(m))
-                  for m in optics.get('masks', ())[:12] if m['kind'] in (*MASK_SHAPES, *AI_MASK_LABELS))
+                  for m in optics.get('masks', ())[:12] if _mask_kind(m['kind']))
     optics_limits = {**RELIGHT_LIMITS,
                      **dict.fromkeys(('bloom', 'bloom_threshold', 'bloom_knee', 'bloom_radius',
                                       'diffusion_amount', 'diffusion_radius'), (0., 1.))}

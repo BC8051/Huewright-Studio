@@ -8,6 +8,7 @@ runs them is `assets/scene_eomt.onnx` (213 KB, written by scripts/make_scene_gra
 2.8 (owner 2026-12-25: "the AI masks are not accurate: people and background take in the foreground, or things
 around the person"). Until then 'AI 人物' was PP-HumanSeg at 192 x 192 px and 'AI 天空' a 320 px sky network.
 Measured in docs/studio/AI-MASKS-2.8.md."""
+from hashlib import sha1
 import json
 import logging
 from pathlib import Path
@@ -55,6 +56,7 @@ SURROUNDINGS = tuple(range(80, 88)) + tuple(range(89, 133))
 
 _session = None
 _session_key = None
+_last = None            # (which photo, its answer): the last one asked about
 _lock = Lock()
 
 
@@ -90,9 +92,9 @@ def _open(weights):
 
 
 def clear_session():
-    global _session, _session_key
+    global _session, _session_key, _last
     with _lock:
-        _session = _session_key = None
+        _session = _session_key = _last = None
 
 
 def input_tensor(image):
@@ -116,21 +118,30 @@ def class_scores(classes, masks):
     return np.tensordot(weights[:, :-1].T.astype(np.float32), pixels.astype(np.float32), axes=1)
 
 
-def analyze(image, weights=None):
-    """(133, h, w) shares of the classes of COCO panoptic at a quarter of the 640 px frame; they sum to 1."""
+def _run(image, weights=None):
+    """(classes, masks) of the model's queries for a photo, and the size (h, w) the photo has in its 640 px square."""
     global _session, _session_key
     weights = model_file() if weights is None else Path(weights)
     if weights is None:
         raise ValueError('場景模型尚未安裝')
+    global _last
     tensor, (h, w) = input_tensor(image)
+    mark = weights, sha1(tensor.tobytes()).hexdigest()
     with _lock:
+        if _last is not None and _last[0] == mark:      # (3.3: the people of a photo are read from the answer its classes came from)
+            return _last[1]
         if _session_key != weights:
             _session = _session_key = None
             _session = _open(weights)
             _session_key = weights
         classes, masks = _session[0].run(None, {'pixel_values': tensor})
-    if not (np.isfinite(classes).all() and np.isfinite(masks).all()):
-        raise ValueError('場景模型輸出無效')
+        if not (np.isfinite(classes).all() and np.isfinite(masks).all()):
+            raise ValueError('場景模型輸出無效')
+        _last = mark, (classes, masks, (h, w))
+    return classes, masks, (h, w)
+
+
+def _shares(classes, masks, h, w):
     scores = class_scores(classes, masks)
     # Rows and columns of the photo alone, on a grid whose cells are the photo's (the last one may be partial).
     full = np.stack([cv2.resize(plane, (SIDE, SIDE), interpolation=cv2.INTER_LINEAR)[:h, :w] for plane in scores]) \
@@ -141,6 +152,49 @@ def analyze(image, weights=None):
     else:
         scores = scores[:, :h // 4, :w // 4]
     return scores / np.maximum(scores.sum(0, keepdims=True), 1e-6)
+
+
+def analyze(image, weights=None):
+    """(133, h, w) shares of the classes of COCO panoptic at a quarter of the 640 px frame; they sum to 1."""
+    classes, masks, (h, w) = _run(image, weights)
+    return _shares(classes, masks, h, w)
+
+
+SURE_PERSON = .8        # of a query's class: below, what it shows is a part of somebody or nobody (measured: PEOPLE-3.3.md)
+OWN = .6                # of a query's mask that no surer query claims: less, and it is a second answer for the same thing
+LEAST_PERSON = .002     # of the frame
+
+
+def persons_of(classes, masks, h, w):
+    """The people of the photo one by one, as the model's own queries tell them apart (3.3): [(how sure, whose each pixel
+    is: bool (h, w) on the 640 px frame, the query's own mask: float32 0..1)], the surest first. The panoptic model gives
+    every person a query of his own; `class_scores` adds them up, this keeps them apart. No other model is asked."""
+    logits = classes[0] - classes[0].max(1, keepdims=True)
+    share = np.exp(logits)
+    share /= share.sum(1, keepdims=True)
+    score, label = share[:, :-1].max(1), share[:, :-1].argmax(1)
+    kept = np.nonzero(score > .5)[0]
+    if not len(kept):
+        return []
+    pixels = 1. / (1. + np.exp(-np.clip(masks[0][kept].astype(np.float32), -32., 32.)))
+    pixels = np.stack([cv2.resize(plane, (SIDE, SIDE), interpolation=cv2.INTER_LINEAR)[:h, :w] for plane in pixels])
+    owner = (pixels * score[kept][:, None, None]).argmax(0)
+    found = []
+    for index, query in enumerate(kept):
+        if label[query] != PERSON or score[query] < SURE_PERSON:
+            continue
+        whole = pixels[index] >= .5
+        own = whole & (owner == index)
+        if not whole.any() or own.sum() < OWN * whole.sum() or own.mean() < LEAST_PERSON:
+            continue
+        found.append((float(score[query]), own, pixels[index].astype(np.float32)))
+    return sorted(found, key=lambda item: -item[0])
+
+
+def people(image, weights=None):
+    """`persons_of` a photo. The model is not run again for the photo `analyze` was asked about last."""
+    classes, masks, (h, w) = _run(image, weights)
+    return persons_of(classes, masks, h, w)
 
 
 def share(scores, kind):

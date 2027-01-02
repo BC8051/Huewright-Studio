@@ -7,14 +7,15 @@ from threading import Lock, local
 import cv2
 import numpy as np
 
-from . import birefnet, scene
+from . import birefnet, people_select, scene
 from .color import as_float, smoothstep
 from .compute import COREML, CPU, DIRECTML, LABELS, inference_providers, inference_session, note_fallback
 from .depth import DEPTH_KINDS, near_matte
 from .model_store import BIREFNET, SUBJECT, store
 
 
-AI_MASK_LABELS = {
+# 3.3: the kinds of single persons (`people_select.py`, 'person@x,y/parts') are known and named without being listed.
+AI_MASK_LABELS = people_select.Labels({
     'subject': 'AI 主體',
     'person': 'AI 人物',
     'background': 'AI 背景',
@@ -28,7 +29,7 @@ AI_MASK_LABELS = {
     'depth_far': 'AI 深度 · 遠景',
     'bright_range': '亮度 · 高光',
     'dark_range': '亮度 · 陰影',
-}
+})
 SCENE_KINDS = ('sky', 'architecture', 'vegetation', 'mountain', 'water', 'ground')     # one class of the scene model each
 MATTE_SIDE = 1536                   # px of the long side an AI selection is kept at
 ASSETS = Path(__file__).with_name('assets')
@@ -336,14 +337,14 @@ def person_matte(image, scores, cutout=None):
     return np.clip(result, 0., 1.).astype(np.float32)
 
 
-def _outline(image, share, size, *, low=.22, high=.68):
+def _outline(image, share, size, *, low=.22, high=.68, radius=None):
     """The share of a class (cells of the scene model) as a selection of `size` that ends at the photo's own
-    edges: a guided filter over the colours, one and a half cells wide, then a steeper slope."""
+    edges: a guided filter over the colours, one and a half cells wide (or `radius` px), then a steeper slope."""
     guide = as_float(cv2.resize(image, size, interpolation=cv2.INTER_AREA))
     matte = _resized(share.astype(np.float32), size)
     if not (matte > .02).any() or (matte > .98).all():
         return np.clip(matte, 0., 1.)
-    radius = max(2, round(max(size) / max(share.shape) * 1.5))
+    radius = max(2, round(max(size) / max(share.shape) * 1.5)) if radius is None else radius
     box = lambda plane: cv2.blur(plane, (2 * radius + 1, 2 * radius + 1))
     mean, mean_matte = box(guide), box(matte)
     r, g, b = (guide[..., c] for c in range(3))
@@ -566,6 +567,38 @@ def _resolve_one(image, base, known, selection, progress, gpu, require_active):
     return None
 
 
+def scene_key(known):
+    """Note in a photo's cache which scene weights it is made with. Installed or removed since: nothing made with them is kept."""
+    weights = scene.model_file()
+    if known.get('_scene_key', weights) != weights:
+        for kind in ('_scene', '_scene_people', '_people', 'person', 'subject', *SCENE_KINDS,
+                     *(kind for kind in list(known) if people_select.is_kind(kind))):
+            known.pop(kind, None)
+        known.pop('_failed', None)
+        known.pop('_coarse', None)
+    known['_scene_key'] = weights
+
+
+def _person_one(image, kind, known, progress, gpu, require_active):
+    """The selection of one person (3.3, `people_select.py`)."""
+    people = people_select.find(image, known, progress=progress)
+    cutout = _cutout(gpu, require_active)
+    try:
+        matte = people_select.matte_of(image, kind, known, gpu=gpu, again=require_active, cutout=cutout, progress=progress)
+    except Exception as error:
+        if cutout is None or people.wholes is not None:
+            raise
+        if require_active:
+            raise ValueError(FINE_FAILED) from error
+        _LOG.warning('A person keeps the outline of the scene model: %s', error)
+        matte = people_select.matte_of(image, kind, known, gpu=gpu, cutout=None, progress=progress)
+    if cutout is not None and not people.fine:
+        if require_active:
+            raise ValueError(FINE_FAILED)
+        known['_coarse'].add(kind)
+    return matte
+
+
 def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, require_active=False):
     """Resolve each requested selection once. The background complements the subject.
 
@@ -575,13 +608,7 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
     damaged or gone (FINE_LOST). An export (`require_active`) raises instead: it must not differ from the preview."""
     known = {} if cache is None else cache
     result = {}
-    weights = scene.model_file()
-    if known.get('_scene_key', weights) != weights:         # installed or removed since: nothing made with it is kept
-        for kind in ('_scene', 'person', 'subject', *SCENE_KINDS):
-            known.pop(kind, None)
-        known.pop('_failed', None)
-        known.pop('_coarse', None)
-    known['_scene_key'] = weights
+    scene_key(known)
     failed, coarse = known.setdefault('_failed', {}), known.setdefault('_coarse', set())
     for kind in dict.fromkeys(mask.kind for mask in masks if mask.kind in AI_MASK_LABELS):
         if kind in DEPTH_KINDS:
@@ -599,18 +626,21 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
         else:
             base = 'subject' if kind == 'background' else kind
         selection = None
-        if base in ('subject', 'person'):
+        single = people_select.is_kind(base)
+        if base in ('subject', 'person') or single:
             selection = _selected_subject()
             key = selection, gpu
             if known.get('_subject_matte_key') != key:
-                for made in ('subject', 'person'):
+                known.pop('_people', None)
+                for made in ('subject', 'person', *(made for made in list(known) if people_select.is_kind(made))):
                     known.pop(made, None)
                     failed.pop(made, None)
                     coarse.discard(made)
                 known['_subject_matte_key'] = key
         if base not in known and base not in failed:
             try:
-                matte = _resolve_one(image, base, known, selection, progress, gpu, require_active)
+                matte = (_person_one(image, base, known, progress, gpu, require_active) if single
+                         else _resolve_one(image, base, known, selection, progress, gpu, require_active))
             except CancelledError:
                 raise
             except Exception as error:
@@ -628,7 +658,7 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
         result['_failed'] = dict(failed)
     if coarse:
         result['_coarse'] = frozenset(coarse)
-    lost = frozenset(kind for kind in ('subject', 'background', 'person') if kind in result)
+    lost = frozenset(kind for kind in result if kind in ('subject', 'background', 'person') or people_select.is_kind(kind))
     if lost and fine_subject_lost():
         result['_lost'] = lost          # made without the fine network, whose file is damaged or gone
     return result
