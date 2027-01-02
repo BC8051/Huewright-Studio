@@ -78,6 +78,7 @@ from .failures import UnsupportedRaw, describe
 from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_files
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_shape, mask_type_icon
+from .mask_page import MASK_PAGE, MaskPage
 from .group_view import Groups
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import file_dialogs, former_name, one_window, scene
@@ -1135,7 +1136,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.nav = QButtonGroup(self)
         self.nav.setExclusive(True)
         for index, name in enumerate(('參考追色', '細部調色', '人像修飾', '預設集', '光學效果', 'AI 移除與修復', '鏡頭模糊',
-                                       '創意光束', '裁切')):
+                                       '創意光束', '裁切', '遮罩')):
             tab = button(name, role='WorkspaceTab', checkable=True)
             if index == 6:
                 set_tooltip(tab, '實驗性：尚未達到 Lightroom 散景水準，請謹慎使用。')
@@ -1483,6 +1484,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         layout_rays.addStretch()
         self.pages.addWidget(rays_page)
         self.pages.addWidget(self._geometry_panel())        # page 8 (crop_tool.PAGE): crop, turns, Geometry
+        self.pages.addWidget(self.mask_page)                # page 9 (mask_page.MASK_PAGE)
         if hasattr(self, 'studio_controls'):
             self.canvas.light_gizmo = LightGizmo(self)
             self.lamp_fold.toggled.connect(lambda _: self.canvas.light_gizmo._refresh())
@@ -2022,9 +2024,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         detail.addWidget(label('輸出銳利化在「匯出…」設定。', 'Meta', True))
 
         # ---------------------------------------------------------------- 遮罩
-        local = fold('mask', '遮罩', reset=lambda: self._reset_grade_group('mask'), expanded=False)
-        self._light_mask_controls(local.layout_)
-        self._light_wheel_controls(local)
+        # 3.3: a page of its own (mask_page.py), which places the controls of `_light_mask_controls` and
+        # `_light_wheel_controls`; the fold 遮罩 that stood here is gone.
+        self.mask_page = MaskPage(self)
         controls.addSpacing(8)
         controls.addWidget(button('重設細部調色', self._reset_grade, 'Quiet'))
         controls.addStretch()
@@ -2101,7 +2103,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         def shown(key):                     # a sub-category shows only while its category is open
             parent = self.fine_parents.get(key)
             return folds[key].expanded and (parent is None or folds[parent].expanded)
-        if shown('mask'):
+        if self.mask_page.shown():         # 3.3: the masks have a page of their own
             tab = 4
         elif shown('mixer'):
             tab = 2
@@ -2126,6 +2128,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
 
     def _open_fine(self, key):
         """Open one develop section (tool search) and scroll it into view."""
+        if key == 'mask':                   # 3.3: a page of its own
+            self._change_page(MASK_PAGE)
+            return
         box = self.fine_folds[key]
         if key in self.fine_parents:
             self.fine_folds[self.fine_parents[key]].set_expanded(True)
@@ -2279,7 +2284,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.light_exposure = Knob('曝光 EV', -400, 400, 50, divisor=100)
         self.light_feather = Knob('羽化', 0, 100, 70, suffix='%')
         self.light_knobs = {'exposure': self.light_exposure}
-        for key, name in (('contrast', '對比'), ('highlights', '高光'), ('shadows', '陰影'),
+        for key, name in (('contrast', '對比'), ('highlights', '亮部'), ('shadows', '陰影'),
                           ('saturation', '飽和度'), ('temperature', '色溫'), ('tint', '色調'),
                           ('texture', '紋理'), ('clarity', '清晰度')):
             self.light_knobs[key] = Knob(name, -100, 100, suffix='%')
@@ -3260,15 +3265,14 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         index = next(page for name, _, page in TOOLS if name == key)
         again = key == self.rail_tool and self.pages.currentIndex() == index
         self.rail_tool = key
-        if again:
+        if again and key == 'mask' and self.editor_action.isChecked():
+            self._change_page(1)                # 3.3: the button of the mask page again leaves it, as in Lightroom
+        elif again:
             self._set_panel_preference('editor', not self.editor_action.isChecked())
         else:
             if not self.editor_action.isChecked():
                 self._set_panel_preference('editor', True)
             self._change_page(index)
-            if key == 'mask':
-                self.fine_folds['mask'].set_expanded(True)
-                self.pages.currentWidget().ensureWidgetVisible(self.fine_folds['mask'].header, 0, 10)
         self._sync_rail()
 
     def _sync_rail(self):
@@ -3353,6 +3357,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.grid_action.setEnabled(self.gallery_toggle.isEnabled())
         self.compare.sync_workspace()
         self._sync_side()
+        self.mask_page.place()
 
     def _quick_start(self):
         dialog = QDialog(self)
@@ -3453,6 +3458,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.lens_panel.refresh_backend()
         self.quick_look.retranslate()
         self.capture_line.retranslate()
+        self.mask_page.retranslate()
         for shot in self.photo_index.values():
             if number_of(shot.path):
                 self._mark_label(shot)
@@ -5324,6 +5330,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         if index != 7:
             self.rays_panel.leave()
         self.pages.setCurrentIndex(index)
+        self.mask_page.page_changed()
         self._sync_crop()
         self._sync_rail()
         self._portrait_page_changed(self.portrait_tabs.checkedId())
@@ -6472,6 +6479,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                 return
             if self.compare.escape() or self.eyes.escape() or self._person_escape() or self.sky_panel.escape():
                 return
+            if self.mask_page.escape():
+                return
             if self.isFullScreen():             # (as F does; Lightroom's full screen is left with Esc too)
                 self._toggle_full_screen()
                 return
@@ -6656,6 +6665,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self._sync_light_wheel()
         with QSignalBlocker(self.invert_light):
             self.invert_light.setChecked(bool(shape is not None and shape.inverted))
+        self.mask_page.sync()
         self._refresh_grade_overlay()
 
     def _arm_light_mask(self, checked, redraw):
@@ -6778,7 +6788,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         primary, operand = self._light_matte_inputs(mask)
         opacity = mask.coverage((h, w), matte=primary, operand=operand)
         rgba = np.empty((h, w, 4), np.uint8)
-        rgba[..., :3] = (52, 211, 178)
+        rgba[..., :3] = self.mask_tint
         rgba[..., 3] = (np.clip(opacity, 0, 1) * 130).astype(np.uint8)
         return QPixmap.fromImage(QImage(rgba.data, w, h, rgba.strides[0], QImage.Format.Format_RGBA8888).copy())
 
@@ -7014,7 +7024,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             return                          # a mask is held: the drag shows it (a _sync meanwhile took it away)
         self.canvas.light_outline = None
         self.canvas.grade_overlay = QPixmap()
-        if self.pages.currentIndex() != 1 or self.current is None or self.current.photo is None:
+        if self.pages.currentIndex() not in (1, MASK_PAGE) or self.current is None or self.current.photo is None:
             self.grade_tints = []
             self.canvas.update()
             return
@@ -7032,6 +7042,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             covers = ('point', point), (image, warp), in_range
         if tab == 4:
             self._refresh_light_thumbnails()
+            self.mask_page.thumbnails()
         if tab == 4 and (mask := self._active_light_mask()) is not None:
             matte = self.display_ai_mattes.get(mask.kind)
             # The handles on the photo are of the chosen component, when that is a gradient (2.8).
@@ -7068,12 +7079,12 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         """The overlay of `_refresh_grade_overlay`. 3.2: one press of B asked for it seven times, for the same mask six
         times (.16 s of .2 s in which the window stood still): the last two are kept, by what they show."""
         what, of, opacity = covers or (None, (), None)
-        key, of = (size, what, None if warning is None else self.last_preview), (*of, warning)
+        key, of = (size, what, None if warning is None else self.last_preview, self.mask_tint), (*of, warning)
         held = next((held for held in self.grade_tints if held[0] == key and len(held[1]) == len(of)
                      and all(one is other for one, other in zip(held[1], of))), None)
         if held is None:
             h, w = size
-            colour = np.array((0, 0, 0, 0) if opacity is None else (52, 211, 178, 0), np.uint8).view(np.uint32)[0]
+            colour = np.array((0, 0, 0, 0) if opacity is None else (*self.mask_tint, 0), np.uint8).view(np.uint32)[0]
             rgba = np.full((h, w), colour, np.uint32).view(np.uint8).reshape(h, w, 4)
             if opacity is not None:
                 rgba[..., 3] = (np.clip(opacity(), 0, 1) * 130).astype(np.uint8)
@@ -7811,6 +7822,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         film = self._hover_film(shot) or self._trial_film(shot) or shot.film
         # (a look that is only tried is drawn as it will be when it is applied)
         optics = shot.optics if film is shot.film else glow2.settled(shot.optics, film, shot.optics, shot.film)
+        optics = self.mask_page.viewed(optics)      # 3.3: 「隱藏全部效果」 of the mask page, in what is looked at only
         return shot.photo.image, color, facing(optics, shot.geometry), portrait, tuple(shot.strokes), shot.analysis, film
 
     def _kelvin_change(self, shot):

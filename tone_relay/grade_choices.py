@@ -137,7 +137,7 @@ def mask_type_icon(kind):
 def mask_shape(mask):
     """What the coverage of a mask depends on besides the AI selections: not what it does to the photo."""
     return (mask.kind, mask.start, mask.end, mask.feather, mask.inverted,
-            mask.operation, mask.operand, mask.strokes, mask.parts)
+            mask.operation, mask.operand, mask.strokes, mask.parts, mask.flipped)
 
 
 class MaskThumbnails(QListWidget):

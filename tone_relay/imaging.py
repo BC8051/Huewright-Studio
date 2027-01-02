@@ -518,6 +518,13 @@ class LightMask:
     texture: float = 0.
     clarity: float = 0.
     wheels: tuple[GradeWheel, ...] = mask_grade.WHEELS      # shadows, midtones, highlights, all
+    # 3.3, the mask page (mask_page.py). Not written into a record either while they have their defaults.
+    name: str = ''                  # what the user called it; none: 「遮罩 N」 by its place in the list
+    hidden: bool = False            # the eye of the list: it is kept, and does nothing to the photo
+    amount: float = 1.              # 總量, 0 to 2: how much of all its adjustments is applied
+    whites: float = 0.              # 白色 and 黑色, as the sliders of the whole photo (mask_grade.tone)
+    blacks: float = 0.
+    flipped: bool = False           # the whole of it turned round, components and all (`inverted` is its own shape's)
 
     @property
     def is_ai(self):
@@ -525,12 +532,18 @@ class LightMask:
 
     @property
     def active(self):
-        return bool(self.texture or self.clarity or self.lights)
+        return not self.hidden and bool(self.texture or self.clarity or self.lights)
 
     @property
     def lights(self):
         """Whether it changes light or colour (`_local_grade`), not only detail."""
-        return any(getattr(self, field) for field in MASK_GRADES) or mask_grade.graded(self)
+        return (any(getattr(self, field) for field in MASK_GRADES) or mask_grade.graded(self)
+                or mask_grade.toned(self))
+
+    def strength(self, cover):
+        """The coverage as the adjustments take it: every one of them is in proportion to it, so 總量 is a factor of it.
+        At 100 % it is the coverage itself."""
+        return cover if self.amount == 1. else cover * np.float32(self.amount)
 
     @property
     def ai_kinds(self):
@@ -573,7 +586,7 @@ class LightMask:
                 result = np.minimum(result, other)
             else:
                 result = np.maximum(result, other)
-        return result
+        return 1 - result if self.flipped else result
 
     def _coverage(self, shape, y, stop, matte):
         stop = shape[0] if stop is None else stop
@@ -1533,6 +1546,7 @@ def _local_grade(result, masks, covers):
         peak = np.clip(channel_max(result), 0, 1)
         mapped = exposure_luminance(peak, gain, knee=.58)
         result *= np.divide(mapped, peak, out=gain, where=peak > 1e-7)[..., None]
+    result = mask_grade.tone(result, masks, covers)         # 3.3: 白色 and 黑色
     if 'saturation' in adjustments:
         neutral = (result @ LUMA)[..., None]
         result = neutral + (result - neutral) * np.clip(1 + adjustments['saturation'][..., None], 0, 2.5)
@@ -1741,7 +1755,7 @@ def render_color(image, cube, optics=Optics(), *, use_gpu=True, workers=1, ai_ma
             end = min(h, stop + padding)
             result = parts.mix(pixels, outlines[start:end], result, (h, w), start, end, guard,
                                rows if guard is not None else None)
-        covers = tuple(mask.coverage((h, w), y, stop, matte=matte, operand=operand, cols=cols)
+        covers = tuple(mask.strength(mask.coverage((h, w), y, stop, matte=matte, operand=operand, cols=cols))
                        for mask, (matte, operand) in masks)
         if padding:
             lightness = result @ LUMA

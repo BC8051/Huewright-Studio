@@ -10,9 +10,9 @@ from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QToolButton, QVBoxLayout
 
-# (rail key, label, nav page index). 'mask' opens the masks group of the edit page.
+# (rail key, label, nav page index). 'mask' opens the mask page (3.3: mask_page.MASK_PAGE).
 TOOLS = (('edit', '編輯', 1), ('crop', '裁切', 8), ('presets', '預設集', 3), ('match', '追色', 0), ('portrait', '人像', 2),
-         ('remove', '移除', 5), ('mask', '遮罩', 1), ('optics', '光學', 4), ('blur', '模糊', 6), ('rays', '光束', 7))
+         ('remove', '移除', 5), ('mask', '遮罩', 9), ('optics', '光學', 4), ('blur', '模糊', 6), ('rays', '光束', 7))
 SOURCES = (('photos', '照片'), ('folders', '資料夾'), ('filter', '篩選'), ('albums', '相簿'), ('steps', '步驟'), ('models', '模型'))
 
 # Icon strokes: ('M', x, y) move, ('L', x, y) line, ('Z',) close, ('C', cx, cy, r) circle, ('R', x, y, w, h) box.

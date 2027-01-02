@@ -146,8 +146,7 @@ class Window(unittest.TestCase):
         w._queue_preview()
         self.wait(lambda: w.last_preview != w.preview_revision or w.preview_running, 'a preview starts', 20)
         self.settled()
-        w._change_page(1)
-        w.fine_folds['mask'].set_expanded(True)
+        w._open_fine('mask')                    # (3.3: the mask page)
         w._refresh_grade_overlay()
         self.app.processEvents()
 
