@@ -951,6 +951,11 @@ class MaskPage(QWidget):
             rows.addWidget(control)
         self.range_button = EntryButton('範圍', 'depth_near', opens=True)
         self.ranges = chips(RANGES)
+        # 3.3: 顏色範圍 — a colour is picked on the photo (colour_range.py); no model
+        self.colour_button = plain('顏色範圍', 'MaskChip', lambda: self.pick_colour(None, 'new'))
+        set_tooltip(self.colour_button, '在照片上點一個顏色，選取照片裡相同顏色的地方；範圍可以再調整。')
+        self.kind_buttons['colour'] = self.colour_button
+        self.ranges.layout().addWidget(self.colour_button, len(RANGES) // 3 + (1 if len(RANGES) % 3 else 0), 0)
         self.range_button.toggled.connect(self.ranges.setVisible)
         rows.addWidget(self.range_button)
         rows.addWidget(self.ranges)
@@ -1221,6 +1226,71 @@ class MaskPage(QWidget):
             w.show_light_range.setChecked(True)
         self.sync()
 
+    # --- 顏色範圍 ------------------------------------------------------------------------------------------------
+    def pick_colour(self, row, mode):
+        """The next press on the photo picks the colour of a new mask (`row` None) or of a component of mask `row`."""
+        w = self.w
+        shot = w.current
+        w._cancel_grade_tool()
+        if shot is None or shot.photo is None:
+            return
+        if row is None and len(shot.optics.masks) >= 12 or row is not None and (
+                self._masks(row) is None or len(shot.optics.masks[row].parts) >= 16):
+            return
+        if row is not None and w.light_picker.currentRow() != row:
+            w.light_picker.setCurrentRow(row)
+        self.colour_for = row, mode
+        w.canvas.pick_color = 'range'
+        w.canvas.setCursor(QCursor(Qt.CursorShape.CrossCursor))
+        w.canvas.update()
+        w._message('點一下照片上要選取的顏色。')
+
+    def colour_picked(self, position):
+        """The colour at that place of the frame the selections are found on becomes a selection."""
+        w = self.w
+        shot, asked = w.current, self.colour_for
+        w._cancel_grade_tool()
+        self.colour_for = None
+        if asked is None or shot is None or shot.photo is None:
+            return
+        colour = colour_range.sample(mask_people.frame_of(w, shot)[0], position)
+        row, mode = asked
+        if row is None:
+            if len(shot.optics.masks) < 12:
+                self.adding = False
+                self._append(colour_range.mask_for(colour), '建立顏色範圍遮罩')
+        else:
+            self.add_component(row, colour_range.part_for(colour, mode=mode))
+        w._message('已選取這個顏色，可以用「範圍」調整選取的多寡。')
+
+    def _range_changed(self, knob=None):
+        """範圍 of the chosen component, a colour: more or less of what is like it."""
+        w = self.w
+        mask, shape, row = w._active_light_mask(), w._light_shape(), w.light_picker.currentRow()
+        if mask is None or shape is None or not colour_range.is_kind(shape.kind):
+            return
+        kind = colour_range.with_range(shape.kind, self.range_knob.value / 100)
+        if kind == shape.kind:
+            return
+        shot = w.current
+        masks = list(shot.optics.masks)
+        masks[row] = w._with_shape(mask, w._light_part_index(), kind=kind)
+        # What it selects is known at once (no model: a comparison of colours on the frame of the preview), so the tint
+        # and the photo follow the slider; the preview then finds the same.
+        selection = colour_range.matte(mask_people.frame_of(w, shot)[0], kind)
+        if w._change_photo('顏色範圍', knob=knob, optics=replace(shot.optics, masks=tuple(masks))):
+            for former in [name for name in w.display_ai_mattes if name == shape.kind]:
+                if not any(former in one.ai_kinds for one in masks):
+                    del w.display_ai_mattes[former]
+            w.display_ai_mattes[kind] = selection
+            w._queue_preview()
+            if w.drag_edit is None:
+                w._refresh_grade_overlay()
+            elif w.show_light_range.isChecked():
+                w.canvas.grade_overlay = w._light_tint(w._active_light_mask(), w.LIGHT_OVERLAY_SIDE)
+                w.canvas.update()
+            self.sync()
+
     @staticmethod
     def without_own(mask):
         """`mask` without its own selection, the first added component taking its place (所有人 without the first person);
@@ -1255,6 +1325,8 @@ class MaskPage(QWidget):
             w._add_light_part(mode, kind)
         for kind, title in w.mask_labels.items():
             menu.addAction(mask_type_icon(kind), title).triggered.connect(lambda _=False, kind=kind: fixed(kind))
+        menu.addAction(mask_type_icon(colour_range.PREFIX), '顏色範圍').triggered.connect(
+            lambda _=False: self.pick_colour(row, mode))
         people = self.people()
         if isinstance(people, tuple) and people:
             menu.addSeparator()
@@ -1285,6 +1357,10 @@ class MaskPage(QWidget):
         top.addWidget(w.invert_light)
         box.addLayout(top)
         box.addWidget(w.light_feather)
+        self.range_knob = Knob('範圍', 0, 100, round(colour_range.DEFAULT * 100), suffix='%')
+        set_tooltip(self.range_knob, '選取多少與點選的顏色相近的地方：數值越大，選到的顏色越多。')
+        w._bind_edit_knob(self.range_knob, self._range_changed)
+        box.addWidget(self.range_knob)
         brush = QHBoxLayout()
         brush.addWidget(w.light_brush_button)
         brush.addWidget(w.light_brush_erase, 1)
@@ -1564,6 +1640,10 @@ class MaskPage(QWidget):
                 w.remove_part_button.setEnabled(True)
             self.part_title.setText(kind_label(w, shape.kind))
             self.mask_title.setText(shown_name(mask, w.light_picker.currentRow()))
+        coloured = mask is not None and shape is not None and colour_range.is_kind(shape.kind)
+        self.range_knob.setVisible(coloured)
+        if coloured and not self.range_knob.slider.isSliderDown():
+            self.range_knob.set_value(colour_range.parse(shape.kind)[1] * 100)
         self.place()
 
     def thumbnails(self):

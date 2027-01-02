@@ -3130,7 +3130,12 @@
     "正在選取這個人… 每張照片第一次選取人物需要一點時間（較慢的電腦大約半分鐘），之後就很快。": "Selecting this person… The first selection of people in a photo takes a while (about half a minute on a slower computer); after that it is quick.",
     "目前沒有使用精細主體模型（BiRefNet Lite），人物的輪廓比較粗略。到「模型庫」安裝並選用它，就能得到貼著髮絲與手指的精細邊緣（電腦需要 6 GB 以上的記憶體）。": "The fine subject model (BiRefNet Lite) is not in use, so the outline of people is coarser. Install and choose it in the Model Library for fine edges along hair and fingers (the computer needs 6 GB of memory or more).",
     "這台電腦沒有場景模型（EoMT Small），人物改用較簡單的方法分辨，輪廓比較粗略，也可能分錯人。到「模型庫」安裝場景模型與精細主體模型（BiRefNet Lite），就能得到精細的邊緣。": "The scene model (EoMT Small) is not installed, so people are told apart in a simpler way: the outline is coarser and a person may be mistaken for another. Install the scene model and the fine subject model (BiRefNet Lite) in the Model Library for fine edges.",
-    "無法選取這個人：": "Could not select this person: "
+    "無法選取這個人：": "Could not select this person: ",
+    "在照片上點一個顏色，選取照片裡相同顏色的地方；範圍可以再調整。": "Click a color on the photo to select everything of that color; the range can be adjusted afterwards.",
+    "點一下照片上要選取的顏色。": "Click the color to select on the photo.",
+    "建立顏色範圍遮罩": "Create Color Range Mask",
+    "已選取這個顏色，可以用「範圍」調整選取的多寡。": "Color selected. Use Range to select more or less of it.",
+    "選取多少與點選的顏色相近的地方：數值越大，選到的顏色越多。": "How much of what is close to the picked color is selected: the higher, the more colors."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -6263,6 +6268,11 @@
     "正在選取這個人… 每張照片第一次選取人物需要一點時間（較慢的電腦大約半分鐘），之後就很快。": "正在选取这个人… 每张照片第一次选取人物需要一点时间（较慢的电脑大约半分钟），之后就很快。",
     "目前沒有使用精細主體模型（BiRefNet Lite），人物的輪廓比較粗略。到「模型庫」安裝並選用它，就能得到貼著髮絲與手指的精細邊緣（電腦需要 6 GB 以上的記憶體）。": "目前没有使用精细主体模型（BiRefNet Lite），人物的轮廓比较粗略。到“模型库”安装并选用它，就能得到贴着发丝与手指的精细边缘（电脑需要 6 GB 以上的内存）。",
     "這台電腦沒有場景模型（EoMT Small），人物改用較簡單的方法分辨，輪廓比較粗略，也可能分錯人。到「模型庫」安裝場景模型與精細主體模型（BiRefNet Lite），就能得到精細的邊緣。": "这台电脑没有场景模型（EoMT Small），人物改用较简单的方法分辨，轮廓比较粗略，也可能分错人。到“模型库”安装场景模型与精细主体模型（BiRefNet Lite），就能得到精细的边缘。",
-    "無法選取這個人：": "无法选取这个人："
+    "無法選取這個人：": "无法选取这个人：",
+    "在照片上點一個顏色，選取照片裡相同顏色的地方；範圍可以再調整。": "在照片上点一个颜色，选取照片里相同颜色的地方；范围可以再调整。",
+    "點一下照片上要選取的顏色。": "点一下照片上要选取的颜色。",
+    "建立顏色範圍遮罩": "建立颜色范围遮罩",
+    "已選取這個顏色，可以用「範圍」調整選取的多寡。": "已选取这个颜色，可以用“范围”调整选取的多少。",
+    "選取多少與點選的顏色相近的地方：數值越大，選到的顏色越多。": "选取多少与点选的颜色相近的地方：数值越大，选到的颜色越多。"
   }
 }

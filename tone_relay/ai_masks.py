@@ -630,6 +630,10 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
         single = people_select.is_kind(base)
         if colour_range.is_kind(base):              # (no model, and nothing of the photo's other selections)
             if base not in known:
+                # (the range slider makes another kind at every step: only those asked for now are kept)
+                asked = {mask.kind for mask in masks}
+                for former in [name for name in known if name not in asked and colour_range.is_kind(name)]:
+                    del known[former]
                 known[base] = colour_range.matte(image, base)
             result[kind] = known[base]
             continue
