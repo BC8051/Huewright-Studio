@@ -95,9 +95,18 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 8. Masks and portraits
 ────────────────────────
 
-- Masks: click Mask on the right edge, choose AI Subject, AI Person, AI Background, AI Sky or Brush, and click Add Mask. Press L for a linear gradient or R for a radial one; the covered area shows while you draw, and afterwards you drag the handles on the photo to adjust it. Press O to show the mask, and [ or ] to change the brush size.
-- Adding to and subtracting from a mask: with a mask selected, click Add, Subtract or Intersect and choose a brush, a gradient or an AI selection. For example, select the person, then Subtract › Brush and paint over what was selected by mistake; holding Alt/Option while painting erases.
-- Adjusting a mask: besides exposure and the other sliders, each mask has Texture, Clarity and Color Grading.
+Click Mask on the right edge to open the masks' own page. Click it again to return to the Edit panel.
+Make a mask
+- The three large buttons are Subject, Sky and Background. Below them are Landscape, Brush (B), Linear Gradient (L), Radial Gradient (R), Object and Range.
+- People: the people in the photo are shown as faces. Click one, tick Entire Person or parts such as face skin, hair or clothes, and click Create. Everyone selects all of them. The first selection takes a moment, on a slow computer up to some tens of seconds.
+- Object: brush roughly over something, or drag a box around it. The first time, download MobileSAM (about 45 MB) from the Model Library.
+- Color Range (under Range): click a color in the photo, then set how much is selected with the Range slider.
+Adjust, add and subtract
+- Select a mask in the list and use the sliders below it. Amount makes the whole mask stronger or weaker.
+- Click Add or Subtract to correct the area with a brush, a gradient or another selection. With the mask brush, hold Alt/Option to erase.
+- A mask's menu has Rename, Duplicate, Invert and Delete; the eye hides it for now. Hide All Effects only changes what you see: exported photos still have their masks.
+- Click Float, or drag the title bar, to let the list float over the photo, and Dock to put it back. Its place is remembered.
+- Press O to show the mask. Delete removes the selected mask; it deletes the photo only after you have clicked in the filmstrip.
 - A ⚠️ beside a mask's name means that the fine subject model is damaged or missing and a coarser one is in use. Click Model on the left edge, select BiRefNet Lite · Detailed Subject and click Download / Resume.
 - Portrait: click Detect Main Person, then adjust skin, face or body. For studio photos, try Even Backdrop and Smooth Clothes under Skin › Backdrop & Clothes, starting at 50. For red vessels in the white of the eye, use Face & Makeup › Eye Veins.
 

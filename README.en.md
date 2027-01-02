@@ -32,10 +32,10 @@ An offline RAW/JPEG photo editor for Mac (Apple silicon and Intel) and Windows. 
 | **Culling** | Ratings, flags, tags and filters; Eyes Only zooms straight to the eyes in every photo |
 | **AI RAW Denoise** | A noise-reduction model that keeps detail, downloaded after you agree to its license |
 | **Crop and geometry** | Crop, rotate, straighten, distortion and perspective sliders, plus automatic and guided Upright |
-| **Edit panel** | Profile, Light, Color, Effects, Detail and Mask, in an order close to Lightroom's |
+| **Edit panel** | Profile, Light, Color, Effects and Detail, in an order close to Lightroom's |
 | **Presets** | More than 200 film and darkroom looks; imports .xmp and .cube; color and black-and-white negative conversion |
 | **Color Match** | Take the look from one to eight reference photos and apply it to one photo or a batch, or only to skin, hair or clothes |
-| **AI masks** | Subject, people, background, sky, architecture, vegetation, mountains, water, ground, near and far; add to, subtract from or intersect any mask, and set its texture, clarity and color grading |
+| **AI masks** | A page of their own: subject, sky, background, landscape, objects and color range; pick one person by the face, or only skin, hair or clothes; add to, subtract from or intersect any mask |
 | **Portrait** | Skin smoothing, flyaway hair, eye veins, face and body shape, even backdrops, smooth clothes and more |
 | **AI Removal & Repair** | Draw round passers-by, wires or clutter and an on-device model fills in the background; you can work on another photo meanwhile |
 | **Lens Blur (experimental)** | Bokeh from on-device depth estimation |
@@ -115,7 +115,8 @@ Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl and ⌥ ins
 - The **right edge** holds the tools: Edit, Crop, Presets, Match, Portrait, Remove, Mask, Optics, Blur and Beams. Click one to open its panel and click it again to close it.
 - The **left edge** holds Photo, Folder, Filter, Albums, Steps and Model.
 - The **top center** switches between Grid, Photo, Compare and Side by Side. Compare shows one photo before and after editing; Side by Side shows two different photos.
-- Under the histogram are ISO, focal length, aperture, shutter speed, camera and lens.
+- Under the histogram are ISO, focal length, aperture, shutter speed, camera and lens. With the pointer on the photo it shows the R, G and B of that spot (3.3).
+- If a histogram says little to you, change it to Tonal Zones (3.3): five zones from blacks to whites, with one sentence about how much is pure black or white. Point at a zone to see where it is in the photo.
 - To find a function, press **Ctrl+K** and search, or press **?** for every shortcut.
 - On a touchpad, pinch to zoom and slide two fingers to move the photo (on Windows, sliding two fingers zooms).
 
@@ -159,12 +160,13 @@ The app never writes to the card or deletes anything on it. Videos are not copie
 2. Use Light for exposure, contrast, highlights and shadows; Color for white balance, vibrance and saturation; and Effects for texture, clarity and dehaze. For a starting point, press **Shift+A** for Auto Tone.
 3. Press **\\** to see the original, or use Original / Compare / Edited below the photo.
 4. **Double-click a slider** to reset it. Reset on a category heading resets only that category. **Ctrl+Z** undoes.
+5. To start again, right-click the photo and choose Reset All Settings (3.3). It resets the crop too, and every selected photo; **Ctrl+Z** brings the edits back.
 
 ### 5. RAW detail, noise and lens corrections
 
 ![RAW detail](docs/readme/3.2/en/03-raw-detail.jpg)
 
-Select a RAW photo and open Edit › Detail:
+Select a RAW photo. Look is under Edit › Profile (since 3.3), the rest under Edit › Detail:
 
 - **Look** sets the basic brightness and contrast of a RAW photo.
 
@@ -224,11 +226,24 @@ For a different scene, keep the default Cross-scene · Preserve Scene Colors. It
 
 With painted or white make-up on the face, skin is neither saved nor applied by default. Fur collars and props in the hand may change color too, so look at the result.
 
-### 9. Masks
+### 9. Masks (3.3)
 
-- **Masks**: click Mask on the right edge, choose AI Subject, AI Person, AI Background, AI Sky or Brush, and click Add Mask. Press **L** for a linear gradient or **R** for a radial one; the covered area shows while you draw, and afterwards you drag the handles on the photo to adjust it. Press **O** to show the mask, and **[** or **]** to change the brush size.
-- **Adding to and subtracting from a mask**: with a mask selected, click Add, Subtract or Intersect and choose a brush, a gradient or an AI selection. For example, select the person, then Subtract › Brush and paint over what was selected by mistake; holding Alt/Option while painting erases.
-- **Adjusting a mask**: besides exposure and the other sliders, each mask has Texture, Clarity and Color Grading.
+Click Mask on the right edge to open the masks' own page. Click it again to return to the Edit panel.
+
+**Make a mask**
+
+- The three large buttons are Subject, Sky and Background. Below them are Landscape, Brush (**B**), Linear Gradient (**L**), Radial Gradient (**R**), Object and Range.
+- **People**: the people in the photo are shown as faces. Click one, tick Entire Person or parts such as face skin, hair or clothes, and click Create. Everyone selects all of them. The first selection takes a moment, on a slow computer up to some tens of seconds.
+- **Object**: brush roughly over something, or drag a box around it. The first time, download MobileSAM (about 45 MB) from the Model Library.
+- **Color Range** (under Range): click a color in the photo, then set how much is selected with the Range slider.
+
+**Adjust, add and subtract**
+
+- Select a mask in the list and use the sliders below it. Amount makes the whole mask stronger or weaker.
+- Click Add or Subtract to correct the area with a brush, a gradient or another selection. With the mask brush, hold Alt/Option to erase.
+- A mask's menu has Rename, Duplicate, Invert and Delete; the eye hides it for now. Hide All Effects only changes what you see: exported photos still have their masks.
+- Click Float, or drag the title bar, to let the list float over the photo, and Dock to put it back. Its place is remembered.
+- Press **O** to show the mask. **Delete** removes the selected mask; it deletes the photo only after you have clicked in the filmstrip.
 - **A ⚠️ beside a mask's name** means that the fine subject model is damaged or missing and a coarser one is in use. Click Model on the left edge, select BiRefNet Lite · Detailed Subject and click Download / Resume.
 
 ### 10. Portraits, one person of several, and eye makeup
@@ -432,7 +447,8 @@ On a Mac, Ctrl is ⌘. Press **?** in the app for the full list.
 | Shift+A / W | Auto Tone / White Balance Selector |
 | H / B / L / R | Heal / brush / linear gradient / radial gradient |
 | O | Show the mask |
-| [ / ] | Smaller / larger brush |
+| [ / ] | Smaller / larger brush (with Shift: feather) |
+| Wheel | With a brush: its size, and with Shift its feather. Without a brush: zoom |
 | Ctrl+1–4 | Light, Color, Effects and Detail panels |
 | Shift+P | Presets |
 | Alt+C | Compare two photos side by side |
@@ -459,6 +475,9 @@ On a Mac, Ctrl is ⌘. Press **?** in the app for the full list.
 - **Import from Memory Card** has not been tried with a real card and reader, nor **Edit in Photoshop** with the real Photoshop. The first time, check the result before you format the card.
 - The **Client Selection** page has not been tried on a real iPhone.
 - **Replace Sky**, **Scene Effects** and retouching **one person in a group** can go wrong at complex edges, with hoods, or where people overlap. Check at 100% before exporting.
+- **Selecting a person** (3.3) was tried with photos of two people only, not with three or more. Hands that overlap, or gloves and boots as dark as the background, may be missed or go to the other person; correct them with Add and Subtract.
+- **Object** (3.3) now and then takes something beside it as well.
+- A photo edited in 3.3 loses the mask settings that are new in 3.3 if 3.2 saves it.
 - The Mac app is not notarized and the Windows app is not code-signed. Full acceptance on a physical Apple M4 and an NVIDIA RTX 3080 is still open.
 
 The complete lists are in the release notes of [3.2.0](https://github.com/BC8051/Huewright-Studio/blob/v3.2.0/docs/studio/RELEASE-3.2.0.en.md#known-limitations), [3.1.0](https://github.com/BC8051/Huewright-Studio/blob/v3.1.0/docs/studio/RELEASE-3.1.0.en.md#known-limitations) and [3.0.0](https://github.com/BC8051/Huewright-Studio/blob/v3.0.0/docs/studio/RELEASE-3.0.0.en.md#known-limitations).
