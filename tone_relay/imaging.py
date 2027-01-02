@@ -525,6 +525,7 @@ class LightMask:
     whites: float = 0.              # 白色 and 黑色, as the sliders of the whole photo (mask_grade.tone)
     blacks: float = 0.
     flipped: bool = False           # the whole of it turned round, components and all (`inverted` is its own shape's)
+    hue: float = 0.                 # 色相: every colour turned round the colour circle, in hundreds of degrees (-1.8 to 1.8)
 
     @property
     def is_ai(self):
@@ -538,7 +539,7 @@ class LightMask:
     def lights(self):
         """Whether it changes light or colour (`_local_grade`), not only detail."""
         return (any(getattr(self, field) for field in MASK_GRADES) or mask_grade.graded(self)
-                or mask_grade.toned(self))
+                or mask_grade.toned(self) or bool(self.hue))
 
     def strength(self, cover):
         """The coverage as the adjustments take it: every one of them is in proportion to it, so 總量 is a factor of it.
@@ -1556,6 +1557,7 @@ def _local_grade(result, masks, covers):
         result[..., 0] *= np.exp2(.31 * warm + .13 * tint)
         result[..., 1] *= np.exp2(-.21 * tint)
         result[..., 2] *= np.exp2(-.36 * warm + .12 * tint)
+    result = mask_grade.turn(result, masks, covers)         # 3.3: 色相
     return mask_grade.grade(result, masks, covers)
 
 

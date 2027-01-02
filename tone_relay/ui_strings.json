@@ -3099,7 +3099,8 @@
     "無法辨識人物": "People could not be detected",
     "正在尋找照片裡的人物…": "Looking for people in the photo…",
     "這一版還不能分開選取這個人的臉、頭髮或衣服，會選取整個人。": "This version cannot yet select this person's face, hair or clothes separately; the entire person is selected.",
-    "建立人物遮罩": "Create Person Mask"
+    "建立人物遮罩": "Create Person Mask",
+    "把遮罩範圍內的所有顏色沿色環轉動這個角度；亮度與鮮豔程度不變。": "Turns every colour inside the mask around the colour circle by this angle; lightness and chroma stay."
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -6201,6 +6202,7 @@
     "無法辨識人物": "无法识别人物",
     "正在尋找照片裡的人物…": "正在寻找照片里的人物…",
     "這一版還不能分開選取這個人的臉、頭髮或衣服，會選取整個人。": "这一版还不能分开选取这个人的脸、头发或衣服，会选取整个人。",
-    "建立人物遮罩": "创建人物遮罩"
+    "建立人物遮罩": "创建人物遮罩",
+    "把遮罩範圍內的所有顏色沿色環轉動這個角度；亮度與鮮豔程度不變。": "把遮罩范围内的所有颜色沿色环转动这个角度；亮度与鲜艳程度不变。"
   }
 }

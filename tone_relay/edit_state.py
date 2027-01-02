@@ -275,7 +275,7 @@ MASK_ADDED = {**dict.fromkeys(mask_grade.DETAILS, 0.), 'wheels': tuple(asdict(wh
 
 
 # And with the mask page of 3.3 (mask_page.py): its name, the eye, 總量, 白色 and 黑色, the whole of it turned round.
-MASK_PAGE_ADDED = dict(name='', hidden=False, amount=1., whites=0., blacks=0., flipped=False)
+MASK_PAGE_ADDED = dict(name='', hidden=False, amount=1., whites=0., blacks=0., flipped=False, hue=0.)
 MASK_ADDED.update(MASK_PAGE_ADDED)
 
 
@@ -283,7 +283,8 @@ def _mask_page_added(data):
     name = data.get('name')
     return dict(name=name[:60] if isinstance(name, str) else '', hidden=data.get('hidden') is True,
                 flipped=data.get('flipped') is True, amount=_bounded(data.get('amount'), 1., (0., 2.)),
-                whites=_bounded(data.get('whites'), 0., (-1., 1.)), blacks=_bounded(data.get('blacks'), 0., (-1., 1.)))
+                whites=_bounded(data.get('whites'), 0., (-1., 1.)), blacks=_bounded(data.get('blacks'), 0., (-1., 1.)),
+                hue=_bounded(data.get('hue'), 0., (-1.8, 1.8)))
 
 
 def _mask_added(data):
@@ -336,7 +337,7 @@ def _load_grade(data):
 # lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
 # masks 2: a mask of brush strokes, and masks with components added, subtracted or intersected (2.8)
 # masks 3: 紋理, 清晰度 and 色彩分級 of a mask (mask_grade.py); an earlier build leaves them out
-# masks 4: a mask that is hidden or turned round as a whole, its 總量, 白色 and 黑色 (mask_page.py); an earlier build
+# masks 4: a mask that is hidden or turned round as a whole, its 總量, 白色, 黑色 and 色相 (mask_page.py); an earlier build
 #   shows a hidden mask, and leaves the others out (a name alone needs no level: nothing is drawn by it)
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
 # lighting 2: the lamps of version 2 (relight2.py)
@@ -367,7 +368,7 @@ def feature_levels(state):
         levels['masks'] = 2
     if any(mask.texture or mask.clarity or mask_grade.graded(mask) for mask in state.optics.masks):
         levels['masks'] = 3
-    if any(mask.hidden or mask.flipped or mask.amount != 1. or mask.whites or mask.blacks for mask in state.optics.masks):
+    if any(mask.hidden or mask.flipped or mask.amount != 1. or mask.whites or mask.blacks or mask.hue for mask in state.optics.masks):
         levels['masks'] = 4
     if state.portrait.method > 1 and needs_method(state.portrait, state.strokes):
         levels['portrait'] = state.portrait.method

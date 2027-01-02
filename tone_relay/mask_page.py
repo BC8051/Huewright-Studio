@@ -148,6 +148,16 @@ class NameEdit(QLineEdit):
         self.finish(True)
 
 
+def kind_label(window, kind):
+    """What a kind of selection is called. (A kind that is not one of the fixed ones, as the mask of one person of 3.3
+    will be, is named by the table of the AI selections.)"""
+    label = window.mask_labels.get(kind)
+    if label is None:
+        from .ai_masks import AI_MASK_LABELS
+        label = AI_MASK_LABELS[kind] if kind in AI_MASK_LABELS else kind
+    return label
+
+
 def default_name(row):
     return f'{tr("遮罩")} {row + 1}'
 
@@ -405,11 +415,10 @@ class MaskRow(QFrame):
             inner.setContentsMargins(22, 0, 0, 2)
             inner.setSpacing(2)
             signs = dict(add='＋', subtract='－', intersect='∩')
-            labels = w.mask_labels
             for index, shape in enumerate((mask, *mask.parts)):
                 sign = '' if index == 0 else signs[shape.mode] + ' '
                 item = plain('', 'MaskPart', lambda _=False, index=index: panel.choose_part(index), checkable=True)
-                item.setText(sign + tr(labels[shape.kind]))
+                item.setText(sign + tr(kind_label(w, shape.kind)))
                 item.setIcon(mask_type_icon(shape.kind))
                 item.setIconSize(QSize(26, 19))
                 item.setChecked(index == part)
@@ -699,6 +708,9 @@ class MaskPage(QWidget):
                                               ('amount', '總量', 0, 200, 100)):
             knob = w.light_knobs[key] = Knob(name, low, high, default, suffix='%')
             w._bind_edit_knob(knob, w._light_adjusted)
+        w.light_knobs['hue'] = Knob('色相', -180, 180, 0, suffix='°')
+        w._bind_edit_knob(w.light_knobs['hue'], w._light_adjusted)
+        set_tooltip(w.light_knobs['hue'], '把遮罩範圍內的所有顏色沿色環轉動這個角度；亮度與鮮豔程度不變。')
         set_tooltip(w.light_knobs['amount'], '這個遮罩所有調整的總量：100% 是原本的效果，0% 完全不套用，200% 是兩倍。')
         self.all_off = False            # 「隱藏全部效果」: what is looked at, not an edit
 
@@ -1052,7 +1064,7 @@ class MaskPage(QWidget):
         self.folds = {}
         knobs = w.light_knobs
         for key, title, names in (('light', '亮度', ('exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks')),
-                                  ('color', '顏色', ('temperature', 'tint', 'saturation')),
+                                  ('color', '顏色', ('temperature', 'tint', 'hue', 'saturation')),
                                   ('effects', '效果', ('texture', 'clarity')),
                                   ('detail', '細節', ())):
             fold = Fold(title, f'mask_{key}', w.settings, expanded=key == 'light',
@@ -1303,7 +1315,7 @@ class MaskPage(QWidget):
         self.list_panel.sync(masks)
         mask, shape = w._active_light_mask(), w._light_shape()
         if mask is not None:
-            set_text(self.part_title, w.mask_labels[shape.kind])
+            set_text(self.part_title, kind_label(w, shape.kind))
             self.mask_title.setText(shown_name(mask, w.light_picker.currentRow()))
         self.place()
 

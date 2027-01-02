@@ -16,6 +16,11 @@ import numpy as np
 from .i18n import tr
 from .imaging import LightMask, MaskPart
 
+try:                                # 3.3: the selection of persons, once it is in the program (feature/3.3-people)
+    from . import people_select as _select
+except ImportError:
+    _select = None
+
 # (name, what the page calls it), in the order of the page
 PARTS = (('face_skin', '臉部皮膚'), ('body_skin', '身體皮膚'), ('brows', '眉毛'), ('sclera', '眼白'), ('iris', '虹膜與瞳孔'),
          ('lips', '嘴唇'), ('teeth', '牙齒'), ('hair', '頭髮'), ('clothes', '衣服'))
@@ -46,6 +51,8 @@ def _picture(image, box):
 
 def persons(image, analysis=None):
     """(the analysis, the persons of the photo). `analysis`: the one the window has of this photo, or None to make one."""
+    if _select is not None:
+        return analysis, tuple(_select.persons(image, analysis))
     from . import one_person
     from .retouch import analyze
     if analysis is None:
@@ -70,6 +77,8 @@ def persons(image, analysis=None):
 
 def matte(image, analysis, person, parts=()):
     """How far each pixel is this person's (0 to 1), at the size the persons were told apart at."""
+    if _select is not None:
+        return _select.matte(image, analysis, person, tuple(parts))
     from . import one_person
     people = one_person.of(analysis, image)
     return people.share(person.number, people.labels.shape)
@@ -77,6 +86,10 @@ def matte(image, analysis, person, parts=()):
 
 def mask_for(person, parts=(), number=None):
     """The mask of this person. `number`: what the list calls him (人物 N)."""
+    if _select is not None:
+        from dataclasses import replace
+        mask = _select.mask_for(person, tuple(parts))
+        return replace(mask, name=f'{tr("人物")} {number + 1}') if number is not None and not parts else mask
     left, top, right, bottom = person.box
     cx, cy = (left + right) / 2, (top + bottom) / 2
     rx, ry = (right - left) / 2 * 1.12 + .01, (bottom - top) / 2 * 1.08 + .01

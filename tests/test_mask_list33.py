@@ -43,7 +43,7 @@ class Amount(unittest.TestCase):
     def test_it_scales_every_adjustment(self):
         wheels = test_items.WHEELS
         for fields in (dict(exposure=.6), dict(contrast=.5), dict(highlights=-.6), dict(shadows=.7), dict(saturation=.5),
-                       dict(temperature=.6, tint=-.3), dict(texture=.4), dict(clarity=.4), dict(whites=.5, blacks=-.4),
+                       dict(temperature=.6, tint=-.3), dict(texture=.4), dict(clarity=.4), dict(whites=.5, blacks=-.4), dict(hue=.4),
                        dict(wheels=tuple(replace(wheel, saturation=wheel.saturation / 2, luminance=wheel.luminance / 2)
                                          for wheel in wheels))):
             with self.subTest(fields=list(fields)):
@@ -120,6 +120,42 @@ class WhitesAndBlacks(unittest.TestCase):
         self.assertTrue(replace(EVERYWHERE, whites=.1).lights and replace(EVERYWHERE, blacks=-.1).active)
 
 
+class Hue(unittest.TestCase):
+    def test_colours_go_round_the_circle_and_keep_their_lightness(self):
+        from tone_relay.color import linear_to_lab, srgb_to_linear, as_float
+        grey = scene().mean(axis=2, keepdims=True)
+        image = np.rint(16000 + .5 * (grey + .25 * (scene() - grey))).astype(np.uint16)     # soft colours, well inside the range
+
+        def lab(pixels):
+            return linear_to_lab(srgb_to_linear(as_float(pixels)).reshape(-1, 3))
+        before = lab(image)
+        for degrees in (-180, -90, 35, 120, 180):
+            turned = lab(render(image, replace(EVERYWHERE, hue=degrees / 100)))
+            self.assertLess(np.abs(turned[:, 0] - before[:, 0]).max(), .004)
+            strong = np.hypot(before[:, 1], before[:, 2]) > .02
+            self.assertLess(np.abs(np.hypot(turned[:, 1], turned[:, 2]) - np.hypot(before[:, 1], before[:, 2]))[strong].max(), .004)
+            moved = np.degrees(np.arctan2(turned[:, 2], turned[:, 1]) - np.arctan2(before[:, 2], before[:, 1]))[strong]
+            self.assertLess(np.abs((moved - degrees + 180) % 360 - 180).max(), 3., degrees)
+        twice = render(image, replace(EVERYWHERE, hue=1.8), replace(EVERYWHERE, hue=1.8))     # all the way round
+        self.assertLess(apart(twice, image).max(), 40)
+        np.testing.assert_array_equal(render(image, replace(EVERYWHERE, hue=0., exposure=.3)),
+                                      render(image, replace(EVERYWHERE, exposure=.3)))
+        half = render(image, replace(LEFT_HALF, hue=.9))
+        np.testing.assert_array_equal(half[:, 850:], render(image)[:, 850:])
+        line = render(np.full((40, 900, 3), (30000, 24000, 20000), np.uint16), replace(LEFT_HALF, hue=1.2))[20].astype(int)
+        self.assertLess(np.abs(np.diff(line, axis=0)).max(), 300)           # the edge is a slope, not a step
+
+    def test_grey_stays_grey_and_light_above_white_stays(self):
+        from tone_relay import mask_grade
+        linear = np.array([[[.2, .2, .2], [1.7, 1.5, 1.6], [0., 0., 0.], [1., 1., 1.], [.6, .2, .1]]], np.float32)
+        out = mask_grade.turn(linear.copy(), (replace(EVERYWHERE, hue=1.2),), (np.ones((1, 5), np.float32),))
+        self.assertTrue(np.isfinite(out).all())
+        np.testing.assert_allclose(out[0, [0, 2, 3]], linear[0, [0, 2, 3]], atol=2e-3)
+        self.assertGreater(out[0, 1].max(), 1.)
+        self.assertGreater(np.abs(out[0, 4] - linear[0, 4]).max(), .1)
+        self.assertGreaterEqual(out.min(), -1e-4)
+
+
 class Hidden(unittest.TestCase):
     def test_a_hidden_mask_does_nothing_and_asks_for_no_selection(self):
         from tone_relay.imaging import render_mask_requests
@@ -143,7 +179,7 @@ class Hidden(unittest.TestCase):
 
 class Agreement(unittest.TestCase):
     """The preview, the 100 % view (a region, and the drag of one) and the export."""
-    MASKS = (replace(LEFT_HALF, exposure=.5, whites=.6, blacks=-.5, amount=1.6, name='左'),
+    MASKS = (replace(LEFT_HALF, exposure=.5, whites=.6, blacks=-.5, amount=1.6, name='左', hue=.7),
              replace(EVERYWHERE, whites=-.4, contrast=.2, amount=.4),
              replace(RADIAL, blacks=.7, texture=.5, amount=2., flipped=True, parts=(MaskPart('linear', 'subtract', (.1, .1), (.6, .7)),)),
              replace(RADIAL, exposure=2., hidden=True))
@@ -213,7 +249,7 @@ class Records(unittest.TestCase):
         self.assertEqual(edit_state.decode_state(self.stored(mask), notes).optics.masks, (mask,))
         self.assertEqual(notes, {})
         for one, level in ((dict(name='x'), None), (dict(hidden=True), 4), (dict(amount=.9), 4), (dict(whites=.1), 4),
-                           (dict(blacks=.1), 4), (dict(flipped=True), 4)):
+                           (dict(blacks=.1), 4), (dict(flipped=True), 4), (dict(hue=-.3), 4)):
             data = self.data(self.stored(replace(LEFT_HALF, **one)))
             self.assertEqual(list(data['optics']['masks'][0])[len(KEYS_320):], list(one))
             self.assertEqual(data.get('features'), {'masks': level} if level else None, one)
@@ -239,6 +275,7 @@ class Records(unittest.TestCase):
         far = broken(amount=9, whites=-7, blacks=7, name='長' * 200, hidden=1, flipped='yes')
         self.assertEqual((far.amount, far.whites, far.blacks, len(far.name), far.hidden, far.flipped), (2., -1., 1., 60, False, False))
         self.assertEqual(broken(amount=-3).amount, 0.)
+        self.assertEqual((broken(hue=9).hue, broken(hue=-9).hue, broken(hue='x').hue), (1.8, -1.8, 0.))
         self.assertEqual(broken(amount=True).amount, 1.)
         render(scene(3, (90, 120)), far)
 
@@ -415,6 +452,13 @@ class ListOperations(Page):
         self.assertEqual((knobs['amount'].value, knobs['whites'].value, knobs['blacks'].value), (100, 0, 0))
         self.click(self.place(self.rows()[0].name))
         self.assertEqual((knobs['amount'].value, knobs['whites'].value, knobs['blacks'].value), (round(amount * 100), 40, -30))
+        page.folds['color'].set_expanded(True)
+        self.assertTrue(page.folds['color'].isAncestorOf(knobs['hue']))
+        self.assertEqual((knobs['hue'].slider.minimum(), knobs['hue'].slider.maximum()), (-180, 180))
+        knobs['hue'].slider.setValue(90)
+        self.assertEqual(self.masks()[0].hue, .9)
+        self.click(self.place(page.folds['color'].reset_button))
+        self.assertEqual((self.masks()[0].hue, knobs['hue'].value), (0., 0))
         self.click(self.place(page.folds['light'].reset_button))    # 重設 of 亮度: its sliders, not 總量
         mask = self.masks()[0]
         self.assertEqual((mask.whites, mask.blacks, mask.exposure, mask.amount), (0., 0., 0., amount))
