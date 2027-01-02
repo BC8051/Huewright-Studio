@@ -106,8 +106,8 @@ class Beta2InterfaceTests(unittest.TestCase):
     def test_fine_panel_follows_lightroom_order(self):
         w = self.w
         # 2.5: the categories of Lightroom's cloud edit panel; curve, mixer and grading sit inside 亮度 and 顏色.
-        self.assertEqual(list(w.fine_folds), ['profile', 'light', 'curve', 'color', 'mixer', 'grading', 'effects',
-                                              'detail', 'mask'])
+        # (3.3: 遮罩 is a page of its own, no longer the last fold here.)
+        self.assertEqual(list(w.fine_folds), ['profile', 'light', 'curve', 'color', 'mixer', 'grading', 'effects', 'detail'])
         self.assertEqual(len(w.mixer_knobs), 24)
         w._change_page(1)
         w.fine_folds['light'].set_expanded(False)

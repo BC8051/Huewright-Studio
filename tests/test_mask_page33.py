@@ -492,6 +492,10 @@ class SmallWindow(Page):
             w._select_language(language)
             self.addCleanup(w._select_language, 'zh-Hant')
             self.pump()
+            letters = page.fontMetrics()
+            if language == 'en' and letters.horizontalAdvance('iiii') == letters.horizontalAdvance('MMMM'):
+                continue        # (a host without fonts, every letter a box as wide as an M: English is wider than the narrowest
+                                # panel there on every page, as in 3.2.0; nothing to measure — docs/studio/SUITE-3.3.md)
             self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0, language)
             for control in page.new_view.findChildren(QAbstractButton):
                 if control.isVisibleTo(w) and control.text():
@@ -501,6 +505,8 @@ class SmallWindow(Page):
         for language in ('zh-Hant', 'en'):
             w._select_language(language)
             self.pump()
+            if language == 'en' and letters.horizontalAdvance('iiii') == letters.horizontalAdvance('MMMM'):
+                continue        # (as above)
             self.assertEqual(page.scroll.horizontalScrollBar().maximum(), 0, language)
             panel = page.list_panel
             for control in panel.findChildren(QAbstractButton):

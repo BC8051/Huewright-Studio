@@ -709,8 +709,12 @@ class Window(StepsWindow):
     def test_two_hundred_albums_at_the_smallest_window_in_three_languages(self):
         w = self.window()
         w.resize(1030, 670)
-        wide = w.folder_panel.width()
         w._show_albums()
+        self.settled(w)
+        # (3.3: measured with the column open. The filter row under the photo asks for what its words need, 360 px where it
+        # asked for 441, so at this size the 3 px that are over go to this column: 178, and 175 — its least — when the longer
+        # English words of that row need them. What this test is about: the albums and their names widen nothing.)
+        wide, least = w.folder_panel.width(), w.folder_panel.minimumWidth()
         for index in range(200):
             w.catalog.add_album(f'An album with a rather long name for this column {index:03d}')
         w._read_albums()
@@ -718,7 +722,8 @@ class Window(StepsWindow):
         for language in ('zh-Hant', 'zh-Hans', 'en'):
             w._select_language(language)
             self.settled(w)
-            self.assertEqual((w.width(), w.height(), w.folder_panel.width()), (1030, 670, wide))
+            self.assertEqual((w.width(), w.height()), (1030, 670))
+            self.assertTrue(least <= w.folder_panel.width() <= wide, (language, w.folder_panel.width(), wide))
             for part in (w.album_button, w.album_rows):
                 corner = part.mapTo(w.folder_panel, QPoint(part.width(), part.height()))
                 self.assertLessEqual(corner.x(), w.folder_panel.width())

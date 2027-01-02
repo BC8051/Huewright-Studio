@@ -432,7 +432,7 @@ class ZoneWidget(App):
         return widget
 
     def boxes(self, widget):
-        return zone_scope.layout(widget.rect(), widget.font())
+        return zone_scope.layout(widget.rect(), widget.font(), widget.zone_data())     # (the sentence takes the lines it needs)
 
     def test_the_curve_is_filled_where_the_picture_is(self):
         widget = self.widget(flat(MIDDLE, 400, 300))        # every pixel one grey: one peak, in the middle zone
@@ -464,9 +464,9 @@ class ZoneWidget(App):
         for zone in range(5):
             x = (edges[zone] + edges[zone + 1]) / 2
             for y in (box.top() + 2, box.center().y(), strip.center().y(), names.center().y()):
-                self.assertEqual(zone_scope.zone_at(widget.rect(), widget.font(), QPointF(x, y)), zone)
-        self.assertIsNone(zone_scope.zone_at(widget.rect(), widget.font(), QPointF(box.center().x(), below.center().y())))
-        self.assertIsNone(zone_scope.zone_at(widget.rect(), widget.font(), QPointF(2, box.center().y())))
+                self.assertEqual(zone_scope.zone_at(widget.rect(), widget.font(), QPointF(x, y), widget.zone_data()), zone)
+        self.assertIsNone(zone_scope.zone_at(widget.rect(), widget.font(), QPointF(box.center().x(), below.center().y()), widget.zone_data()))
+        self.assertIsNone(zone_scope.zone_at(widget.rect(), widget.font(), QPointF(2, box.center().y()), widget.zone_data()))
         before = pixels_of(widget)
         seen = []
         widget.zone_hovered.connect(lambda: seen.append(widget.marked()))
@@ -612,7 +612,7 @@ class WindowCase(App):
 
     def point(self, zone):
         scopes = self.w.scopes
-        box = zone_scope.layout(scopes.rect(), scopes.font())[0]
+        box = zone_scope.layout(scopes.rect(), scopes.font(), scopes.zone_data())[0]
         edges = zone_scope.edges(box)
         return QPoint(round((edges[zone] + edges[zone + 1]) / 2), round(box.center().y()))
 

@@ -404,7 +404,7 @@ class Window(unittest.TestCase):
         w, canvas = self.w, self.w.canvas
         self.assertIn('crop', w.tool_rail.buttons)                  # the rail of the simple workspace
         self.assertEqual(w.nav.button(8).text().replace('&', ''), w.tool_rail.buttons['crop'].text())   # and a tab
-        self.assertEqual(w.pages.count(), 9)
+        self.assertEqual(w.pages.count(), 10)                       # (3.3: the mask page is the tenth; the crop page stays the ninth)
         w.nav.button(4).click()
         w.tool_rail.buttons['crop'].click()
         self.app.processEvents()

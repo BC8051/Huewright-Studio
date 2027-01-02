@@ -194,6 +194,9 @@ class Faces:
 # ---- the drawing -------------------------------------------------------------------------------------------------------
 
 STRIP, NAMES, LINES = 5., 15., 2                  # the grey strip, the row of names, the lines kept for the sentence
+GRAPH = 48.                     # the graph keeps this height when a long sentence takes more lines than LINES
+SIZES = 12, 11, 10              # the sentence is written as large as its place lets it be, in pixels
+WRAPPED = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap
 TONES = ('#050505', '#3a3a3a', '#808080', '#c4c4c4', '#fafafa')
 
 
@@ -203,15 +206,58 @@ def _font(painter, pixels):
     return font
 
 
-def layout(rect, font):
-    """(the graph, the strip of greys, the row of names, the sentence) inside the widget's `rect`."""
-    text = QFont(font)
-    text.setPixelSize(12)
-    line = QFontMetricsF(text).lineSpacing()
-    box = QRectF(rect).adjusted(10, 8, -10, -(STRIP + NAMES + LINES * line + 6))
+def _sized(font, pixels):
+    font = QFont(font)
+    font.setPixelSize(pixels)
+    return font
+
+
+def _tall(font, pixels, width, words):
+    """How tall `words` are, wrapped in `width`, in `font` at that size."""
+    return QFontMetricsF(_sized(font, pixels)).boundingRect(QRectF(0, 0, width, 100000), WRAPPED, words).height()
+
+
+def layout(rect, font, data=None):
+    """(the graph, the strip of greys, the row of names, the sentence) inside the widget's `rect`. The sentence has two lines
+    of common letters. Where the letters of the computer are wider (another system's fonts, a language with long words) its
+    smallest size needs more lines: the place gets them and the graph is that much lower, down to GRAPH."""
+    line = QFontMetricsF(_sized(font, SIZES[0])).lineSpacing()
+    place = LINES * line + 2
+    if data is not None:
+        need = _tall(font, SIZES[-1], rect.width() - 20, sentence(data))
+        if need > place + 1:
+            place = max(place, min(need, rect.height() - 8 - GRAPH - STRIP - NAMES - 6))
+    box = QRectF(rect).adjusted(10, 8, -10, -(STRIP + NAMES + place - 2 + 6))
     strip = QRectF(box.left(), box.bottom() + 1, box.width(), STRIP)
     names = QRectF(box.left(), strip.bottom(), box.width(), NAMES)
-    return box, strip, names, QRectF(box.left(), names.bottom() + 1, box.width(), LINES * line + 2)
+    return box, strip, names, QRectF(box.left(), names.bottom() + 1, box.width(), place)
+
+
+def written(rect, font, data):
+    """(pixel size, words) of the sentence as it is painted: the largest size at which it is whole; at the smallest one what
+    is too much for the place ends in an ellipsis (`cut` says so, and the tip then has the whole sentence)."""
+    below, words = layout(rect, font, data)[3], sentence(data)
+    for size in SIZES:
+        if _tall(font, size, below.width(), words) <= below.height() + 1:
+            return size, words
+    low, high = 0, len(words)                               # the longest beginning that fits with the ellipsis
+    while low < high:
+        middle = (low + high + 1) // 2
+        if _tall(font, size, below.width(), words[:middle].rstrip() + '…') <= below.height() + 1:
+            low = middle
+        else:
+            high = middle - 1
+    return size, words[:low].rstrip() + '…'
+
+
+def cut(rect, font, data):
+    """Whether the sentence is not whole in its place."""
+    return data is not None and written(rect, font, data)[1] != sentence(data)
+
+
+def sentence_at(rect, font, data, position):
+    """Whether `position` is on the sentence."""
+    return data is not None and layout(rect, font, data)[3].contains(position)
 
 
 def edges(box):
@@ -219,9 +265,9 @@ def edges(box):
     return [box.left() + limit * box.width() for limit in (0., *LIMITS, 1.)]
 
 
-def zone_at(rect, font, position):
+def zone_at(rect, font, position, data=None):
     """The zone under `position` (over the graph, the strip or the names), or None."""
-    box, _, names, _ = layout(rect, font)
+    box, _, names, _ = layout(rect, font, data)
     if not (box.left() <= position.x() <= box.right() and box.top() <= position.y() <= names.bottom()):
         return None
     return min(4, int(zone_of((position.x() - box.left()) / max(1., box.width()))))
@@ -229,7 +275,7 @@ def zone_at(rect, font, position):
 
 def face_at(rect, font, data, position):
     """The face whose tick is under `position`, or None."""
-    box = layout(rect, font)[0]
+    box = layout(rect, font, data)[0]
     if data is None or not box.top() <= position.y() <= box.bottom():
         return None
     near = [(abs(box.left() + l * box.width() - position.x()), index) for index, l in enumerate(data.faces)]
@@ -249,7 +295,8 @@ def fitted_name(painter, name, room):
 
 
 def paint(painter, rect, data, hover):
-    box, strip, names, below = layout(rect, painter.font())
+    box, strip, names, below = layout(rect, painter.font(), data)
+    plain = QFont(painter.font())
     columns = edges(box)
     for zone in range(5):                                   # the zones behind the curve
         area = QRectF(columns[zone], box.top(), columns[zone + 1] - columns[zone], box.height())
@@ -286,11 +333,7 @@ def paint(painter, rect, data, hover):
         painter.setPen(QColor('#f0efeb' if zone == hover else '#aab6ba'))
         painter.drawText(room, Qt.AlignmentFlag.AlignCenter, word)
     if data is not None:
-        words = sentence(data)
-        flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap
-        for size in (12, 11, 10):
-            painter.setFont(_font(painter, size))
-            if QFontMetricsF(painter.font()).boundingRect(below, flags, words).height() <= below.height() + 1:
-                break
+        size, words = written(rect, plain, data)
+        painter.setFont(_sized(plain, size))
         painter.setPen(QColor('#d5dadc'))
-        painter.drawText(below, flags, words)
+        painter.drawText(below, WRAPPED, words)

@@ -80,6 +80,9 @@ class Driven(unittest.TestCase):
         while parent is not None:
             if isinstance(parent, QScrollArea):
                 parent.ensureWidgetVisible(widget, 4, 4)
+                if pos is not None:         # (a widget wider than the panel, on a host with wide letters: the place itself)
+                    inside = widget.mapTo(parent.widget(), pos)
+                    parent.ensureVisible(inside.x(), inside.y(), 4, 4)
             parent = parent.parentWidget()
         self.pump()
         at = widget.mapTo(self.w, widget.rect().center() if pos is None else pos)

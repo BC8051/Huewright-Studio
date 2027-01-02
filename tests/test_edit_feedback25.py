@@ -148,11 +148,11 @@ class EditPanel(Base):
 
     def test_categories_follow_the_cloud_edit_panel(self):
         w = self.w
-        self.assertEqual(list(w.fine_folds), ['profile', 'light', 'curve', 'color', 'mixer', 'grading', 'effects',
-                                              'detail', 'mask'])
+        # (3.3: the fold 遮罩 left this page for the mask page, which the rail and the tab 遮罩 open: the list ends with 細節.)
+        self.assertEqual(list(w.fine_folds), ['profile', 'light', 'curve', 'color', 'mixer', 'grading', 'effects', 'detail'])
         self.assertEqual(w.fine_parents, {'curve': 'light', 'mixer': 'color', 'grading': 'color'})
-        self.assertEqual([w.fine_folds[k].title for k in ('profile', 'light', 'color', 'effects', 'detail', 'mask')],
-                         ['設定檔', '亮度', '顏色', '效果', '細節', '遮罩'])
+        self.assertEqual([w.fine_folds[k].title for k in ('profile', 'light', 'color', 'effects', 'detail')],
+                         ['設定檔', '亮度', '顏色', '效果', '細節'])
         home = {'light': ('exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'),
                 'color': ('warmth', 'tint', 'vibrance', 'saturation')}
         for key, names in home.items():
@@ -196,11 +196,15 @@ class EditPanel(Base):
         plain_grade, plain_optics = Color(), Optics()
         groups = type(w).GRADE_GROUPS
         for key in ('light', 'color', 'effects', 'detail', 'mask'):
-            fold = w.fine_folds[key]
-            self.assertTrue(fold.reset_button.isVisible() or not fold.isVisible(), key)
-            self.assertEqual(fold.reset_button.text(), '重設')
             steps = len(w.undo_history)
-            fold.reset_button.click()
+            if key == 'mask':       # 3.3: the masks have a page of their own and no fold here; the category is still reset alone
+                self.assertNotIn(key, w.fine_folds)
+                w._reset_grade_group(key)
+            else:
+                fold = w.fine_folds[key]
+                self.assertTrue(fold.reset_button.isVisible() or not fold.isVisible(), key)
+                self.assertEqual(fold.reset_button.text(), '重設')
+                fold.reset_button.click()
             self.settle()
             self.assertEqual(len(w.undo_history), steps + 1, key)           # one step
             now_grade, now_optics = w.current.grade, w.current.optics

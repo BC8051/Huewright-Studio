@@ -5,7 +5,7 @@ the last button. Buttons that have a sign give up their words instead, one after
 room again. `text()` stays what it is: the tip says it then, and so does a screen reader."""
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt
 from PySide6.QtGui import QPainter, QPalette, QPen
-from PySide6.QtWidgets import QComboBox, QPushButton, QStyle, QStyleOptionButton, QToolTip
+from PySide6.QtWidgets import QComboBox, QLayout, QPushButton, QStyle, QStyleOptionButton, QToolTip
 
 SIZE = 16                       # pixels of a sign
 
@@ -157,26 +157,80 @@ class FitTexts(QObject):
     """3.3: drop-down lists and a text field in a row that is too narrow keep the room their own words need. (Qt made the lists
     equally wide, each as wide as its longest entry asks, and squeezed them alike: at 1030 x 670 with a panel open at the left
     「已編輯與未編輯」 and the hint of the tag filter were cut while 「所有旗標」 had room to spare.) The widths follow the
-    language and the entry that is chosen."""
+    language and the entry that is chosen.
+
+    Where the letters of the computer are so wide that the words of all do not fit in the row however the window is divided
+    (a system without proportional fonts, a long language), each keeps its share of the row instead, so that the row ends
+    where its bar ends; the tip of one that is cut then says its words first. `room()`: the widest the bar can be (`widest`);
+    without it nothing is shared."""
     LIST, FIELD = 28, 14            # what a list and a field need beside their words (arrow, frame, padding)
 
-    def __init__(self, bar, widgets):
+    def __init__(self, bar, widgets, room=None):
         super().__init__(bar)
-        self.widgets = tuple(widgets)
+        self.bar, self.widgets, self.room = bar, tuple(widgets), room
         bar.installEventFilter(self)
+        for widget in self.widgets:
+            widget.installEventFilter(self)
         self.fit()
 
+    def words(self, widget):
+        return widget.currentText() if isinstance(widget, QComboBox) else widget.placeholderText()
+
     def needed(self, widget):
-        words = widget.currentText() if isinstance(widget, QComboBox) else widget.placeholderText()
-        return widget.fontMetrics().horizontalAdvance(words) + (self.LIST if isinstance(widget, QComboBox) else self.FIELD)
+        return widget.fontMetrics().horizontalAdvance(self.words(widget)) + (self.LIST if isinstance(widget, QComboBox) else self.FIELD)
+
+    def _row(self, layout):
+        for at in range(layout.count() if layout is not None else 0):
+            item = layout.itemAt(at)
+            if item.widget() is self.widgets[0]:
+                return layout
+            if item.layout() is not None and (found := self._row(item.layout())) is not None:
+                return found
+        return None
+
+    def most(self):
+        """The width the widgets can have together: the widest bar without the margins and the spaces between them; None
+        when that is not known."""
+        width = self.room() if self.room is not None else None
+        row = self._row(self.bar.layout())
+        if width is None or row is None:
+            return None
+        width -= self.bar.width() - self.bar.contentsRect().width() + row.spacing() * (len(self.widgets) - 1)
+        while row is not None:                      # (the row and the layouts it lies in)
+            margins = row.contentsMargins()
+            width -= margins.left() + margins.right()
+            row = row.parent() if isinstance(row.parent(), QLayout) else None
+        return width
+
+    def cut(self, widget):
+        """Whether the widget is narrower than its words need."""
+        return widget.minimumWidth() < self.needed(widget)
 
     def fit(self):
-        for widget in self.widgets:
-            need = self.needed(widget)
+        needs = [self.needed(widget) for widget in self.widgets]
+        most = self.most()
+        if most is not None and sum(needs) > most > 0:      # the words of all do not fit: shares of the row
+            needs = [max(1, need * most // sum(needs)) for need in needs]
+            needs[-1] += max(0, most - sum(needs))          # (what the rounding left)
+        for widget, need in zip(self.widgets, needs):
             if widget.minimumWidth() != need:           # (only a change asks for a layout, which comes back here)
                 widget.setMinimumWidth(need)
 
-    def eventFilter(self, _watched, event):
-        if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.Resize, QEvent.Type.Show):
-            self.fit()
+    def eventFilter(self, watched, event):
+        if watched is self.bar:
+            if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.Resize, QEvent.Type.Show):
+                self.fit()
+        elif event.type() == QEvent.Type.ToolTip and self.cut(watched):
+            QToolTip.showText(event.globalPos(), '\n'.join(filter(None, (self.words(watched), watched.toolTip()))), watched)
+            return True
         return False
+
+
+def widest(splitter, part, bar):
+    """The widest `bar`, a widget inside `part` of a splitter, can be while the window keeps its size: what is left when the
+    other parts that are shown are as narrow as they may be. None while `part` is not in the splitter."""
+    if splitter.indexOf(part) < 0:
+        return None
+    others = [splitter.widget(at) for at in range(splitter.count()) if splitter.widget(at) is not part and not splitter.widget(at).isHidden()]
+    return (splitter.contentsRect().width() - splitter.handleWidth() * len(others) - sum(other.minimumWidth() for other in others)
+            - (part.width() - bar.width()))

@@ -405,11 +405,13 @@ class ColorScopes(QWidget):
             self.setToolTip('')
         if self.mode == 'zones':
             place = event.position()
-            self._hover(zone_scope.zone_at(self.rect(), self.font(), place))
             data = self.zone_data()
+            self._hover(zone_scope.zone_at(self.rect(), self.font(), place, data))
             face = zone_scope.face_at(self.rect(), self.font(), data, place)
+            whole = (zone_scope.sentence(data) if zone_scope.sentence_at(self.rect(), self.font(), data, place)
+                     and zone_scope.cut(self.rect(), self.font(), data) else '')        # (the sentence, where it is cut)
             self.setToolTip('' if data is None else zone_scope.face_tip(data, face) if face is not None
-                            else zone_scope.zone_tip(data, self.hover) if self.hover is not None else '')
+                            else zone_scope.zone_tip(data, self.hover) if self.hover is not None else whole)
         super().mouseMoveEvent(event)
 
     def leaveEvent(self, event):

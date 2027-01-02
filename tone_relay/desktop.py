@@ -95,7 +95,7 @@ from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, lis
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
 from .model_store import REGISTRY, configure_store
-from .narrow_rows import FitTexts, NarrowRow, SignButton, halves, side_by_side, whole
+from .narrow_rows import FitTexts, NarrowRow, SignButton, halves, side_by_side, whole, widest
 from .output_dialog import OutputFinishControls, stored as stored_value
 from .portrait_pose import lower_leg_segments
 from . import live_view
@@ -1459,7 +1459,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         filter_row.addWidget(self.rating_filter)
         filter_row.addWidget(self.tag_filter, 1)
         filter_row.setSpacing(4)
-        self.filter_fit = FitTexts(self.catalog_bar, (self.flag_filter, self.edit_filter, self.rating_filter, self.tag_filter))   # 3.3
+        self.filter_fit = FitTexts(self.catalog_bar, (self.flag_filter, self.edit_filter, self.rating_filter, self.tag_filter),    # 3.3
+                                   room=lambda: widest(self.workspace_splitter, stage, self.catalog_bar))
         catalog_layout.addLayout(filter_row)
         workspace.addWidget(self.catalog_bar)
         workspace.addWidget(self.list)
@@ -7887,7 +7888,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         film = self._hover_film(shot) or self._trial_film(shot) or shot.film
         # (a look that is only tried is drawn as it will be when it is applied)
         optics = shot.optics if film is shot.film else glow2.settled(shot.optics, film, shot.optics, shot.film)
-        optics = self.mask_page.viewed(optics)      # 3.3: 「隱藏全部效果」 of the mask page, in what is looked at only
+        page = getattr(self, 'mask_page', None)     # (a window that has no mask page yet, or a stand-in, hides nothing)
+        if page is not None:
+            optics = page.viewed(optics)            # 3.3: 「隱藏全部效果」 of the mask page, in what is looked at only
         return shot.photo.image, color, facing(optics, shot.geometry), portrait, tuple(shot.strokes), shot.analysis, film
 
     def _kelvin_change(self, shot):
