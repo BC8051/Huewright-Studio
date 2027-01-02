@@ -581,3 +581,82 @@ class LookInTheProfileFold(qa.Driven):
         w.fine_folds['detail'].set_expanded(False)
         self.type(Qt.Key.Key_4, qa.CTRL)                               # Ctrl+4 is 細節, as before
         self.assertTrue(w.fine_folds['detail'].expanded)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 4. Small leftovers of 3.2
+from PySide6.QtWidgets import QComboBox  # noqa: E402
+
+from tone_relay import studio_controls  # noqa: E402
+
+
+class Leftovers(qa.Driven):
+    def setUp(self):
+        super().setUp()
+        desktop = self.desktop
+        self.addCleanup(self.app.setStyleSheet, self.app.styleSheet())
+        self.addCleanup(i18n.set_language, i18n.current_language())
+        self.app.setStyleSheet(desktop.STYLE + desktop.WORKSPACE_STYLE + desktop.WORKSPACE_MODE_STYLE)     # (the program's own)
+
+    def smallest(self, language):
+        """The smallest window, with the filter row and a panel open at the left: the narrowest the middle gets."""
+        w = self.w
+        w._select_language(language)
+        w.resize(1030, 670)
+        w._set_filter_shown(True)
+        w._show_albums()
+        self.pump(30)
+        self.settled()
+        self.assertEqual((w.width(), w.height()), (1030, 670))
+
+    def room(self, widget):
+        """How many pixels a list or a field has more than its words need (as benchmarks/integration32/looks.py asks)."""
+        if isinstance(widget, QComboBox):
+            return widget.width() - 26 - widget.fontMetrics().horizontalAdvance(widget.currentText())
+        return widget.width() - 10 - widget.fontMetrics().horizontalAdvance(widget.placeholderText())
+
+    def test_the_range_of_the_diffusion_is_the_whole_photo_not_fit(self):
+        w = self.w
+        self.assertEqual(STRINGS['en']['整張照片'], 'Whole Photo')
+        self.assertEqual(STRINGS['zh-Hans']['整張照片'], '整张照片')
+        self.assertEqual(STRINGS['en']['全圖'], 'Fit')                      # (the zoom of 兩張並排 keeps it)
+        self.assertEqual(w.diffusion_scope.itemData(0), '')                 # the stored value is what it was
+        self.assertEqual(studio_controls._SCOPES[0], ('整張照片', 'all'))
+        for language, words in (('zh-Hant', '整張照片'), ('en', 'Whole Photo'), ('zh-Hans', '整张照片')):
+            w._select_language(language)
+            self.pump()
+            self.assertEqual(w.diffusion_scope.itemText(0), words, language)
+        self.assertNotIn('Fit', [w.diffusion_scope.itemText(index) for index in range(w.diffusion_scope.count())])
+
+    def test_the_filter_row_under_the_photo_is_not_cut_in_the_smallest_window(self):
+        w = self.w
+        for language in ('zh-Hant', 'en', 'zh-Hans'):
+            with self.subTest(language):
+                self.smallest(language)
+                self.assertTrue(w.catalog_bar.isVisible())
+                for widget in (w.flag_filter, w.edit_filter, w.rating_filter, w.tag_filter):
+                    self.assertTrue(widget.isVisible())
+                    self.assertGreaterEqual(self.room(widget), 0, (language, widget.accessibleName() or 'tag'))
+                # every entry of the edit-state list, and the row stays inside its bar
+                for index in range(w.edit_filter.count()):
+                    w.edit_filter.setCurrentIndex(index)
+                    self.pump(10)
+                    self.assertGreaterEqual(self.room(w.edit_filter), 0, (language, w.edit_filter.currentText()))
+                    self.assertGreaterEqual(self.room(w.tag_filter), 0, (language, index))
+                w.edit_filter.setCurrentIndex(0)
+                self.pump(10)
+                right = max(widget.geometry().right() for widget in (w.flag_filter, w.edit_filter, w.rating_filter, w.tag_filter))
+                self.assertLessEqual(right, w.catalog_bar.width())
+
+    def test_the_profile_list_in_english_and_the_edit_page_are_not_cut(self):
+        w = self.w
+        self.smallest('en')
+        w._change_page(1)
+        for key in ('profile', 'light', 'color', 'effects', 'detail'):       # (遮罩 is the mask page's: see the account)
+            w.fine_folds[key].set_expanded(True)
+        w.fine_folds['mask'].set_expanded(False)
+        self.pump(30)
+        self.assertEqual(w.profile_picker.currentText(), 'None (original)')
+        self.assertGreaterEqual(self.room(w.profile_picker), 0)
+        self.assertGreaterEqual(self.room(w.look_combo), 0)
+        self.assertEqual(w.pages.currentWidget().horizontalScrollBar().maximum(), 0)

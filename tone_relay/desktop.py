@@ -93,7 +93,7 @@ from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, lis
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
 from .model_store import REGISTRY, configure_store
-from .narrow_rows import NarrowRow, SignButton, halves, side_by_side, whole
+from .narrow_rows import FitTexts, NarrowRow, SignButton, halves, side_by_side, whole
 from .output_dialog import OutputFinishControls, stored as stored_value
 from .portrait_pose import lower_leg_segments
 from . import live_view
@@ -1452,6 +1452,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         filter_row.addWidget(self.edit_filter)
         filter_row.addWidget(self.rating_filter)
         filter_row.addWidget(self.tag_filter, 1)
+        filter_row.setSpacing(4)
+        self.filter_fit = FitTexts(self.catalog_bar, (self.flag_filter, self.edit_filter, self.rating_filter, self.tag_filter))   # 3.3
         catalog_layout.addLayout(filter_row)
         workspace.addWidget(self.catalog_bar)
         workspace.addWidget(self.list)
@@ -1557,7 +1559,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         set_tooltip(self.diffusion_mode, MIST_TIP)
         self.mist_note = label('', 'Meta', True)        # (藍柔, 橘柔 and 綠柔: what the chosen one does)
         self.mist_note.hide()
-        self.diffusion_scope = combo([('全圖', ''), *((label, name) for name, label in AI_MASK_LABELS.items())])
+        self.diffusion_scope = combo([('整張照片', ''), *((label, name) for name, label in AI_MASK_LABELS.items())])
         self.diffusion_scope.setAccessibleName('擴散範圍')
         for picker in (self.diffusion_mode, self.diffusion_scope):
             picker.currentIndexChanged.connect(self._diffusion_changed)

@@ -5,7 +5,7 @@ the last button. Buttons that have a sign give up their words instead, one after
 room again. `text()` stays what it is: the tip says it then, and so does a screen reader."""
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt
 from PySide6.QtGui import QPainter, QPalette, QPen
-from PySide6.QtWidgets import QPushButton, QStyle, QStyleOptionButton, QToolTip
+from PySide6.QtWidgets import QComboBox, QPushButton, QStyle, QStyleOptionButton, QToolTip
 
 SIZE = 16                       # pixels of a sign
 
@@ -151,3 +151,32 @@ class NarrowRow(QObject):
                 need -= button.saving()
             button.set_short(short)
         self.fitted = self._state()
+
+
+class FitTexts(QObject):
+    """3.3: drop-down lists and a text field in a row that is too narrow keep the room their own words need. (Qt made the lists
+    equally wide, each as wide as its longest entry asks, and squeezed them alike: at 1030 x 670 with a panel open at the left
+    「已編輯與未編輯」 and the hint of the tag filter were cut while 「所有旗標」 had room to spare.) The widths follow the
+    language and the entry that is chosen."""
+    LIST, FIELD = 28, 14            # what a list and a field need beside their words (arrow, frame, padding)
+
+    def __init__(self, bar, widgets):
+        super().__init__(bar)
+        self.widgets = tuple(widgets)
+        bar.installEventFilter(self)
+        self.fit()
+
+    def needed(self, widget):
+        words = widget.currentText() if isinstance(widget, QComboBox) else widget.placeholderText()
+        return widget.fontMetrics().horizontalAdvance(words) + (self.LIST if isinstance(widget, QComboBox) else self.FIELD)
+
+    def fit(self):
+        for widget in self.widgets:
+            need = self.needed(widget)
+            if widget.minimumWidth() != need:           # (only a change asks for a layout, which comes back here)
+                widget.setMinimumWidth(need)
+
+    def eventFilter(self, _watched, event):
+        if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.Resize, QEvent.Type.Show):
+            self.fit()
+        return False
