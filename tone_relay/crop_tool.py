@@ -386,6 +386,9 @@ class CropCommands:
             if not self.canvas.remove_guide():
                 self._message('先點選一條引導線，再按 Delete 移除。')
             return
+        if self.mask_page.tool_in_hand():   # 3.3: a tool of the mask page is in hand: never the photo, and no mask either
+            self._message('先完成或按 Esc 放下手上的遮罩工具，再按 Delete。')
+            return
         if self._mask_has_keys():
             (self._remove_light_mask if self._light_part_index() is None else self._remove_light_part)()
             return
@@ -408,13 +411,14 @@ class CropCommands:
         return panel.picked or held is panel.history
 
     def _mask_has_keys(self):
-        """The mask brush is in hand, or what was touched last is the list of masks or, on the photo, a gradient that
-        shows its handles."""
-        if self.gallery_open or self._active_light_mask() is None or not self.mask_page.shown():
+        """The mask page shows a chosen mask and what was touched last is not the strip of photos: the mask is the thing
+        in hand. (3.3: until then only the mask brush, the list of masks and a gradient with its handles counted, so
+        Delete after 主體, after a pin or after a slider of the mask asked whether to delete the photo.)"""
+        if (self.gallery_open or self.eyes.single or self._active_light_mask() is None or not self.mask_page.shown()
+                or self.mask_page.view != 'list' and not self.mask_page.list_panel.isVisible()):
             return False
         held = QApplication.focusWidget()
-        return (self.canvas.brush == 'light' or self.mask_page.has_keys()
-                or held is self.canvas and self.canvas.light_outline is not None)
+        return not (held is not None and (held is self.list or self.list.isAncestorOf(held)))
 
     def _sync_geometry_controls(self):
         shot = self.current

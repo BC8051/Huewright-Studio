@@ -41,7 +41,11 @@ TOOLS = (
     Tool('effects', '效果（紋理、暗角、顆粒）', '編輯', 'edit 細部調色 细部调色 effects texture clarity dehaze vignette grain glow halation 紋理 纹理 清晰度 去朦朧 去朦胧 '
          '暗角 顆粒 颗粒 柔光 光暈 光晕'),
     Tool('mask', 'AI 遮罩', '遮罩', 'edit 細部調色 细部调色 mask subject sky gradient linear radial brush local 人物 天空 主體 主体 漸層 渐变 筆刷 笔刷 '
-         '局部 線性 线性 放射 蒙版 texture clarity color grading 紋理 纹理 清晰度 色彩分級 色彩分级'),
+         '局部 線性 线性 放射 蒙版 texture clarity color grading 紋理 纹理 清晰度 色彩分級 色彩分级 '
+         # 3.3: what the mask page added
+         'object objects 物件 colour range color range 顏色範圍 颜色范围 亮度範圍 亮度范围 深度範圍 深度范围 範圍 范围 '
+         'person people entire person hair clothes skin 所有人 整個人 整个人 頭髮 头发 衣服 皮膚 皮肤 背景 background '
+         'scenery landscape 風景 风景 建築 建筑 植物 山 水面 地面 遮罩清單 蒙版列表 amount 總量 总量'),
     Tool('denoise', 'AI 降噪', '編輯', 'edit 細部調色 细部调色 noise denoise raw rawnind sharpen detail 雜訊 噪点 降噪 銳利化 锐化 細節 细节 '
          '鏡頭校正 镜头校正 lens correction corrections distortion 畸變 畸变'),
     # 3.3: the look of the RAW develop is in the fold 設定檔 (before: 細節).

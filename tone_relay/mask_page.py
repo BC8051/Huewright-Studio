@@ -13,11 +13,11 @@ from dataclasses import replace
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSignalBlocker, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QSignalBlocker, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QCursor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtGui import QIcon, QPainterPath
 from PySide6.QtWidgets import QCheckBox
-from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton,
+from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton,
                                QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from . import colour_range, mask_object, mask_people, people_select
@@ -312,7 +312,9 @@ class TitleBar(QWidget):
         self.setCursor(Qt.CursorShape.OpenHandCursor)
         self.panel.page.mark_dock(False)
         if self.panel.floating:
-            if self.panel.over_dock(event.globalPosition().toPoint()):
+            # (let go beyond the edge of the window, the list lay on top of the panel it belongs to)
+            middle = self.panel.mapToGlobal(self.panel.rect().center())
+            if self.panel.over_dock(event.globalPosition().toPoint()) or self.panel.over_dock(middle):
                 self.panel.set_floating(False)
             else:
                 self.panel.remember()
@@ -431,20 +433,21 @@ class MaskRow(QFrame):
         self.name = plain(shown_name(mask, row), 'MaskName', lambda: panel.choose(row))
         self.name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.name.setAccessibleName(shown_name(mask, row))
+        self.name.whole = shown_name(mask, row)     # (a long name is shortened to the room it has: `fit_name`)
         top.addWidget(self.name, 1)
         self.top = top
         self.eye = QToolButton()
         self.eye.setObjectName('MaskTool')
         self.eye.setIcon(eye_icon(mask.hidden))
         self.eye.setIconSize(QSize(20, 20))
-        self.eye.setAccessibleName('顯示或隱藏這個遮罩')
+        self.eye.setAccessibleName(tr('顯示或隱藏這個遮罩'))     # (a row is made after the language was set)
         set_tooltip(self.eye, '顯示這個遮罩的效果' if mask.hidden else '隱藏這個遮罩的效果（遮罩保留）')
         self.eye.clicked.connect(lambda: panel.page.set_hidden(row, not mask.hidden))
         top.addWidget(self.eye)
         self.more = QToolButton()
         self.more.setObjectName('MaskTool')
         self.more.setText('⋯')
-        self.more.setAccessibleName('遮罩選單')
+        self.more.setAccessibleName(tr('遮罩選單'))
         set_tooltip(self.more, '重新命名、複製、反轉、相交、刪除')
         self.more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.more.setMenu(panel.page.row_menu(self.more, row))
@@ -483,6 +486,22 @@ class MaskRow(QFrame):
                 more.addWidget(control, 1)
             inner.addLayout(more)
             box.addLayout(inner)
+
+    def fit_name(self):
+        """A name longer than its room ends in … and is read whole in its tip."""
+        name = self.name
+        room = name.width() - 6
+        if room <= 0:
+            return
+        short = name.fontMetrics().elidedText(name.whole, Qt.TextElideMode.ElideRight, room)
+        if short != name.text():
+            name.setText(short)
+        name.setToolTip(name.whole if short != name.whole else '')
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit_name()
+
 
 class MaskListPanel(QFrame):
     """The list of masks. It stands on top of the page, or floats over the photo (a child of the window, so it is never
@@ -557,6 +576,7 @@ class MaskListPanel(QFrame):
              bool(set(mask.ai_kinds) & lost)) for mask in masks))
         if signature != self._signature:
             self._signature = signature
+            typed = self._put_editor_away()     # (its row is made again: the name that is being typed goes on after it)
             for item in self.items:
                 self.rows.removeWidget(item)
                 item.hide()
@@ -567,8 +587,11 @@ class MaskListPanel(QFrame):
                 self.rows.addWidget(item)
                 item.show()
                 if set(masks[index].ai_kinds) & lost:       # (3.0: made by the coarser network)
-                    item.name.setText(item.name.text() + ' ⚠️')
+                    item.name.whole += ' ⚠️'
+                    item.name.setText(item.name.whole)
             self.page.dress(self)
+            if typed is not None and typed[0] is w.current and typed[1] == len(masks) and typed[2] < len(self.items):
+                self.rename(typed[2], typed[3])
         self.new_button.setEnabled(bool(w.current and w.current.photo and len(masks) < 12))
         self.pictures()
         self.fit()
@@ -605,7 +628,7 @@ class MaskListPanel(QFrame):
         if self.floating:
             self.adjustSize()
             self.resize(FLOAT_WIDTH, self.sizeHint().height())
-            self.move_to(self.pos())
+            self.settle()
 
     def choose(self, row):
         self.setFocus(Qt.FocusReason.MouseFocusReason)
@@ -625,27 +648,46 @@ class MaskListPanel(QFrame):
     def mousePressEvent(self, event):
         event.accept()                  # (a press between the rows is not one on the photo under a floating list)
 
-    def rename(self, row):
-        """The name of mask `row` becomes a field to type in."""
+    def _put_editor_away(self):
+        """The field a name is typed in is closed without keeping the name. What it was of: (photo, how many masks, row,
+        the text so far), or None where none was open."""
+        editor, self.editor = getattr(self, 'editor', None), None
+        if editor is None:
+            return None
+        of, editor.done = editor.of, None
+        try:
+            of = (*of, editor.text())
+            editor.hide()
+            editor.setParent(None)
+            editor.deleteLater()
+        except RuntimeError:            # (it went with its row)
+            return None
+        return of
+
+    def rename(self, row, text=None):
+        """The name of mask `row` becomes a field to type in (`text`: what was typed so far, where it is opened again)."""
         if not 0 <= row < len(self.items) or getattr(self, 'editor', None) is not None:
             return
         item, page = self.items[row], self.page
-        mask = self.w.current.optics.masks[row]
+        shot = self.w.current
+        mask = shot.optics.masks[row]
 
-        def done(text):
+        def done(name):
             editor, self.editor = self.editor, None
             editor.hide()
             editor.setParent(None)
             editor.deleteLater()
             item.name.show()
             self.setFocus(Qt.FocusReason.OtherFocusReason)
-            if text is not None:
-                page.set_name(row, text)
-        self.editor = NameEdit(shown_name(mask, row), done)
+            if name is not None and self.w.current is shot:     # (never the mask of another photo)
+                page.set_name(row, name)
+        self.editor = NameEdit(shown_name(mask, row) if text is None else text, done)
+        self.editor.of = shot, len(shot.optics.masks), row
         item.top.replaceWidget(item.name, self.editor)
         item.name.hide()
         self.editor.show()
-        self.editor.selectAll()
+        if text is None:
+            self.editor.selectAll()
         self.editor.setFocus(Qt.FocusReason.OtherFocusReason)
 
     # --- pulled out and put back -----------------------------------------------------------------------------
@@ -662,8 +704,16 @@ class MaskListPanel(QFrame):
         return QPoint(x, y)
 
     def move_to(self, point):
+        """Put where the user wants it, as far as the window has room."""
         if self.floating:
+            self.wanted = QPoint(point)
             self.move(self.clamped(point))
+
+    def settle(self):
+        """Where it was put, as far as the window has room now: in a window that was small for a while (full screen and
+        back, a window made smaller and larger again) it comes back to its place."""
+        if self.floating:
+            self.move(self.clamped(getattr(self, 'wanted', None) or self.pos()))
 
     def over_dock(self, pointer):
         """Whether the pointer (a place on the screen) is over the panel at the right: let go there, the list is put back."""
@@ -711,6 +761,7 @@ class MaskListPanel(QFrame):
         settings = self.w.settings
         settings.setValue('mask_page/list_floating', self.floating)
         if self.floating:
+            self.wanted = self.pos()
             settings.setValue('mask_page/list_place', f'{self.x()},{self.y()}')
 
 
@@ -759,16 +810,22 @@ class Pins(QObject):
         canvas, shot = w.canvas, w.current
         if (shot is None or shot.photo is None or not page.shown() or getattr(page, 'view', '') != 'list' or w.gallery_open
                 or w.compare.on or w.eyes.single or canvas.mode != 'after' or canvas.brush or canvas.draw_light
-                or canvas.pick_color or canvas.drag_kind or not canvas.geometry.plain or canvas.before.isNull()):
+                or canvas.pick_color or canvas.drag_kind or canvas.before.isNull()):
             return []
         chosen, mattes = w.light_picker.currentRow(), w.display_ai_mattes
-        box = canvas.photo_rect()
+        # Where a place of the frame is drawn: through the turn, the mirror, the straightening and the perspective of the
+        # photo (`Canvas._warp`), and only inside the window of the photo that is shown (its crop).
+        box, warp, window = canvas.photo_rect(), canvas._warp(), canvas.crop_rect()
         found = []
         for row, mask in enumerate(shot.optics.masks):
             place = pin_place(mask, mattes) if row != chosen else None
             if place is not None and 0 <= place[0] <= 1 and 0 <= place[1] <= 1:
-                found.append((row, QPoint(round(box.x() + place[0] * box.width()) - self.SIDE // 2,
-                                          round(box.y() + place[1] * box.height()) - self.SIDE // 2), number_of(mask, row)))
+                point = QPointF(box.x() + place[0] * box.width(), box.y() + place[1] * box.height())
+                if warp is not None:
+                    point = warp.map(point)
+                if window.contains(point):
+                    found.append((row, QPoint(round(point.x()) - self.SIDE // 2, round(point.y()) - self.SIDE // 2),
+                                  number_of(mask, row)))
         return found
 
     def place(self):
@@ -811,6 +868,7 @@ class MaskPage(QWidget):
         self._person_wait = None        # what the matte asked for last is of, while it is made
         self._person_error = ''
         self.colour_for = None          # 顏色範圍 waits for a press on the photo: (row | None for a new mask, mode)
+        self.view = 'new'               # 'new', 'person' or 'list': what the page shows
         self.errand = Errand(self)
         self._shot = None
         self._count = 0
@@ -1316,23 +1374,34 @@ class MaskPage(QWidget):
         self._set('移除遮罩組成', masks, row)
         return True
 
+    def _same_photo(self):
+        """A function that says whether the photo shown is still the one shown now, with as many masks."""
+        shot = self.w.current
+        count = len(shot.optics.masks) if shot is not None else 0
+        return lambda: self.w.current is shot and shot is not None and len(shot.optics.masks) == count
+
     def part_menu(self, parent, row, mode, menu=None):
         """What 加入 / 減去 (and 相交於… of the row's menu) offer: the fixed kinds as 2.8 has them, and since 3.3 the
         persons of the photo, each whole or by his parts."""
         w = self.w
         menu = QMenu(parent) if menu is None else menu
+        mine = self._same_photo()       # (a menu is of the photo it was made for: never a component for another photo's mask)
 
         def fixed(kind):
+            if not mine():
+                return
             if w.light_picker.currentRow() != row:
                 w.light_picker.setCurrentRow(row)
             w._add_light_part(mode, kind)
         for kind, title in w.mask_labels.items():
             menu.addAction(mask_type_icon(kind), title).triggered.connect(lambda _=False, kind=kind: fixed(kind))
         menu.addAction(mask_type_icon(colour_range.PREFIX), '顏色範圍').triggered.connect(
-            lambda _=False: self.pick_colour(row, mode))
+            lambda _=False: mine() and self.pick_colour(row, mode))
         if mode in ('add', 'subtract'):
 
             def thing():
+                if not mine():
+                    return
                 if w.light_picker.currentRow() != row:
                     w.light_picker.setCurrentRow(row)
                 self.object_entry.take_up(mode)
@@ -1345,7 +1414,7 @@ class MaskPage(QWidget):
                 for name, title in (('whole', '整個人'), *((name, title) for name, title in mask_people.PARTS
                                                          if name in person.parts)):
                     one.addAction(title).triggered.connect(
-                        lambda _=False, person=person, name=name: self.add_component(
+                        lambda _=False, person=person, name=name: mine() and self.add_component(
                             row, mask_people.part_for(person, () if name == 'whole' else (name,), mode)))
         from .i18n import localize
         localize(menu)
@@ -1495,6 +1564,7 @@ class MaskPage(QWidget):
     def row_menu(self, parent, row):
         w = self.w
         menu = QMenu(parent)
+        mine = self._same_photo()
         full = w.current is not None and len(w.current.optics.masks) >= 12
         for title, action, enabled in (('重新命名', lambda: self.list_panel.rename(row), True),
                                        ('複製', lambda: self.duplicate(row), not full),
@@ -1502,12 +1572,12 @@ class MaskPage(QWidget):
                                        ('反轉', lambda: self.invert(row), True)):
             item = menu.addAction(title)
             item.setEnabled(enabled)
-            item.triggered.connect(lambda _=False, action=action: action())
+            item.triggered.connect(lambda _=False, action=action: mine() and action())
         more = menu.addMenu('相交於…')
         self.part_menu(None, row, 'intersect', more)
         more.setEnabled(w.current is not None and len(w.current.optics.masks[row].parts) < 16)
         menu.addSeparator()
-        menu.addAction('刪除').triggered.connect(lambda _=False: self.delete(row))
+        menu.addAction('刪除').triggered.connect(lambda _=False: mine() and self.delete(row))
         from .i18n import localize
         localize(menu)
         return menu
@@ -1586,6 +1656,11 @@ class MaskPage(QWidget):
             return False
         if self.object_entry.put_down():        # (the object tool in hand goes first)
             return True
+        held = QApplication.focusWidget()
+        if isinstance(held, (QLineEdit, QAbstractSpinBox)) and self.isAncestorOf(held):
+            held.clearFocus()                   # (Esc in a field of numbers ends the typing, it does not close the page)
+            self.w.setFocus(Qt.FocusReason.OtherFocusReason)
+            return True
         if self.person is not None:
             self.leave_person()
         elif self.adding and self.w.current is not None and self.w.current.optics.masks:
@@ -1593,6 +1668,14 @@ class MaskPage(QWidget):
         else:
             self.w._change_page(1)
         return True
+
+    def tool_in_hand(self):
+        """A tool of this page waits for the photo: a gradient to be drawn, a colour to be picked, a thing to be pointed
+        at, or the page of one person is open. (The mask brush paints a mask that is there: not this.)"""
+        if not self.shown() or self.w.gallery_open or self.w.eyes.single:
+            return False
+        canvas = self.w.canvas
+        return bool(canvas.draw_light or canvas.pick_color == 'range' or self.object_entry.in_hand or self.person is not None)
 
     def has_keys(self):
         """What was touched last is the list of masks (Delete is then for the mask, not for the photo)."""
@@ -1674,7 +1757,7 @@ class MaskPage(QWidget):
             on = (self.shown() and masks and not w.gallery_open and not w.focus_mode and not w.compare.on
                   and not w.eyes.single)
             if on:
-                panel.move_to(panel.pos())
+                panel.settle()
                 panel.raise_()
             panel.setVisible(on)
         else:

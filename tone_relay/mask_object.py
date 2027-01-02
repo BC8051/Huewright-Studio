@@ -130,7 +130,7 @@ class Entry(QObject):
         self.page, self.w = page, page.w
         self.part = None                            # 'add' / 'subtract': a component of the chosen mask, not a new mask
         self.photo = None                           # the photo the tool was taken up on
-        self.button = EntryButton('物件', 'subject', 'S')
+        self.button = EntryButton('物件', 'subject')      # (no key on the row: S is the similar photos' since 3.2)
         self.button.setAccessibleName('物件')
         self.button.clicked.connect(lambda _=False: self.take_up())
         page.kind_buttons['object'] = self.button
@@ -208,6 +208,8 @@ class Entry(QObject):
         self.library.hide()
         set_text(self.note, HINT)
         self.strip.show()
+        w.modes.button(2).setChecked(True)          # as every tool that makes a mask: what it makes is seen in 效果,
+        w._set_view(2)                              # and 原圖 showed neither the mask nor its red
         self.sheet.take(self.mode())
         w._message(tr(HINT))
 

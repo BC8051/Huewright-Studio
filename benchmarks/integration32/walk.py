@@ -309,7 +309,7 @@ class Walk:
         folds = [one for one in w.pages.currentWidget().findChildren(rigs.desktop.Fold)]
         for fold in self.random.sample(folds, min(3, len(folds))):
             fold.set_expanded(self.random.random() < .8)
-        if folds:
+        if folds and hasattr(w.pages.currentWidget(), 'ensureWidgetVisible'):      # (3.3: the mask page scrolls inside itself)
             w.pages.currentWidget().ensureWidgetVisible(self.random.choice(folds), 0, 100)
 
     def canvas(self):

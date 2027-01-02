@@ -544,6 +544,8 @@ def _resolve_one(image, base, known, selection, progress, gpu, require_active):
             report('建立遮罩 · BiRefNet Lite')
         try:
             return person_matte(image, scores, cutout)
+        except CancelledError:
+            raise
         except Exception as error:
             if cutout is None:
                 raise
@@ -588,6 +590,8 @@ def _person_one(image, kind, known, progress, gpu, require_active):
     cutout = _cutout(gpu, require_active)
     try:
         matte = people_select.matte_of(image, kind, known, gpu=gpu, again=require_active, cutout=cutout, progress=progress)
+    except CancelledError:              # (the preview was cancelled: the fine network did not fail, nothing is kept)
+        raise
     except Exception as error:
         if cutout is None or people.wholes is not None:
             raise
