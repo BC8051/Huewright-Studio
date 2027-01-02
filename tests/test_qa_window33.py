@@ -21,6 +21,7 @@ from tone_relay import ai_masks, mask_people, object_select, people_select
 from tone_relay.geometry import Geometry
 from tone_relay.imaging import LightMask, MaskPart
 from tone_relay.mask_page import KeyMark
+from tone_relay.tool_search import matching_tools
 
 NONE, SHIFT, CTRL = Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.ShiftModifier, Qt.KeyboardModifier.ControlModifier
 THREE = (LightMask('linear', (.2, .2), (.7, .6), exposure=.6, feather=.4),
@@ -506,3 +507,20 @@ class Menus(Whole):
         next(one for one in fresh.actions() if '主體' in one.text()).trigger()
         self.pump()
         self.assertEqual([part.kind for part in self.masks()[0].parts], ['subject'])
+
+
+class Search(Whole):
+    def test_the_tool_search_finds_what_the_mask_page_added(self):
+        w = self.w
+        for words in ('物件', 'object', '顏色範圍', 'color range', 'colour range', '颜色范围', '整個人', '頭髮', 'hair', '所有人',
+                      '風景', '地面', '總量', '深度範圍', '遮罩', '筆刷', '人物', '主體', '天空', '漸層'):
+            with self.subTest(words):
+                self.assertIn('mask', [tool.key for tool in matching_tools(words)])
+        for words, key in (('顯影風格', 'look'), ('自適應強度', 'look'), ('adaptive', 'look')):     # (moved to 設定檔)
+            self.assertEqual(matching_tools(words)[0].key, key)
+        w._open_tool('mask')
+        self.assertIs(w.pages.currentWidget(), self.page)
+        w._open_tool('look')
+        self.pump()
+        self.assertEqual(w.pages.currentIndex(), 1)
+        self.assertTrue(w.fine_folds['profile'].header.isChecked() and w.look_combo.isVisibleTo(w))
