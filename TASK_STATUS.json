@@ -2503,10 +2503,15 @@
       "the process stays up to 40 s after closing during the first cut-out of a person (Open 4)"
     ],
     "not_checked": [
-      "26 of the 54 old edits of 3.2.0 (28 compared, 616 pictures and readings, 0 differ)",
-      "random combinations of 3.3 (2 run), 30 photos in a row, 40 MP",
-      "BiRefNet in the comparisons; real models in the window",
+      "BiRefNet and MobileSAM in the comparisons; real models in the window",
+      "RAW files of real cameras for 顏色範圍 under another white balance",
       "a real Mac or Windows screen, touchpad, GPU; download of MobileSAM through the model library; photos of more than two persons"
+    ],
+    "tests": [
+      "54 old edits of 3.2.0: 1,181 pictures and readings, 0 differ",
+      "12 random combinations of 3.3: one picture each",
+      "30 photos in a row: peak 1.49 GB; 40 MP: peak 2.04 GB",
+      "walk33.py seeds 11 to 16 x 600: no held edit"
     ]
   }
 }

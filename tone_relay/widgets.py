@@ -1446,6 +1446,7 @@ class Canvas(QWidget):
             self.drag_kind = 'light_edit'
             self.light_grab = part, self.light_outline.start, self.light_outline.end, self._light_pointer()
             self.light_edit = self.light_outline.start, self.light_outline.end
+            self.light_went = False
             self.setCursor(QCursor(Qt.CursorShape.ClosedHandCursor))
         elif event.button() == Qt.MouseButton.LeftButton and point:
             if self.people is not None and not (self.pick_color or self.draw_light or self.brush) and self.people.over(point):
@@ -1521,7 +1522,7 @@ class Canvas(QWidget):
         elif self.drag_kind == 'light_edit':
             held = self._light_held()
             if held != self.light_edit:
-                self.light_edit = held
+                self.light_edit, self.light_went = held, True
                 self.light_mask_moving.emit(held)
         elif self.drag_kind is None and not event.buttons():
             # Over a part of the selected gradient that can be taken hold of, the pointer says so.
@@ -1566,7 +1567,8 @@ class Canvas(QWidget):
             held, grabbed = self.light_edit, self.light_grab
             self.light_grab = self.light_edit = None
             self._light_hover = False
-            if held is not None and held != grabbed[1:3]:
+            # (3.3: also when it was brought back to where it was: its steps are an edit that has to end)
+            if held is not None and (held != grabbed[1:3] or self.light_went):
                 self.light_mask_moved.emit(held)
         self.drag_kind = None
         if not self.pick_color and not self.draw_light:

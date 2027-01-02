@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
-from PySide6.QtCore import QPoint, QPointF, QRect, Qt
-from PySide6.QtGui import QWheelEvent
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
+from PySide6.QtGui import QMouseEvent, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QLineEdit
 
@@ -311,6 +311,36 @@ class Floating(Whole):
             self.assertEqual(panel.pos(), place)
         self.assertEqual((panel.float_button.text(), [item.name.text() for item in panel.items]),
                          ('放回右側', ['遮罩 1', '遮罩 2', '遮罩 3']))
+
+
+class BroughtBack(Whole):
+    def test_a_handle_brought_back_to_where_it_was_ends_its_edit(self):
+        """Found by the random walk (an edit that was never ended): the release of a handle that lies where it was taken hold of was
+        told to nobody, though its steps were an edit: the preview and the history waited for the next one."""
+        w, canvas = self.w, self.canvas
+        self.open()
+        self.put(THREE[0])
+        self.click(self.place(self.rows()[0].name))
+        self.settled()
+        steps = len(w.undo_history)
+        at = QPointF(canvas.mapFrom(w, self.on_photo(.45, .4)))          # (its middle: the whole gradient is moved)
+
+        def mouse(kind, place, button, held):
+            QApplication.sendEvent(canvas, QMouseEvent(kind, place, QPointF(canvas.mapToGlobal(place)), button, held, NONE))
+            self.pump()
+        left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+        mouse(QEvent.Type.MouseButtonPress, at, left, left)
+        self.assertEqual(canvas.drag_kind, 'light_edit')
+        mouse(QEvent.Type.MouseMove, at + QPointF(40, 25), none, left)
+        self.assertIsNotNone(w.drag_edit)
+        mouse(QEvent.Type.MouseMove, at, none, left)
+        self.assertEqual(canvas.light_edit, canvas.light_grab[1:3])
+        mouse(QEvent.Type.MouseButtonRelease, at, left, none)
+        self.assertIsNone(w.drag_edit)
+        self.assertIsNone(w.light_drag)
+        self.assertEqual(self.masks(), (THREE[0],))
+        self.assertEqual(len(w.undo_history), steps)                # (nothing changed: no step)
+        self.settled()
 
 
 class TurnedAndZoomed(Whole):

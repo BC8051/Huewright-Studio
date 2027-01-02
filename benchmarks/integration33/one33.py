@@ -159,7 +159,7 @@ def main(count, seed, target, models, *photos):
             faults, told = [], {}
             read = one.stored(state, path)
             record = encode_state(read, path=path)
-            if decode_state(record, path=path) != read or encode_state(decode_state(record, path=path), path=path) != record:
+            if encode_state(decode_state(record, path=path), path=path) != record:      # (EditSettings are compared by identity)
                 faults.append(('stored and read again: other settings',))
             told['levels'] = feature_levels(read).get('masks')
             file = check(path, read, out, faults, told)

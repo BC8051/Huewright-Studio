@@ -172,3 +172,11 @@ either way; if the owner wants the old rule for a mask that was merely chosen, `
   `ui_strings.json` (+1 string), `benchmarks/integration32/walk.py` (one `hasattr`, the mask page is no scroll area).
 - New: `tests/test_qa_window33.py`, `benchmarks/integration33/{walk33,looks33,settings_trip}.py`.
 - OBJECT-3.3.md's owner summary still says 「物件」（快捷鍵 S）: the ledger text should lose it.
+
+## Continued on `integration/3.3` (2027-01-02, integrator)
+
+- Walks with the check for a held edit: seeds 11 to 16, 600 steps each: no held edit. Seed 16 met Open 2 again (a slider, step 314). Seed 11's "untouched" is the script's (Ctrl+Y among the
+  mask page's keys is a step of the history). Menu entries had Simplified tool tips after a change to English once; Qt does not show them.
+- Repaired, with a test (`BroughtBack`): a gradient taken by its middle, moved and brought back to exactly where it was never ended its
+  edit (the release was told only when the place differed, since 2.8): preview and history waited for the next edit. It explains a held
+  edit as in Open 1, but those two walks had the mask brush in hand, so that Open 1 is not shown to be this one.

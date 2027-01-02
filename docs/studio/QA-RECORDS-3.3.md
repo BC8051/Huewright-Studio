@@ -111,3 +111,11 @@ to be in `tone_relay/assets` (they are not in the repository).
 2. **兩個內容完全相同的遮罩**（剛複製、還沒改過的）：刪掉其中一個或再複製一次時，編號可能互換（刪掉「遮罩 2」，
    原本的「遮罩 4」變成叫「遮罩 2」）。內容相同所以畫面不受影響。要修嗎？
 3. **3.3 的照片在 3.2.0 再存檔會失去新東西**（人物／顏色／物件遮罩、隱藏、總量等）。3.2.0 開啟時有提示。這樣可以嗎？
+
+## Continued on `integration/3.3` (2027-01-02 19:32 to 20:20, integrator, no sub-agents)
+
+- Old edits: all 54 records, 1,181 pictures and readings: 0 differ (program of 2b2b20f, with the change of 顏色範圍).
+- Random combinations of 3.3 (`one33.py`, seeds 4101 to 4104, 3 each): 12 of 12 are one picture in the 100 % view, the window's file, the
+  batch and the virtual copy. The fault "stored and read again" the tool gave for each was its own: `EditSettings` are compared by
+  identity. It compares the stored bytes now, which were equal. Without BiRefNet Lite and MobileSAM.
+- 30 photos in a row: 1.33 GB after the first ten, 1.45 GB at the end, peak 1.49 GB. 40 MP: peak 2.04 GB, 12.6 s for the first preview.
