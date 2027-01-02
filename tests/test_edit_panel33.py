@@ -665,22 +665,24 @@ class Leftovers(qa.Driven):
             with self.subTest(language):
                 self.smallest(language)
                 self.assertTrue(w.catalog_bar.isVisible())
-                # (A host without fonts draws every letter as a box as wide as an M, the Windows runner: the English words of
-                # the four are then wider than the whole row. They share it, none leaves the bar — tests/test_suite33.py —
-                # and only with such letters may a word be cut.)
-                letters = w.edit_filter.fontMetrics()
-                boxes = letters.horizontalAdvance('iiii') == letters.horizontalAdvance('MMMM')
+                # (Where the letters are wide — the boxes of the Windows host, DejaVu on the Linux one — the English words of the four
+                # are wider than the whole row. They share it, none leaves the bar — tests/test_suite33.py — and only then may a
+                # word be cut: until then the four lay over each other.)
+                fit = w.filter_fit
+                shared = lambda: fit.most() is not None and sum(fit.needed(widget) for widget in fit.widgets) > fit.most()      # noqa: E731
                 for widget in (w.flag_filter, w.edit_filter, w.rating_filter, w.tag_filter):
                     self.assertTrue(widget.isVisible())
-                    if not (boxes and w.filter_fit.cut(widget)):
+                    if not (shared() and fit.cut(widget)):
                         self.assertGreaterEqual(self.room(widget), 0, (language, widget.accessibleName() or 'tag'))
                 # every entry of the edit-state list, and the row stays inside its bar
                 for index in range(w.edit_filter.count()):
                     w.edit_filter.setCurrentIndex(index)
                     self.pump(10)
                     for widget in (w.edit_filter, w.tag_filter):
-                        if not (boxes and w.filter_fit.cut(widget)):
+                        if not (shared() and fit.cut(widget)):
                             self.assertGreaterEqual(self.room(widget), 0, (language, w.edit_filter.currentText(), index))
+                    row = [widget.geometry() for widget in fit.widgets]
+                    self.assertTrue(all(one.right() < other.left() for one, other in zip(row, row[1:])), (language, index))
                     right = max(widget.geometry().right() for widget in (w.flag_filter, w.edit_filter, w.rating_filter, w.tag_filter))
                     self.assertLessEqual(right, w.catalog_bar.width(), (language, index))
                 w.edit_filter.setCurrentIndex(0)

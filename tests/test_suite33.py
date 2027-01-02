@@ -113,7 +113,7 @@ class ZoneSentence(App):
 
     def test_a_sentence_that_is_cut_is_in_the_tip_and_the_zones_stay_under_the_pointer(self):
         i18n.set_language('en')
-        widget = self.widget(spacing=14.)                            # far wider than any font: it cannot be whole
+        widget = self.widget(spacing=30.)                            # far wider than any font: it cannot be whole
         data = widget.zone_data()
         self.assertTrue(zone_scope.cut(widget.rect(), widget.font(), data))
         box, strip, names, below = zone_scope.layout(widget.rect(), widget.font(), data)
