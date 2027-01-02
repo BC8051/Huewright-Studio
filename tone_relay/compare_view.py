@@ -230,6 +230,7 @@ class CompareView(QWidget):
 
     def __init__(self, compare):
         super().__init__()
+        self.wheel_here = True          # (widgets.WheelGuard)
         self.compare = compare
         self.setObjectName('Pane')
         self.setAccessibleName('兩張並排比較')

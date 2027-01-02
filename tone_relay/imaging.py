@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from io import BytesIO
 import logging
+import math
 import os
 from pathlib import Path
 import shutil
@@ -457,9 +458,9 @@ def brush_matte(strokes, feather, shape):
     return matte
 
 
-def _shape_coverage(kind, start, end, feather, strokes, shape, y, stop, matte):
+def _shape_coverage(kind, start, end, feather, strokes, shape, y, stop, matte, angle=0.):
     """Rows y..stop of one shape's coverage of a frame of `shape`: a gradient, brush strokes, or the AI
-    selection `matte` (a PIL image; none yet: nothing is covered)."""
+    selection `matte` (a PIL image; none yet: nothing is covered). `angle`: degrees an ellipse is turned clockwise."""
     height, width = shape
     if kind == 'brush':
         if not strokes:
@@ -473,6 +474,12 @@ def _shape_coverage(kind, start, end, feather, strokes, shape, y, stop, matte):
     yy = ((np.arange(y, stop, dtype=np.float32) + .5) / height - start[1])[:, None]
     dx, dy = end[0] - start[0], end[1] - start[1]
     feather = max(.015, feather)
+    if kind == 'radial' and angle:          # (in pixels: a turn in fractions of a frame that is no square would shear it)
+        cos, sin = np.float32(math.cos(math.radians(angle))), np.float32(math.sin(math.radians(angle)))
+        across, down = x * width, yy * height
+        position = np.hypot((across * cos + down * sin) / (max(abs(dx), .013) * width),
+                            (down * cos - across * sin) / (max(abs(dy), .013) * height))
+        return 1 - smoothstep(1 - feather, 1., position)
     if kind == 'radial':
         position = np.hypot(x / max(abs(dx), .013), yy / max(abs(dy), .013))
         return 1 - smoothstep(1 - feather, 1., position)
@@ -500,13 +507,14 @@ class MaskPart:
     feather: float = .5
     inverted: bool = False
     strokes: tuple = ()             # a brush: ((radius, erase, ((x, y), ...)), ...)
+    angle: float = 0.               # 3.3, 'radial': degrees it is turned clockwise; not written while it is 0
 
     @property
     def is_ai(self):
         return self.kind in AI_MASK_LABELS
 
     def coverage(self, shape, y, stop, matte=None):
-        mask = _shape_coverage(self.kind, self.start, self.end, self.feather, self.strokes, shape, y, stop, matte)
+        mask = _shape_coverage(self.kind, self.start, self.end, self.feather, self.strokes, shape, y, stop, matte, self.angle)
         return 1 - mask if self.inverted else mask
 
 
@@ -540,6 +548,7 @@ class LightMask:
     blacks: float = 0.
     flipped: bool = False           # the whole of it turned round, components and all (`inverted` is its own shape's)
     hue: float = 0.                 # 色相: every colour turned round the colour circle, in hundreds of degrees (-1.8 to 1.8)
+    angle: float = 0.               # its own ellipse ('radial') turned, in degrees clockwise (-180 to 180)
     number: int = 0                 # 3.3: the number it was made with (mask_numbers.py); 0: its place in the list, as before
 
     @property
@@ -606,7 +615,7 @@ class LightMask:
 
     def _coverage(self, shape, y, stop, matte):
         stop = shape[0] if stop is None else stop
-        mask = _shape_coverage(self.kind, self.start, self.end, self.feather, self.strokes, shape, y, stop, matte)
+        mask = _shape_coverage(self.kind, self.start, self.end, self.feather, self.strokes, shape, y, stop, matte, self.angle)
         return 1 - mask if self.inverted else mask
 
 @dataclass(frozen=True)

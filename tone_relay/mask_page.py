@@ -1366,7 +1366,7 @@ class MaskPage(QWidget):
             return None
         first = mask.parts[0]
         return replace(mask, kind=first.kind, start=first.start, end=first.end, feather=first.feather,
-                       inverted=first.inverted, strokes=first.strokes, parts=mask.parts[1:])
+                       inverted=first.inverted, strokes=first.strokes, angle=first.angle, parts=mask.parts[1:])
 
     def remove_own(self):
         """移除組成 while the mask's own selection is the chosen component."""

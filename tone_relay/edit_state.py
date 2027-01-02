@@ -275,7 +275,8 @@ def _mask_kind(kind):
 def _mask_parts(value):
     return tuple(MaskPart(_mask_kind(p['kind']), p['mode'] if p.get('mode') in MASK_PART_MODES else 'add',
                           _reach(p.get('start', (.5, .5))), _reach(p.get('end', (.75, .5))),
-                          _number(p.get('feather', .5), 0, 1), bool(p.get('inverted')), _strokes(p.get('strokes')))
+                          _number(p.get('feather', .5), 0, 1), bool(p.get('inverted')), _strokes(p.get('strokes')),
+                          _bounded(p.get('angle'), 0., (-180., 180.)))
                  for p in list(value or ())[:16] if isinstance(p, dict) and _mask_kind(p.get('kind')))
 
 
@@ -284,7 +285,7 @@ MASK_ADDED = {**dict.fromkeys(mask_grade.DETAILS, 0.), 'wheels': tuple(asdict(wh
 
 
 # And with the mask page of 3.3 (mask_page.py): its name, the eye, 總量, 白色 and 黑色, the whole of it turned round.
-MASK_PAGE_ADDED = dict(name='', hidden=False, amount=1., whites=0., blacks=0., flipped=False, hue=0., number=0)
+MASK_PAGE_ADDED = dict(name='', hidden=False, amount=1., whites=0., blacks=0., flipped=False, hue=0., angle=0., number=0)
 MASK_ADDED.update(MASK_PAGE_ADDED)
 
 
@@ -294,7 +295,7 @@ def _mask_page_added(data):
     return dict(number=number, name=name[:60] if isinstance(name, str) else '', hidden=data.get('hidden') is True,
                 flipped=data.get('flipped') is True, amount=_bounded(data.get('amount'), 1., (0., 2.)),
                 whites=_bounded(data.get('whites'), 0., (-1., 1.)), blacks=_bounded(data.get('blacks'), 0., (-1., 1.)),
-                hue=_bounded(data.get('hue'), 0., (-1.8, 1.8)))
+                hue=_bounded(data.get('hue'), 0., (-1.8, 1.8)), angle=_bounded(data.get('angle'), 0., (-180., 180.)))
 
 
 def _mask_added(data):
@@ -378,7 +379,8 @@ def feature_levels(state):
         levels['masks'] = 2
     if any(mask.texture or mask.clarity or mask_grade.graded(mask) for mask in state.optics.masks):
         levels['masks'] = 3
-    if any(mask.hidden or mask.flipped or mask.amount != 1. or mask.whites or mask.blacks or mask.hue for mask in state.optics.masks):
+    if any(mask.hidden or mask.flipped or mask.amount != 1. or mask.whites or mask.blacks or mask.hue
+           or any(shape.kind == 'radial' and shape.angle for shape in (mask, *mask.parts)) for mask in state.optics.masks):
         levels['masks'] = 4
     if any(people_select.is_kind(kind) or colour_range.is_kind(kind) or object_select.is_kind(kind) for mask in state.optics.masks for kind in mask.ai_kinds):
         levels['masks'] = 4             # 3.3: a selection of one person or of a colour; an earlier version leaves such a mask out
@@ -496,6 +498,9 @@ def _pack_optics(optics):
         for name in MASK_ADDED:
             if mask[name] == MASK_ADDED[name]:
                 del mask[name]
+        for part in mask['parts']:
+            if not part['angle']:
+                del part['angle']
     return data
 
 

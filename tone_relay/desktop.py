@@ -6777,16 +6777,18 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
     # lie. One history entry a drag. The strokes of the mask brush are painted the same way.
     LIGHT_OVERLAY_SIDE = 420            # px of the coverage tint while a gradient is held (scaled by the canvas)
 
-    def _light_drag_step(self, index, start, end, kind=None, *, part=None, mode=None, strokes=None):
+    def _light_drag_step(self, index, start, end, kind=None, *, part=None, mode=None, strokes=None, angle=None):
         """One step of that drag, on mask `index` of the optics the drag began with. Its own gradient (a new mask
         of `kind` when there is none) or its component `part` runs from `start` to `end`; with `mode`, a new
-        component of `kind` does; with `strokes`, its brush (`part`, or its own) has these strokes. The mask
+        component of `kind` does; with `strokes`, its brush (`part`, or its own) has these strokes; with `angle`, the
+        ellipse is turned that far. The mask
         as it is now."""
         shot = self.current
         if self.light_drag is None or self.light_drag[0] is not shot:
             self.light_drag = shot, shot.optics
         masks = list(self.light_drag[1].masks)
         title = '局部遮罩調整'
+        turn = dict(angle=angle) if angle is not None else dict(angle=0.) if kind is not None else {}     # (drawn again: upright)
         if strokes is not None:
             masks[index] = self._with_shape(masks[index], part, strokes=strokes)
             shape, title = None, '遮罩筆刷'
@@ -6794,14 +6796,14 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             masks[index] = replace(masks[index], parts=(*masks[index].parts, MaskPart(kind, mode, start, end)))
             shape, title = masks[index].parts[-1], '遮罩組成'
         elif part is not None:
-            masks[index] = self._with_shape(masks[index], part, start=start, end=end)
+            masks[index] = self._with_shape(masks[index], part, start=start, end=end, **turn)
             shape = masks[index].parts[part]
         elif index >= len(masks):
             index = len(masks)
             masks.append(LightMask(kind, start, end))
             shape = masks[index]
         else:
-            shape = masks[index] = replace(masks[index], start=start, end=end)
+            shape = masks[index] = replace(masks[index], start=start, end=end, **turn)
         if kind is not None and mode is None:
             title = '線性漸層' if shape.kind == 'linear' else '放射漸層'
         if self._change_photo(title, gesture=self._light_gesture, optics=replace(shot.optics, masks=tuple(masks))):
@@ -6912,7 +6914,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         shape = masks[index] if part is None else masks[index].parts[part] if part < len(masks[index].parts) else None
         if shape is None or shape.kind not in ('linear', 'radial'):
             return None
-        self._light_drag_step(index, *positions, part=part)
+        start, end, *turned = positions
+        self._light_drag_step(index, start, end, part=part, angle=turned[0] if turned else None)
         return index
 
     def _moved_light_mask(self, positions):

@@ -179,7 +179,37 @@ class WheelGuard(QObject):
     an opened list keep the wheel. An application-wide filter, so every control of every panel and dialog is
     covered, also those added later."""
 
+    passing = False                 # an event is being handed to the widget it belongs to
+
+    def elsewhere(self, watched, event):
+        """The widget the pointer is over when a wheel event comes to another one, else None. Qt holds on to the widget a scroll
+        began on (a touchpad, a Magic Mouse, the smooth wheel of a mouse's own program): where the end of that scroll was never
+        told, every later turn of the wheel went there, wherever the pointer was. The photo was enlarged while a panel was
+        scrolled, or a panel scrolled over the photo (owner, 2027-01-02)."""
+        if (self.passing or not isinstance(watched, QWidget) or isinstance(watched, QScrollBar) or not watched.isVisible()
+                or QApplication.activePopupWidget() is not None):
+            return None                     # (a scroll bar gets its panel's)
+        if event.phase() not in (Qt.ScrollPhase.NoScrollPhase, Qt.ScrollPhase.ScrollBegin) and not getattr(watched, 'wheel_here', False):
+            return None                     # (a panel that is being scrolled goes on while the pointer leaves it, as everywhere)
+        window = watched.window()
+        place = window.mapFromGlobal(event.globalPosition().toPoint())
+        under = window.childAt(place) if window.rect().contains(place) else None
+        if under is None or under is watched or watched.isAncestorOf(under) or under.isAncestorOf(watched):
+            return None
+        return under
+
     def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Wheel and (under := self.elsewhere(watched, event)) is not None:
+            taken, self.passing = False, True
+            while under is not None and not taken:          # (as Qt does: up the parents until one takes it)
+                onward = QWheelEvent(QPointF(under.mapFromGlobal(event.globalPosition().toPoint())), event.globalPosition(),
+                                     event.pixelDelta(), event.angleDelta(), event.buttons(), event.modifiers(), event.phase(),
+                                     event.inverted(), event.source(), event.pointingDevice())
+                QApplication.sendEvent(under, onward)
+                taken, under = onward.isAccepted(), None if under.isWindow() else under.parentWidget()
+            self.passing = False
+            event.accept()
+            return True
         if (event.type() == QEvent.Type.Wheel and isinstance(watched, (QAbstractSlider, QAbstractSpinBox, QComboBox))
                 and not isinstance(watched, QScrollBar)):
             # The event goes to the scroll area the control sits in, as if the pointer were over the panel's
@@ -606,6 +636,7 @@ class Canvas(QWidget):
     light_mask_moved = Signal(object)   # the held part was let go
     LIGHT_GRAB = 11.                    # px around a handle of the selected gradient in which a press takes hold of it
     LIGHT_NEAR = 7.                     # px beside its line or outline
+    LIGHT_TURN = 24.                    # px outside an ellipse: the handle that turns it; 3.3
     LIGHT_REACH = .5                    # how far outside the frame (in frame sizes) a handle may be taken
     grade_tool_cancelled = Signal()
     geometry_changed = Signal()         # 3.1: the photo is shown turned, mirrored or straightened another way
@@ -657,6 +688,7 @@ class Canvas(QWidget):
         self.people = None              # 3.2: one_person_panel.PersonMarks while a person can be chosen by a click
         self.people_press = None        # where a press on a person began, until it is a click or a drag
         self.lens_panel = None
+        self.wheel_here = True          # 3.3: the wheel is this view's only while the pointer is over it (`WheelGuard`)
         self.wheel_tool = None          # 3.3: asked with a wheel event; True: the held brush took it (brush_wheel)
         self.rays_panel = None
         self.light_start = self.light_end = None
@@ -1067,10 +1099,11 @@ class Canvas(QWidget):
 
     def _draw_light_guide(self, painter, box):
         if self.draw_light and self.light_start is not None and self.light_end is not None:
-            kind, start, end = self.draw_light, self.light_start, self.light_end
+            kind, start, end, angle = self.draw_light, self.light_start, self.light_end, None     # (it can be turned once it is there)
         elif self.light_outline is not None:
             kind = self.light_outline.kind
-            start, end = self.light_edit or (self.light_outline.start, self.light_outline.end)
+            start, end, *turned = self.light_edit or (self.light_outline.start, self.light_outline.end)
+            angle = turned[0] if turned else getattr(self.light_outline, 'angle', 0.)
         else:
             return
         origin, stop = self._view_point(start, box), self._view_point(end, box)
@@ -1081,10 +1114,27 @@ class Canvas(QWidget):
             # `end` is a corner of the box around the ellipse (the drag that drew it). The handles are where
             # Lightroom has them: the centre, and one on the outline at each side.
             rx, ry = radii = self._light_radii(origin, stop, box)
+            painter.save()
+            painter.translate(origin)
+            painter.rotate(angle or 0.)
+            knob = self._light_knob(origin, rx, ry, angle) if angle is not None else None
             for pen in (QPen(dark, 3.2), QPen(gold, 1.4, Qt.PenStyle.DashLine)):
                 painter.setPen(pen)
-                painter.drawEllipse(origin, *radii)
-            handles = [origin, *(origin + QPointF(x, y) for x, y in ((rx, 0), (-rx, 0), (0, ry), (0, -ry)))]
+                painter.drawEllipse(QPointF(), *radii)
+            if knob is not None:
+                edge = QPointF(rx if knob.x() > 0 else -rx, 0) if knob.x() else QPointF(0, ry if knob.y() > 0 else -ry)
+                for pen in (QPen(dark, 3.2), QPen(gold, 1.3)):
+                    painter.setPen(pen)
+                    painter.drawLine(edge, knob)
+            painter.restore()
+            handles = [origin, *(origin + self._light_turned(QPointF(x, y), angle or 0.)
+                                 for x, y in ((rx, 0), (-rx, 0), (0, ry), (0, -ry)))]
+            if knob is not None:
+                at = origin + self._light_turned(knob, angle)
+                painter.setPen(QPen(dark, 1.5))
+                painter.setBrush(gold)
+                painter.drawEllipse(at, 5.5, 5.5)
+                painter.setBrush(Qt.BrushStyle.NoBrush)
         else:
             # The gradient runs from the line through `start` (full strength) to the line through `end` (none);
             # both are drawn across the picture, with the middle one between them, as Lightroom shows them.
@@ -1115,10 +1165,26 @@ class Canvas(QWidget):
         return (max(abs(origin.x() - stop.x()), box.width() * .013),
                 max(abs(origin.y() - stop.y()), box.height() * .013))
 
+    @staticmethod
+    def _light_turned(point, angle):
+        """A place seen from the middle of an ellipse, turned with it (`-angle`: back into the upright one)."""
+        cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        return QPointF(point.x() * cos - point.y() * sin, point.x() * sin + point.y() * cos)
+
+    def _light_knob(self, origin, rx, ry, angle):
+        """Where the handle that turns the ellipse is, seen from its middle and before it is turned: outside it on the first
+        side where it can be seen, else inside above its middle."""
+        seen = QRectF(self.rect()).adjusted(8, 8, -8, -8)
+        for place in (QPointF(0, -ry - self.LIGHT_TURN), QPointF(0, ry + self.LIGHT_TURN), QPointF(rx + self.LIGHT_TURN, 0),
+                      QPointF(-rx - self.LIGHT_TURN, 0)):
+            if seen.contains(origin + self._light_turned(place, angle)):
+                return place
+        return QPointF(0, -max(ry - self.LIGHT_TURN, ry / 2))
+
     def _light_part(self, pos):
         """The part of the selected gradient (`light_outline`) a press at widget position `pos` takes hold of:
         'start' or 'end' (that point of a linear one alone), 'rx' or 'ry' (a side handle of a radial one: that
-        radius), 'move' (the whole gradient), 'scale' (elsewhere on the outline of a radial one: larger or
+        radius), 'turn' (its handle outside the outline), 'move' (the whole gradient), 'scale' (elsewhere on the outline of a radial one: larger or
         smaller about its centre), or None."""
         mask = self.light_outline
         if (mask is None or self.draw_light or self.pick_color or self.brush or self.before.isNull()
@@ -1134,6 +1200,11 @@ class Canvas(QWidget):
 
         if mask.kind == 'radial':
             rx, ry = self._light_radii(origin, stop, box)
+            angle = getattr(mask, 'angle', 0.)
+            if apart(at, origin + self._light_turned(self._light_knob(origin, rx, ry, angle), angle)) <= self.LIGHT_GRAB:
+                return 'turn'
+            if angle:
+                at = origin + self._light_turned(at - origin, -angle)       # (from here on it is an upright one)
             for part, (x, y) in (('rx', (rx, 0)), ('rx', (-rx, 0)), ('ry', (0, ry)), ('ry', (0, -ry))):
                 if apart(at, origin + QPointF(x, y)) <= self.LIGHT_GRAB:
                     return part
@@ -1162,7 +1233,7 @@ class Canvas(QWidget):
 
     def _light_held(self):
         """The selected gradient with its held part at the pointer."""
-        part, start, end, pressed = self.light_grab
+        part, start, end, pressed, _ = self.light_grab
         low, high = -self.LIGHT_REACH, 1 + self.LIGHT_REACH
         x, y = self._light_pointer()
         at = min(high, max(low, x)), min(high, max(low, y))
@@ -1170,6 +1241,27 @@ class Canvas(QWidget):
             return at, end
         if part == 'end':
             return start, at
+        if self.light_outline.kind == 'radial' and part in ('turn', 'rx', 'ry', 'scale'):
+            # Round its middle, in pixels: the frame is no square.
+            box = self.photo_rect()
+            angle = self.light_grab[4]
+
+            def seen(point):
+                return QPointF((point[0] - start[0]) * box.width(), (point[1] - start[1]) * box.height())
+            if part == 'turn':
+                at, was = seen((x, y)), seen(pressed)
+                if math.hypot(at.x(), at.y()) < 1e-6:
+                    return start, end, angle
+                turned = angle + math.degrees(math.atan2(at.y(), at.x()) - math.atan2(was.y(), was.x()))
+                if QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier:
+                    turned = 15. * round(turned / 15.)
+                turned = round(180. - (180. - turned) % 360., 1)        # (-180, 180]
+                return start, end, turned + 0.
+            if angle:                               # (as if it stood upright)
+                x, y = ((value / size + middle) for value, size, middle in zip(
+                    self._light_turned(seen((x, y)), -angle).toTuple(), (box.width(), box.height()), start))
+                pressed = tuple(value / size + middle for value, size, middle in zip(
+                    self._light_turned(seen(pressed), -angle).toTuple(), (box.width(), box.height()), start))
         if part in ('rx', 'ry'):                    # one radius: the side handle goes to the pointer's distance
             axis = part == 'ry'
             sign = -1. if end[axis] < start[axis] else 1.
@@ -1444,7 +1536,7 @@ class Canvas(QWidget):
             self.pointer = self.virtual_pos(event.position())
             self.setFocus(Qt.FocusReason.MouseFocusReason)
             self.drag_kind = 'light_edit'
-            self.light_grab = part, self.light_outline.start, self.light_outline.end, self._light_pointer()
+            self.light_grab = part, self.light_outline.start, self.light_outline.end, self._light_pointer(), getattr(self.light_outline, 'angle', 0.)
             self.light_edit = self.light_outline.start, self.light_outline.end
             self.light_went = False
             self.setCursor(QCursor(Qt.CursorShape.ClosedHandCursor))

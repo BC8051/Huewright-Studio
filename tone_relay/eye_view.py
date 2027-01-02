@@ -352,6 +352,7 @@ class EyeView(QWidget):
 
     def __init__(self, eyes_):
         super().__init__()
+        self.wheel_here = True          # (widgets.WheelGuard)
         self.eyes = eyes_
         self.setObjectName('Pane')
         self.setAccessibleName('相機 JPEG 的眼睛')
