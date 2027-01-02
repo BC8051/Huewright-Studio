@@ -265,6 +265,8 @@ def _strokes(value):
 
 def _mask_kind(kind):
     """The kind of a mask or of a mask's part as this version knows it, or None. 3.3: one person's (`people_select.py`)."""
+    if not isinstance(kind, str):       # (a damaged record: a list or a table there ended the reading of the whole photo)
+        return None
     if kind in MASK_SHAPES or dict.__contains__(AI_MASK_LABELS, kind):
         return kind
     return people_select.clean(kind) or colour_range.clean(kind) or object_select.clean(kind)
@@ -596,7 +598,7 @@ def decode_state(encoded, notes=None, path=None):
     masks = tuple(LightMask(_mask_kind(m['kind']), _reach(m['start']), _reach(m['end']), _number(m['exposure'], -4, 4),
                             _number(m['feather'], 0, 1), bool(m['inverted']),
                             operation=m.get('operation') if m.get('operation') in MASK_OPERATIONS else 'none',
-                            operand=_mask_kind(m.get('operand')) if m.get('operand') in AI_MASK_LABELS else '',
+                            operand=(_mask_kind(m.get('operand')) if isinstance(m.get('operand'), str) and m.get('operand') in AI_MASK_LABELS else None) or '',
                             strokes=_strokes(m.get('strokes')), parts=_mask_parts(m.get('parts')),
                             **{key: _number(m.get(key, 0.)) for key in MASK_GRADES[1:]}, **_mask_added(m))
                   for m in optics.get('masks', ())[:12] if _mask_kind(m['kind']))

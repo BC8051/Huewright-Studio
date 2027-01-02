@@ -393,6 +393,10 @@ class ColourTemplates:
         if not settled or self._hover_film(shot) or self._trial_film(shot):
             self._message('預覽更新完再按一次「存成範本」。')
             return
+        if self.mask_page.viewed(shot.optics) is not shot.optics:
+            # (3.3: the picture on screen is without what the masks do; a template is of the finished photo)
+            self._message('「隱藏全部效果」開著時量不到遮罩的效果。請先按「顯示全部效果」，預覽更新完再按一次「存成範本」。')
+            return
         finished, base, snapshot = self.preview_pixels, self.preview_renderer.base, self._render_snapshot(shot)[3:6]
         image, analysis, version2 = shot.photo.image, shot.analysis, shot.portrait.v2 != type(shot.portrait.v2)()
         self.template_saving = True
