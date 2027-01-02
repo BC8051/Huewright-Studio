@@ -60,10 +60,12 @@ class Nobody(Page):
         self.assertEqual(page.people(), ())                         # (a photo of noise)
         self.assertFalse(page.people_title.isVisibleTo(w) or page.people_note.isVisibleTo(w) or page.people_row.isVisibleTo(w))
         self.assertIsNone(w.current.analysis)                       # the window's own analysis is not made by looking
-        jobs = len(w.jobs)
-        self.click(self.place(w.tool_rail.buttons['edit']))
-        self.open()
-        self.assertEqual((page.people(), len(w.jobs)), ((), jobs))  # once per photo
+        self.assertEqual(w.jobs, {})                                # (on a thread of its own, not among the window's jobs)
+        with patch.object(mask_people, 'persons', side_effect=AssertionError('looked for twice')):
+            self.click(self.place(w.tool_rail.buttons['edit']))
+            self.open()
+            self.pump()
+            self.assertEqual(page.people(), ())                     # once per photo
 
 
 class OnePerson(WithPeople):

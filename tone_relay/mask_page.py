@@ -11,7 +11,9 @@ and so are the controls of 2.8 (`_light_mask_controls`): this module places them
 from dataclasses import replace
 
 import numpy as np
-from PySide6.QtCore import QEvent, QPoint, QRect, QSignalBlocker, QSize, Qt, QTimer
+from concurrent.futures import ThreadPoolExecutor
+
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSignalBlocker, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QCursor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtGui import QIcon, QPainterPath
 from PySide6.QtWidgets import QCheckBox
@@ -81,6 +83,42 @@ QToolButton#MaskPerson:hover { background: #2a2c30; color: #ffffff; }
 QToolButton#MaskSwatch { border: 1px solid #50545a; border-radius: 9px; }
 QToolButton#MaskSwatch::menu-indicator { image: none; }
 '''
+
+
+# The persons of a photo are looked for on one thread of the program, whatever window asks: the networks of the analysis
+# are kept by the thread that ran them, and one thread keeps one set of them.
+_PEOPLE_THREAD = ThreadPoolExecutor(max_workers=1, thread_name_prefix='mask-people')
+
+
+class Errand(QObject):
+    """Work for that thread, and its answer brought back to the interface thread."""
+    arrived = Signal(int, object, str)
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.waiting, self.last = {}, 0
+        self.arrived.connect(self._arrived, Qt.ConnectionType.QueuedConnection)
+
+    def run(self, work, done):
+        self.last += 1
+        token = self.last
+        self.waiting[token] = done
+
+        def errand():
+            try:
+                answer, error = work(), ''
+            except Exception as problem:            # noqa: BLE001 - said on the page, whatever it is
+                answer, error = None, str(problem) or type(problem).__name__
+            try:
+                self.arrived.emit(token, answer, error)
+            except RuntimeError:                    # (the window is gone)
+                pass
+        _PEOPLE_THREAD.submit(errand)
+
+    def _arrived(self, token, answer, error):
+        done = self.waiting.pop(token, None)
+        if done is not None:
+            done(answer, error)
 
 
 def rule():
@@ -666,6 +704,87 @@ class MaskListPanel(QFrame):
             settings.setValue('mask_page/list_place', f'{self.x()},{self.y()}')
 
 
+def pin_place(mask, mattes):
+    """Where the pin of a mask stands, in fractions of the frame: the middle of a gradient, where a brush began, the
+    middle of what an AI selection found; None while that is not known."""
+    if mask.kind == 'linear':
+        return (mask.start[0] + mask.end[0]) / 2, (mask.start[1] + mask.end[1]) / 2
+    if mask.kind == 'radial':
+        return mask.start
+    if mask.kind == 'brush':
+        return mask.strokes[0][2][0] if mask.strokes and mask.strokes[0][2] else None
+    matte = mattes.get(mask.kind)
+    if matte is None:
+        return None
+    small = matte[::8, ::8] > .5
+    if not small.any():
+        return None
+    ys, xs = np.nonzero(small)
+    # (the point of the selection nearest to its middle: the middle of a ring is not on the ring)
+    nearest = np.argmin((xs - xs.mean()) ** 2 + (ys - ys.mean()) ** 2)
+    return (xs[nearest] * 8 + .5) / matte.shape[1], (ys[nearest] * 8 + .5) / matte.shape[0]
+
+
+class Pins(QObject):
+    """A pin on the photo for every mask but the chosen one (which shows its handles or its tint): a press chooses that
+    mask, as in Lightroom. They stand on the photo while the list is shown and no tool is in hand."""
+    SIDE = 22
+
+    def __init__(self, page):
+        super().__init__(page)
+        self.page, self.w = page, page.w
+        self.items = []
+        self.w.canvas.installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        if event.type() in (QEvent.Type.Paint, QEvent.Type.Resize):
+            self.place()
+        return False
+
+    def wanted(self):
+        w, page = self.w, self.page
+        canvas, shot = w.canvas, w.current
+        if (shot is None or shot.photo is None or not page.shown() or getattr(page, 'view', '') != 'list' or w.gallery_open
+                or w.compare.on or w.eyes.single or canvas.mode != 'after' or canvas.brush or canvas.draw_light
+                or canvas.pick_color or canvas.drag_kind or not canvas.geometry.plain or canvas.before.isNull()):
+            return []
+        chosen, mattes = w.light_picker.currentRow(), w.display_ai_mattes
+        box = canvas.photo_rect()
+        found = []
+        for row, mask in enumerate(shot.optics.masks):
+            place = pin_place(mask, mattes) if row != chosen else None
+            if place is not None and 0 <= place[0] <= 1 and 0 <= place[1] <= 1:
+                found.append((row, QPoint(round(box.x() + place[0] * box.width()) - self.SIDE // 2,
+                                          round(box.y() + place[1] * box.height()) - self.SIDE // 2), mask.hidden))
+        return found
+
+    def place(self):
+        wanted = self.wanted()
+        while len(self.items) < len(wanted):
+            item = QToolButton(self.w.canvas)
+            item.setObjectName('MaskPin')
+            item.setFixedSize(self.SIDE, self.SIDE)
+            item.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            item.setCursor(Qt.CursorShape.PointingHandCursor)
+            item.setStyleSheet('QToolButton#MaskPin { background: rgba(32, 33, 36, 215); border: 2px solid #f0f0f0; '
+                               'border-radius: 11px; color: #f0f0f0; font-size: 11px; font-weight: 600; padding: 0; }'
+                               'QToolButton#MaskPin:hover { border-color: #e2b27a; color: #ffdbad; }')
+            item.clicked.connect(lambda _=False, item=item: self.page.list_panel.choose(item.row))
+            self.items.append(item)
+        for item, (row, point, hidden) in zip(self.items, wanted):
+            item.row = row
+            if item.text() != str(row + 1):
+                item.setText(str(row + 1))
+                item.setAccessibleName(f'{tr("遮罩")} {row + 1}')
+            if item.pos() != point:
+                item.move(point)
+            if not item.isVisible():
+                item.show()
+        for item in self.items[len(wanted):]:
+            if item.isVisible():
+                item.hide()
+
+
 class MaskPage(QWidget):
     def __init__(self, window):
         super().__init__()
@@ -674,6 +793,7 @@ class MaskPage(QWidget):
         self.person = None              # the person whose page is open (mask_people.Found)
         self._people = None             # (the photo's frame, its analysis, its persons | None while they are looked for | error)
         self._person_tint = None        # (what it is of, the matte) of the person's page
+        self.errand = Errand(self)
         self._shot = None
         self._count = 0
         self._head_home = None          # where the graph and the capture line stand on the edit page
@@ -914,11 +1034,11 @@ class MaskPage(QWidget):
         analysis, image = shot.analysis, source.image
 
         def done(output, error):
-            if self._people is None or self._people[0] is not source:
+            if w.closing or w.closed or self._people is None or self._people[0] is not source:
                 return
             self._people = (source, None, error or '無法辨識人物') if error or output is None else (source, *output)
             self.sync()
-        w._job(lambda _status: mask_people.persons(image, analysis), done, busy=False)
+        self.errand.run(lambda: mask_people.persons(image, analysis), done)
 
     def people(self):
         """The persons of the photo that is shown: a tuple, None while they are looked for, or a text (why not)."""
@@ -984,7 +1104,7 @@ class MaskPage(QWidget):
         key = source, person, parts
 
         def done(output, error):
-            if self.person is not person or self.chosen_parts() != parts or error or output is None:
+            if w.closing or w.closed or self.person is not person or self.chosen_parts() != parts or error or output is None:
                 return
             self._person_tint = key, output
             w._refresh_grade_overlay()
@@ -992,7 +1112,7 @@ class MaskPage(QWidget):
             w._refresh_grade_overlay()
         else:
             image = source.image
-            w._job(lambda _status: mask_people.matte(image, analysis, person, parts), done, busy=False)
+            self.errand.run(lambda: mask_people.matte(image, analysis, person, parts), done)
 
     def person_cover(self, size):
         """For `_refresh_grade_overlay`: what the person's page shows on the photo, as it takes a coverage (what it is of,
@@ -1338,6 +1458,8 @@ class MaskPage(QWidget):
             panel.setVisible(on)
         else:
             panel.setVisible(masks and getattr(self, 'view', 'new') == 'list')
+        if getattr(self, 'pins', None) is not None:
+            self.pins.place()
 
     def mark_dock(self, on):
         side = self.w.editor_panel
@@ -1349,6 +1471,7 @@ class MaskPage(QWidget):
     def _restore(self):
         w = self.w
         w.centralWidget().installEventFilter(self)
+        self.pins = Pins(self)
         if w.settings.value('mask_page/list_floating', False, type=bool):
             self.list_panel.set_floating(True, save=False)
 

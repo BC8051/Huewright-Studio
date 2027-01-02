@@ -337,6 +337,58 @@ class TheList(Page):
         self.assertTrue(self.canvas.grade_overlay.isNull())
 
 
+class PinsOnThePhoto(Page):
+    def shown(self):
+        self.pump()
+        return [item for item in self.page.pins.items if item.isVisible()]
+
+    def test_a_press_on_a_pin_chooses_its_mask(self):
+        w, page = self.w, self.page
+        self.open()
+        w.display_ai_mattes = {}
+        self.put(LightMask('linear', (.2, .2), (.4, .6)), LightMask('radial', (.7, .3), (.8, .4)),
+                 LightMask('brush', (0., 0.), (1., 1.), strokes=((.05, False, ((.3, .8), (.5, .8))),)),
+                 LightMask('brush', (0., 0.), (1., 1.)), row=0)
+        pins = self.shown()
+        self.assertEqual([item.text() for item in pins], ['2', '3'])          # not the chosen one, not one without a place
+        self.assertLessEqual((pins[0].geometry().center() - self.canvas.mapFrom(w, self.on_photo(.7, .3))).manhattanLength(), 2)
+        for item in pins:
+            self.assertEqual(item.focusPolicy(), Qt.FocusPolicy.NoFocus)
+        self.click(pins[0].mapTo(w, pins[0].rect().center()))
+        self.assertEqual(w.light_picker.currentRow(), 1)
+        self.assertEqual([item.text() for item in self.shown()], ['1', '3'])
+        self.assertEqual(len(self.masks()), 4)                                  # a press on a pin draws nothing
+        self.click(self.shown()[1].mapTo(w, QPoint(11, 11)))
+        self.assertEqual(w.light_picker.currentRow(), 2)
+        # They follow the photo, and stand back for a tool, the page for a new mask and another page.
+        before = self.shown()[0].pos()
+        self.key('zoom_in')
+        self.assertNotEqual(self.shown()[0].pos(), before)
+        self.key('zoom_toggle')
+        self.key('zoom_toggle')
+        self.key('linear')
+        self.assertEqual(self.shown(), [])
+        self.type(Qt.Key.Key_Escape)
+        self.assertEqual(len(self.shown()), 2)
+        self.click(self.place(page.list_panel.new_button))
+        self.assertEqual(self.shown(), [])
+        self.type(Qt.Key.Key_Escape)
+        self.assertEqual(len(self.shown()), 2)
+        self.click(self.place(w.tool_rail.buttons['edit']))
+        self.assertEqual(self.shown(), [])
+
+    def test_the_pin_of_an_ai_selection_stands_on_what_it_found(self):
+        from tone_relay.mask_page import pin_place
+        matte = np.zeros((300, 400), np.float32)
+        matte[40:120, 240:360] = 1.
+        matte[200:280, 240:360] = 1.
+        matte[40:280, 240:260] = 1.                                             # a "C": its middle is not on it
+        x, y = pin_place(LightMask('subject', (.5, .5), (.75, .5)), {'subject': matte})
+        self.assertGreater(matte[int(y * 300), int(x * 400)], .5)
+        self.assertIsNone(pin_place(LightMask('sky', (.5, .5), (.75, .5)), {}))
+        self.assertIsNone(pin_place(LightMask('sky', (.5, .5), (.75, .5)), {'sky': np.zeros((30, 40), np.float32)}))
+
+
 class Before33(Page):
     """A mask made with 3.2.0 or before."""
 
