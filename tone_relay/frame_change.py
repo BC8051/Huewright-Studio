@@ -26,7 +26,7 @@ import zlib
 import cv2
 import numpy as np
 
-from . import cameras, geometry, lens_checked, match_region, one_person, people_select, raw_container, sky
+from . import cameras, geometry, lens_checked, match_region, object_select, one_person, people_select, raw_container, sky
 from .crop import FULL, valid
 
 _LOG = logging.getLogger(__name__)
@@ -214,6 +214,8 @@ def _mask(mask, change):
     for name in ('kind', 'operand'):
         if people_select.is_kind(getattr(mask, name, '')):
             values[name] = people_select.moved(getattr(mask, name), change.point)
+        elif object_select.is_kind(getattr(mask, name, '')):        # (and a thing the places it was pointed at with)
+            values[name] = object_select.moved(getattr(mask, name), change.point)
     if getattr(mask, 'parts', ()):
         values['parts'] = tuple(_mask(part, change) for part in mask.parts)
     return replace(mask, **values)

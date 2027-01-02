@@ -7,7 +7,7 @@ from threading import Lock, local
 import cv2
 import numpy as np
 
-from . import birefnet, colour_range, people_select, scene
+from . import birefnet, colour_range, object_select, people_select, scene
 from .color import as_float, smoothstep
 from .compute import COREML, CPU, DIRECTML, LABELS, inference_providers, inference_session, note_fallback
 from .depth import DEPTH_KINDS, near_matte
@@ -30,7 +30,8 @@ AI_MASK_LABELS = people_select.Labels({
     'bright_range': '亮度 · 高光',
     'dark_range': '亮度 · 陰影',
 })
-AI_MASK_LABELS.open = ((colour_range.is_kind, colour_range.LABEL),)         # 3.3: 'colour@r,g,b/range'
+AI_MASK_LABELS.open = ((colour_range.is_kind, colour_range.LABEL),         # 3.3: 'colour@r,g,b/range'
+                       (object_select.is_kind, object_select.LABEL))       # 'object@box:…', 'object@pts:…'
 SCENE_KINDS = ('sky', 'architecture', 'vegetation', 'mountain', 'water', 'ground')     # one class of the scene model each
 MATTE_SIDE = 1536                   # px of the long side an AI selection is kept at
 ASSETS = Path(__file__).with_name('assets')
@@ -473,6 +474,7 @@ def scene_scores(image, known, progress=None):
 def clear_model_sessions():
     global _subject_session, _subject_session_key
     scene.clear_session()
+    object_select.clear_session()
     with _load_lock:
         _sessions.clear()
     with _subject_lock:
@@ -628,6 +630,23 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
             base = 'subject' if kind == 'background' else kind
         selection = None
         single = people_select.is_kind(base)
+        if object_select.is_kind(base):             # (a model of its own: MobileSAM from the model library)
+            if base not in known and base not in failed:
+                try:
+                    if progress and '_object' not in known and object_select.available():
+                        progress('建立遮罩 · MobileSAM')
+                    known[base] = object_select.matte(image, base, known)
+                except CancelledError:
+                    raise
+                except Exception as error:
+                    missing = isinstance(error, ValueError) and str(error) == object_select.NEEDS
+                    if require_active:
+                        raise error if isinstance(error, ValueError) else ValueError(object_select.FAILED) from error
+                    _LOG.warning('Object selection failed: %s', error)
+                    failed[base] = object_select.NEEDS if missing else object_select.FAILED
+            if base in known:
+                result[kind] = known[base]
+            continue
         if colour_range.is_kind(base):              # (no model, and nothing of the photo's other selections)
             if base not in known:
                 known[base] = colour_range.matte(image, base)

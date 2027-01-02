@@ -61,7 +61,7 @@ _BUILTINS = (
     BuiltinModel('FFDNet', '色彩與亮度降噪', 'ffdnet_color.onnx', 'MIT', 'https://huggingface.co/deepinv/FFDNet'),
 )
 _PURPOSE = {'depth': '深度遮罩', 'subject': '主體與背景遮罩', 'scene': '人物、天空、建築、植物、水面等遮罩', 'inpaint': '背景修復、去雜毛',
-            'portrait_alpha': '人像去背與半透明邊緣', 'raw_denoise': 'RAW 降噪（保留細節）'}
+            'portrait_alpha': '人像去背與半透明邊緣', 'raw_denoise': 'RAW 降噪（保留細節）', 'object': '物件選取（筆刷或框選）'}
 
 
 def _t(hant, hans, english):
@@ -79,6 +79,7 @@ def _categories():
         ('inpaint', _t('背景修復與物件移除', '背景修复与物件移除', 'Repair & removal')),
         ('portrait', _t('人像與髮絲', '人像与发丝', 'Portrait & hair')),
         ('portrait_alpha', _t('人像透明度遮罩', '人像透明度蒙版', 'Portrait alpha matting')),
+        ('object', _t('物件選取', '物件选取', 'Object selection')),
         ('other', _t('天空與降噪', '天空与降噪', 'Sky & denoising')),
     )
 
@@ -472,6 +473,16 @@ class ModelDialog(QDialog):
 
             def infer():
                 return analyze(self.image, weights)[0], LABELS[CPU]
+        elif model.family == 'object':
+            from . import object_select
+            folder = self.store.location(model)
+            files = tuple(folder / file.name for file in model.files)
+
+            def infer():
+                object_select.clear_session()
+                embedding, size = object_select.embed(self.image, files)
+                return object_select.select(embedding, size, object_select.box_kind((.25, .25), (.75, .75)),
+                                            self.image.shape[:2], files), LABELS[CPU]
         elif model.family == 'portrait_alpha':
             from .portrait_matte import portrait_alpha
 

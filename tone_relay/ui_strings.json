@@ -3126,7 +3126,20 @@
     "已還原 {count} 張照片的原始設定": "Original settings restored for {count} photo(s)",
     "AI 人物 · 單人": "AI Person · One person",
     "尋找人物…": "Finding people…",
-    "顏色範圍": "Color Range"
+    "顏色範圍": "Color Range",
+    "AI 物件": "AI Object",
+    "MobileSAM · 物件選取": "MobileSAM · Object selection",
+    "物件選取（筆刷或框選）": "Object selection (brush or rectangle)",
+    "物件選取需要 MobileSAM，請在模型庫安裝。": "Object selection needs MobileSAM. Install it in the Model Library.",
+    "物件選取模型無法執行，可能是記憶體不足。請關閉其他程式後再試。": "The object selection model could not run, possibly for lack of memory. Close other apps and try again.",
+    "建立遮罩 · MobileSAM": "Building Mask · MobileSAM",
+    "物件選取模型輸出無效": "The object selection model returned invalid output.",
+    "物件": "Object",
+    "在物件上大致刷過，或拖出一個方框。": "Brush roughly over the object, or drag a rectangle around it.",
+    "筆刷選取": "Brush select",
+    "框選": "Rectangle select",
+    "沒有選到東西，請再刷一次或框大一點。": "Nothing was selected. Brush again or drag a larger rectangle.",
+    "選取物件…": "Selecting the object…"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -6255,6 +6268,19 @@
     "已還原 {count} 張照片的原始設定": "已还原 {count} 张照片的原始设置",
     "AI 人物 · 單人": "AI 人物 · 单人",
     "尋找人物…": "寻找人物…",
-    "顏色範圍": "颜色范围"
+    "顏色範圍": "颜色范围",
+    "AI 物件": "AI 物件",
+    "MobileSAM · 物件選取": "MobileSAM · 物件选取",
+    "物件選取（筆刷或框選）": "物件选取（笔刷或框选）",
+    "物件選取需要 MobileSAM，請在模型庫安裝。": "物件选取需要 MobileSAM，请在模型库安装。",
+    "物件選取模型無法執行，可能是記憶體不足。請關閉其他程式後再試。": "物件选取模型无法运行，可能是内存不足。请关闭其他程序后再试。",
+    "建立遮罩 · MobileSAM": "建立蒙版 · MobileSAM",
+    "物件選取模型輸出無效": "物件选取模型输出无效",
+    "物件": "物件",
+    "在物件上大致刷過，或拖出一個方框。": "在物件上大致刷过，或拖出一个方框。",
+    "筆刷選取": "笔刷选取",
+    "框選": "框选",
+    "沒有選到東西，請再刷一次或框大一點。": "没有选到东西，请再刷一次或框大一点。",
+    "選取物件…": "选取物件…"
   }
 }
