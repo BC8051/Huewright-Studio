@@ -136,6 +136,39 @@ class HideAllEffectsIsOnlyAWayOfLooking(Page):
         self.assertGreater(abs(measured[0].astype(int) - without.astype(int)).max(), 3000)          # the finished photo
 
 
+class AHiddenMaskAndTheOrderOfTheNoiseReduction(unittest.TestCase):
+    """Owner, 2027-01-02: left as it is. A photo of 3.1.0 with AI 降噪 and an AI mask has its selections found after the noise
+    reduction (`denoise_order` 1). The eye of 3.3 takes the mask away as far as the picture goes, so hiding the only such mask
+    and showing it again is a new edit by the rules of denoise_order.py: the photo has the order of 3.2 from then on. Nothing
+    changes while the user does not touch the eye, and undo brings back the photo with its number."""
+    OLD = Optics(denoise=.5, masks=(LightMask('subject', (.5, .5), (.75, .5), exposure=.6),
+                                    LightMask('linear', (.1, .1), (.5, .5), exposure=.3)))
+
+    def test_hidden_and_shown_again_it_has_the_new_order(self):
+        from dataclasses import replace
+        from tone_relay import denoise_order
+        old = self.OLD
+        self.assertEqual(old.denoise_order, 1)
+        self.assertTrue(denoise_order.mixes(old))
+        edited = replace(old, masks=(old.masks[0], replace(old.masks[1], exposure=.5)))
+        self.assertEqual(denoise_order.settled(edited, old).denoise_order, 1)           # any other edit: as 3.1.0 made it
+        hidden = replace(old, masks=(replace(old.masks[0], hidden=True), old.masks[1]))
+        hidden = denoise_order.settled(hidden, old)
+        self.assertFalse(denoise_order.mixes(hidden))
+        self.assertEqual(hidden.denoise_order, 1)
+        shown = replace(hidden, masks=old.masks)
+        self.assertEqual(denoise_order.settled(shown, hidden).denoise_order, denoise_order.VERSION)
+        self.assertEqual(old.denoise_order, 1)                                          # (undo: the photo as it was stored)
+
+    def test_with_another_ai_mask_beside_it_nothing_changes(self):
+        from dataclasses import replace
+        from tone_relay import denoise_order
+        old = replace(self.OLD, masks=(*self.OLD.masks, LightMask('sky', (.5, .5), (.75, .5), exposure=-.4)))
+        hidden = denoise_order.settled(replace(old, masks=(replace(old.masks[0], hidden=True), *old.masks[1:])), old)
+        self.assertEqual(hidden.denoise_order, 1)
+        self.assertEqual(denoise_order.settled(replace(hidden, masks=old.masks), hidden).denoise_order, 1)
+
+
 class TheObjectModelIsInNoPackage(unittest.TestCase):
     """MobileSAM comes from the model library on request (owner 2027-01-02): nothing that fills a package may name it."""
 
