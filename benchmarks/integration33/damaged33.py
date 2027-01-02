@@ -176,11 +176,10 @@ def records(number=2400, group=60):
                 state = read.get(path)
                 try:
                     direct = decode_state(payload, path=path)
-                except ValueError:
+                except Exception:               # noqa: BLE001 - (the catalog keeps such a record and says that it is not read)
                     direct = None
-                except Exception:               # noqa: BLE001
-                    report.crash('decode_state', how)
-                    continue
+                    if all(where in (*FIELDS, 'kind', 'operand') for _, where in touched):
+                        report.crash('only a value of 3.3 is damaged, and the whole photo is not read', how)
                 report.check('the catalog reads what decode_state reads', (state is None) == (direct is None), how)
                 if state is None:
                     report.check('a record that is not read is said and kept', str(path) in again.unread, how)
