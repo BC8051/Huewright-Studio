@@ -1221,6 +1221,28 @@ class MaskPage(QWidget):
             w.show_light_range.setChecked(True)
         self.sync()
 
+    @staticmethod
+    def without_own(mask):
+        """`mask` without its own selection, the first added component taking its place (所有人 without the first person);
+        None where nothing can take it."""
+        if not mask.parts or mask.parts[0].mode != 'add' or mask.operation != 'none':
+            return None
+        first = mask.parts[0]
+        return replace(mask, kind=first.kind, start=first.start, end=first.end, feather=first.feather,
+                       inverted=first.inverted, strokes=first.strokes, parts=mask.parts[1:])
+
+    def remove_own(self):
+        """移除組成 while the mask's own selection is the chosen component."""
+        w = self.w
+        mask, row = w._active_light_mask(), w.light_picker.currentRow()
+        changed = self.without_own(mask) if mask is not None and w._light_part_index() is None else None
+        if changed is None:
+            return False
+        masks = self._masks(row)
+        masks[row] = changed
+        self._set('移除遮罩組成', masks, row)
+        return True
+
     def part_menu(self, parent, row, mode, menu=None):
         """What 加入 / 減去 (and 相交於… of the row's menu) offer: the fixed kinds as 2.8 has them, and since 3.3 the
         persons of the photo, each whole or by his parts."""
@@ -1538,6 +1560,8 @@ class MaskPage(QWidget):
         self.list_panel.sync(masks)
         mask, shape = w._active_light_mask(), w._light_shape()
         if mask is not None:
+            if shape is mask and self.without_own(mask) is not None:
+                w.remove_part_button.setEnabled(True)
             self.part_title.setText(kind_label(w, shape.kind))
             self.mask_title.setText(shown_name(mask, w.light_picker.currentRow()))
         self.place()

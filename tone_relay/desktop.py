@@ -6949,6 +6949,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
 
     def _remove_light_part(self):
         mask, part, row = self._active_light_mask(), self._light_part_index(), self.light_picker.currentRow()
+        if mask is not None and part is None and self.mask_page.remove_own():
+            return                                  # 3.3: its first selection, where the next one can take its place
         if mask is None or part is None:
             return
         self._cancel_grade_tool()

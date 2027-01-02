@@ -369,6 +369,55 @@ class AsComponents(WithPeople):
         self.assertEqual(len(self.masks()[0].parts), 2)             # one step of the history each
 
 
+class Everybody(WithPeople):
+    def test_everybody_is_one_mask_and_each_person_a_component_that_can_be_taken_out(self):
+        w, page = self.w, self.page
+        self.open_with_people()
+        self.click(self.place(page.people_row.everyone))            # 所有人
+        self.settled()
+        mask, = self.masks()                                        # ONE mask
+        self.assertEqual((mask.kind, mask.feather, mask.exposure, mask.name), (KIND_A + 'whole', 0., 0., ''))
+        self.assertEqual([(part.kind, part.mode, part.feather) for part in mask.parts], [(KIND_B + 'whole', 'add', 0.)])
+        self.assertEqual([item.text() for item in self.rows()[0].parts], ['人物 1 · 整個人', '＋ 人物 2 · 整個人'])
+        self.assertTrue(w.show_light_range.isChecked())
+        self.wait(lambda: all(w.display_ai_mattes.get(kind) is not None for kind in mask.ai_kinds), 'both are selected')
+        self.pump()
+        self.wait(lambda: self.tint() is not None and min(self.tint()) > .3, 'both are shown')
+        # One of them is taken out afterwards: the second …
+        self.click(self.place(self.rows()[0].parts[1]))
+        self.assertTrue(w.remove_part_button.isEnabled())
+        self.click(self.place(w.remove_part_button))
+        self.settled()
+        self.assertEqual((self.masks()[0].kind, self.masks()[0].parts), (KIND_A + 'whole', ()))
+        self.type(Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+        self.settled()
+        self.assertEqual(len(self.masks()[0].parts), 1)
+        # … or the first, whose place the next one takes.
+        self.click(self.place(self.rows()[0].parts[0]))
+        self.assertTrue(w.remove_part_button.isEnabled())
+        self.click(self.place(w.remove_part_button))
+        self.settled()
+        self.assertEqual((self.masks()[0].kind, self.masks()[0].parts), (KIND_B + 'whole', ()))
+        self.assertEqual([item.text() for item in self.rows()[0].parts], ['人物 2 · 整個人'])
+        self.assertFalse(w.remove_part_button.isEnabled())          # (a mask is always of something)
+        self.wait(lambda: self.tint() is not None and self.tint()[1] > .3 and self.tint()[0] < .02, 'only the second is shown')
+        # What a mask does to the photo stays with it.
+        self.assertEqual(page.without_own(replace(mask, exposure=.4, hue=.2)).exposure, .4)
+        self.assertIsNone(page.without_own(LightMask('subject', (.5, .5), (.7, .5))))
+        self.assertIsNone(page.without_own(replace(mask, parts=(replace(mask.parts[0], mode='subtract'),))))
+
+    def test_nobody_found_offers_no_everybody(self):
+        page = self.page
+        with patch.object(scene, 'people', lambda image, weights=None: []), patch.object(people_select, 'FINDERS', (('scene', people_select.by_scene),)):
+            self.open()
+            self.wait(lambda: isinstance(page.people(), tuple), 'looked for')
+            self.pump()
+        self.assertEqual(page.people(), ())
+        self.assertFalse(page.people_row.isVisibleTo(self.w))
+        page.make_everybody()
+        self.assertEqual(self.masks(), ())
+
+
 class Coarser(WithPeople):
     """Without the fine subject network (not installed, or the Lite quality): the page works, and says so."""
     fine = False
