@@ -433,20 +433,21 @@ class MaskRow(QFrame):
         self.name = plain(shown_name(mask, row), 'MaskName', lambda: panel.choose(row))
         self.name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.name.setAccessibleName(shown_name(mask, row))
+        self.name.whole = shown_name(mask, row)     # (a long name is shortened to the room it has: `fit_name`)
         top.addWidget(self.name, 1)
         self.top = top
         self.eye = QToolButton()
         self.eye.setObjectName('MaskTool')
         self.eye.setIcon(eye_icon(mask.hidden))
         self.eye.setIconSize(QSize(20, 20))
-        self.eye.setAccessibleName('顯示或隱藏這個遮罩')
+        self.eye.setAccessibleName(tr('顯示或隱藏這個遮罩'))     # (a row is made after the language was set)
         set_tooltip(self.eye, '顯示這個遮罩的效果' if mask.hidden else '隱藏這個遮罩的效果（遮罩保留）')
         self.eye.clicked.connect(lambda: panel.page.set_hidden(row, not mask.hidden))
         top.addWidget(self.eye)
         self.more = QToolButton()
         self.more.setObjectName('MaskTool')
         self.more.setText('⋯')
-        self.more.setAccessibleName('遮罩選單')
+        self.more.setAccessibleName(tr('遮罩選單'))
         set_tooltip(self.more, '重新命名、複製、反轉、相交、刪除')
         self.more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.more.setMenu(panel.page.row_menu(self.more, row))
@@ -485,6 +486,22 @@ class MaskRow(QFrame):
                 more.addWidget(control, 1)
             inner.addLayout(more)
             box.addLayout(inner)
+
+    def fit_name(self):
+        """A name longer than its room ends in … and is read whole in its tip."""
+        name = self.name
+        room = name.width() - 6
+        if room <= 0:
+            return
+        short = name.fontMetrics().elidedText(name.whole, Qt.TextElideMode.ElideRight, room)
+        if short != name.text():
+            name.setText(short)
+        name.setToolTip(name.whole if short != name.whole else '')
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit_name()
+
 
 class MaskListPanel(QFrame):
     """The list of masks. It stands on top of the page, or floats over the photo (a child of the window, so it is never
@@ -570,7 +587,8 @@ class MaskListPanel(QFrame):
                 self.rows.addWidget(item)
                 item.show()
                 if set(masks[index].ai_kinds) & lost:       # (3.0: made by the coarser network)
-                    item.name.setText(item.name.text() + ' ⚠️')
+                    item.name.whole += ' ⚠️'
+                    item.name.setText(item.name.whole)
             self.page.dress(self)
             if typed is not None and typed[0] is w.current and typed[1] == len(masks) and typed[2] < len(self.items):
                 self.rename(typed[2], typed[3])
@@ -1356,23 +1374,34 @@ class MaskPage(QWidget):
         self._set('移除遮罩組成', masks, row)
         return True
 
+    def _same_photo(self):
+        """A function that says whether the photo shown is still the one shown now, with as many masks."""
+        shot = self.w.current
+        count = len(shot.optics.masks) if shot is not None else 0
+        return lambda: self.w.current is shot and shot is not None and len(shot.optics.masks) == count
+
     def part_menu(self, parent, row, mode, menu=None):
         """What 加入 / 減去 (and 相交於… of the row's menu) offer: the fixed kinds as 2.8 has them, and since 3.3 the
         persons of the photo, each whole or by his parts."""
         w = self.w
         menu = QMenu(parent) if menu is None else menu
+        mine = self._same_photo()       # (a menu is of the photo it was made for: never a component for another photo's mask)
 
         def fixed(kind):
+            if not mine():
+                return
             if w.light_picker.currentRow() != row:
                 w.light_picker.setCurrentRow(row)
             w._add_light_part(mode, kind)
         for kind, title in w.mask_labels.items():
             menu.addAction(mask_type_icon(kind), title).triggered.connect(lambda _=False, kind=kind: fixed(kind))
         menu.addAction(mask_type_icon(colour_range.PREFIX), '顏色範圍').triggered.connect(
-            lambda _=False: self.pick_colour(row, mode))
+            lambda _=False: mine() and self.pick_colour(row, mode))
         if mode in ('add', 'subtract'):
 
             def thing():
+                if not mine():
+                    return
                 if w.light_picker.currentRow() != row:
                     w.light_picker.setCurrentRow(row)
                 self.object_entry.take_up(mode)
@@ -1385,7 +1414,7 @@ class MaskPage(QWidget):
                 for name, title in (('whole', '整個人'), *((name, title) for name, title in mask_people.PARTS
                                                          if name in person.parts)):
                     one.addAction(title).triggered.connect(
-                        lambda _=False, person=person, name=name: self.add_component(
+                        lambda _=False, person=person, name=name: mine() and self.add_component(
                             row, mask_people.part_for(person, () if name == 'whole' else (name,), mode)))
         from .i18n import localize
         localize(menu)
@@ -1535,6 +1564,7 @@ class MaskPage(QWidget):
     def row_menu(self, parent, row):
         w = self.w
         menu = QMenu(parent)
+        mine = self._same_photo()
         full = w.current is not None and len(w.current.optics.masks) >= 12
         for title, action, enabled in (('重新命名', lambda: self.list_panel.rename(row), True),
                                        ('複製', lambda: self.duplicate(row), not full),
@@ -1542,12 +1572,12 @@ class MaskPage(QWidget):
                                        ('反轉', lambda: self.invert(row), True)):
             item = menu.addAction(title)
             item.setEnabled(enabled)
-            item.triggered.connect(lambda _=False, action=action: action())
+            item.triggered.connect(lambda _=False, action=action: mine() and action())
         more = menu.addMenu('相交於…')
         self.part_menu(None, row, 'intersect', more)
         more.setEnabled(w.current is not None and len(w.current.optics.masks[row].parts) < 16)
         menu.addSeparator()
-        menu.addAction('刪除').triggered.connect(lambda _=False: self.delete(row))
+        menu.addAction('刪除').triggered.connect(lambda _=False: mine() and self.delete(row))
         from .i18n import localize
         localize(menu)
         return menu

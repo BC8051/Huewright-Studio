@@ -3,6 +3,7 @@ panels as a person does, each with the test that fails without its repair. A rea
 
 The persons of a photo and the object model are given (as in test_mask_person33 and test_mask_object33); everything else
 is the program's own."""
+from concurrent.futures import CancelledError
 from dataclasses import replace
 from unittest.mock import patch
 
@@ -16,7 +17,7 @@ from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QLineEdit
 import test_mask_page33 as pages
 import test_mask_person33 as persons
 from test_object_select33 import Decoder, Encoder, FILES
-from tone_relay import object_select
+from tone_relay import ai_masks, mask_people, object_select, people_select
 from tone_relay.geometry import Geometry
 from tone_relay.imaging import LightMask, MaskPart
 from tone_relay.mask_page import KeyMark
@@ -433,3 +434,75 @@ class TurnedAndZoomed(Whole):
         self.pump(4)
         self.assertEqual(len(self.masks()), 1)
         self.assertFalse(canvas.grade_overlay.isNull())
+
+
+class Rows(Whole):
+    def test_a_long_name_ends_in_dots_with_the_whole_name_in_its_tip_and_the_rows_speak_the_language(self):
+        w, panel = self.w, self.page.list_panel
+        long = '一個很長很長的遮罩名稱 A long mask name that does not fit'
+        self.open()
+        w._select_language('en')
+        self.put(replace(THREE[0], name=long), THREE[1])
+        self.pump(6)
+        first, second = panel.items
+        self.assertTrue(first.name.text().endswith('…') and long.startswith(first.name.text()[:-1]))
+        self.assertLessEqual(first.name.fontMetrics().horizontalAdvance(first.name.text()), first.name.width())
+        self.assertEqual((first.name.toolTip(), first.name.accessibleName()), (long, long))
+        self.assertEqual((second.name.text(), second.name.toolTip()), ('Mask 2', ''))
+        self.assertEqual(self.page.mask_title.text(), long)                 # (the heading of its adjustments wraps nothing away)
+        for item in panel.items:                                            # (they were left in Chinese)
+            self.assertEqual((item.eye.accessibleName(), item.more.accessibleName()), ('Show or hide this mask', 'Mask menu'))
+        w._select_language('zh-Hant')
+        self.pump(6)
+        self.assertEqual(panel.items[0].eye.accessibleName(), '顯示或隱藏這個遮罩')
+
+
+class Cancelled(Whole):
+    def test_a_preview_that_is_cancelled_while_a_person_is_cut_out_leaves_no_coarser_outline_behind(self):
+        """Every edit cancels the preview that runs. Cancelled while the fine network worked on a person (15 to 40 s the
+        first time), the person was selected once more by the coarser outline, and that one was kept for the photo:
+        the screen then showed another edge than the exported file."""
+        self.open_with_people()
+        image = self.w.current.photo.image
+        mask = mask_people.mask_for(self.page.people()[0], ())
+        known = {}
+        people_select.find(image, known)
+
+        def stop(text):
+            raise CancelledError('已取消預覽')
+        with self.assertRaises(CancelledError):
+            ai_masks.resolve_ai_mattes(image, [mask], known, progress=stop)
+        self.assertNotIn(mask.kind, known)
+        self.assertNotIn(mask.kind, known.get('_coarse', ()))
+        later = ai_masks.resolve_ai_mattes(image, [mask], known)
+        fresh = ai_masks.resolve_ai_mattes(image, [mask], {})
+        self.assertNotIn(mask.kind, later.get('_coarse', ()))
+        self.assertTrue(np.array_equal(later[mask.kind], fresh[mask.kind]))     # what a file of this photo is made with
+
+
+class Menus(Whole):
+    def test_a_menu_of_the_list_left_open_does_nothing_to_the_photo_that_is_shown_next(self):
+        """(The random walk: 減去 was open while the photo changed; its entry gave the next photo's first mask a component.)"""
+        w, page = self.w, self.page
+        self.open()
+        self.show(1)
+        self.put(*THREE)
+        self.show(0)
+        self.put(*THREE)
+        row = page.list_panel.items[0]
+        menus = row.subtract.menu(), row.add.menu(), row.more.menu()
+        self.show(1)
+        before = self.masks()
+        for menu in menus:
+            for action in [one for one in menu.actions() if not one.isSeparator() and one.menu() is None]:
+                action.trigger()
+                self.pump()
+        self.assertEqual(self.masks(), before)
+        self.assertEqual((self.canvas.draw_light, self.canvas.pick_color, self.entry.in_hand, page.list_panel.editor
+                          if hasattr(page.list_panel, 'editor') else None), (None, False, False, None))
+        self.show(0)
+        self.assertEqual(self.masks(), THREE)
+        fresh = page.list_panel.items[0].subtract.menu()            # the menu of the photo that is shown works
+        next(one for one in fresh.actions() if '主體' in one.text()).trigger()
+        self.pump()
+        self.assertEqual([part.kind for part in self.masks()[0].parts], ['subject'])

@@ -31,7 +31,7 @@ import walk as walks  # noqa: E402
 from PySide6.QtCore import QPoint, QPointF, QRect, Qt  # noqa: E402
 from PySide6.QtGui import QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QApplication, QLineEdit  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLineEdit, QSlider  # noqa: E402
 from shiboken6 import isValid  # noqa: E402
 
 import test_mask_person33 as persons  # noqa: E402
@@ -178,6 +178,16 @@ class Walk(walks.Walk):
         return {str(shot.path) for shot in (w.current, *w._selected_photos()) if shot is not None}
 
     def remember(self):
+        """Before a step: every record, what is shown or selected; a step of the history may change any photo."""
+        w = self.w
+        if getattr(w, '_walk_watched', None) is not self:
+            w._walk_watched = self
+            for name in ('_step_history', '_go_to_step'):
+                def watched(*arguments, _step=getattr(w, name), **named):
+                    self.stepped = True
+                    return _step(*arguments, **named)
+                setattr(w, name, watched)
+        self.stepped = False
         self.before = self.rig.records(), self.selected()
 
     def look(self):
@@ -204,6 +214,17 @@ class Walk(walks.Walk):
             note('list', 'a field for a name that is gone is still held')
         if page.object_entry.in_hand and (not page.shown() or w.gallery_open):
             note('tool', 'the object tool is in hand off the mask page')
+        # An edit that is held (a slider, a stroke, a turn of the wheel) ends: one that is still held three steps later, with
+        # no slider down, would keep the preview and the history waiting for ever.
+        down = [slider for slider in w.findChildren(QSlider) if slider.isSliderDown()]
+        if w.drag_edit is not None and not down and QApplication.mouseButtons() == Qt.MouseButton.NoButton:
+            self.held_for = getattr(self, 'held_for', 0) + 1
+            if self.held_for == 3:
+                gesture, title, change = w.drag_edit
+                name = getattr(gesture, 'name', None) or getattr(gesture, 'accessibleName', lambda: '')() or type(gesture).__name__
+                note('held', f'an edit is still held: {title!r} by {name}, {sorted(change.after)}')
+        else:
+            self.held_for = 0
         if self.before is not None:
             former, chosen = self.before
             now = self.rig.records()
@@ -211,7 +232,8 @@ class Walk(walks.Walk):
             allowed = chosen | self.selected()
             for path, record in former.items():
                 whole = str(self.rig.top / path)
-                if path in now and now[path] != record and whole not in allowed and step not in ('undo', 'paste', 'photoshop', 'folder'):
+                if (path in now and now[path] != record and whole not in allowed and not self.stepped
+                        and step not in ('undo', 'paste', 'photoshop', 'folder')):
                     note('untouched', f'{path} was neither shown nor selected and changed: {self.apart(record, now[path])}')
 
 
@@ -230,7 +252,9 @@ def main():
     (top / 'out').mkdir()
     rigs.Image.fromarray(rigs.outdoors(50, (300, 500))).save(top / 'sky.jpg')
     rig.reference = rigs.ROOT / 'tone_relay/assets/demo_reference.jpg'
-    rig.files = {'open': [], 'folder': [str(top / 'out')], 'save': [str(top / 'out' / 'saved.png')]}
+    for number in range(3):
+        rigs.Image.fromarray(rigs.outdoors(30 + number)).save(top / 'other' / f'Z_{number}.jpg')
+    rig.files = {'open': [str(p) for p in (top / 'other').iterdir()], 'folder': [str(top / 'out')], 'save': [str(top / 'out' / 'saved.png')]}
     settings = rig.settings()
     settings.setValue('output_folder', str(top / 'out'))
     if seed % 3 == 0:                       # (the list floats from the start, at a place of a larger window)
