@@ -7,6 +7,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (QColor, QConicalGradient, QImage, QPainter, QPen, QPolygonF, QRadialGradient)
 from PySide6.QtWidgets import QWidget
 
+from . import zone_scope
 from .i18n import tr
 from .curves import IDENTITY, evaluate_curve
 
@@ -308,6 +309,8 @@ class ColorWheel(QWidget):
 
 
 class ColorScopes(QWidget):
+    zone_hovered = Signal()                 # 3.3: the pointer is over another zone of 明暗分區, or over none
+
     def __init__(self):
         super().__init__()
         self.setMinimumHeight(140)
@@ -315,14 +318,66 @@ class ColorScopes(QWidget):
         self.mode = 'histogram'
         self.data = None
         self._trace_images = ()
+        # 3.3, the scope 明暗分區 (zone_scope): the picture as it is shown, and what was counted of it
+        self.shown = None                   # (the frame's sample, geometry, crop, that sample as shown, faces)
+        self.zones = None                   # zone_scope.ZoneData of `shown`; made when the scope is looked at
+        self.hover = None                   # the zone under the pointer
+        self._faces = zone_scope.Faces()
+        self.setMouseTracking(True)
 
     def set_mode(self, mode):
         self.mode = mode
+        self.setMinimumHeight(196 if mode == 'zones' else 140)
         self._prepare_traces()
+        self._hover(None)
         self.update()
+
+    def set_shown(self, frame, geometry, crop, shown, faces=None):
+        """The picture as the canvas shows it: `frame`, a regular sample of the developed frame (RGB16), through
+        `geometry` and inside `crop` is `shown`; `faces`: the faces an analysis has found (rows x, y, width,
+        height in fractions of the frame) or None. Nothing is counted until 明暗分區 is the scope in view."""
+        self.shown, self.zones = (frame, geometry, crop, shown, faces), None
+        if self.mode == 'zones':
+            self.update()
+
+    def zone_data(self):
+        if self.zones is None and self.shown is not None:
+            frame, geometry, crop, shown, faces = self.shown
+            self.zones = zone_scope.ZoneData.of(shown, self._faces.lightness(faces, frame.shape, geometry, crop, shown))
+        return self.zones
+
+    def marked(self):
+        """The zone to mark on the photo, or None."""
+        return self.hover if self.mode == 'zones' and self.shown is not None else None
+
+    def _hover(self, zone):
+        if zone != self.hover:
+            self.hover = zone
+            self.update()
+            self.zone_hovered.emit()
+
+    def mouseMoveEvent(self, event):
+        if self.mode == 'zones':
+            place = event.position()
+            self._hover(zone_scope.zone_at(self.rect(), self.font(), place))
+            data = self.zone_data()
+            face = zone_scope.face_at(self.rect(), self.font(), data, place)
+            self.setToolTip('' if data is None else zone_scope.face_tip(data, face) if face is not None
+                            else zone_scope.zone_tip(data, self.hover) if self.hover is not None else '')
+        super().mouseMoveEvent(event)
+
+    def leaveEvent(self, event):
+        self._hover(None)
+        super().leaveEvent(event)
+
+    def hideEvent(self, event):
+        self._hover(None)
+        super().hideEvent(event)
 
     def set_data(self, data):
         self.data = data
+        if data is None:
+            self.shown = self.zones = None          # (no photo: nothing of the last one stays)
         self._prepare_traces()
         self.update()
 
@@ -382,6 +437,9 @@ class ColorScopes(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), QColor('#111315'))
+        if self.mode == 'zones':
+            zone_scope.paint(painter, self.rect(), self.zone_data(), self.hover)
+            return
         box = QRectF(self.rect()).adjusted(24, 8, -10, -10)
         if self.mode == 'vector':
             self._vectors(painter, box)
