@@ -36,7 +36,7 @@ One polygon a channel, drawn with `CompositionMode_Plus` in a dark tint of the c
 The fill is drawn without antialiasing (the antialiased line on top is its edge).
 
 Paint time (offscreen raster, device pixel ratio 2, median of 380 paints, generated 1560×1040 picture;
-script kept outside the repository, `/home/claude/eval-scopes/paint_time.py`):
+script kept outside the repository, `eval-scopes/paint_time.py` on the work machine):
 
 | Widget | before (dea2fbb) | after |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ is also given to `self.scopes.set_shown(...)`.
 | `test_edit_qa28` | **not completed here**: the process was ended by the system for lack of memory twice (exit 137). Its one test about this area, `Controls.test_the_histogram_key_on_the_edit_page`, run alone: pass |
 
 Waveform, parade and vectorscope: the widget painted with the base commit's package and with this branch, same
-picture, 300×150: SHA-256 of the pixels equal for all three (script `/home/claude/eval-scopes/modes.py`, not in the repository).
+picture, 300×150: SHA-256 of the pixels equal for all three (script `eval-scopes/modes.py` on the work machine, not in the repository).
 
 ## Not verified
 - The whole suite (left to qa-28 on GitHub, as the brief says). `test_edit_qa28` in particular.
