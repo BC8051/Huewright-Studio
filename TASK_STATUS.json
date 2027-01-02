@@ -2488,7 +2488,8 @@
     "evidence": "docs/studio/{EDIT-PANEL,SCOPES,MASK-PAGE,PEOPLE,CONNECT,OBJECT,SUITE,QA-WINDOW,QA-RECORDS}-3.3.md",
     "hosts": [
       "run 53255399815 at 1091ab8: Ubuntu, Apple silicon and Windows failed (7 tests on each, 4 more on Windows; causes and repairs in SUITE-3.3.md)",
-      "run 53286148518 at 1f6abf4: Windows passed everything; Ubuntu failed two tests that went by the width of letters (corrected in a1b93c4); Apple silicon the same two and test_eye_view31.Off.test_the_controls_are_only_where_they_belong (581 for 584 px, seen there since 3.1, cause not known); Intel Mac not finished, cancelled by the next push"
+      "run 53286148518 at 1f6abf4: Windows passed everything; Ubuntu failed two tests that went by the width of letters (corrected in a1b93c4); Apple silicon the same two and test_eye_view31.Off.test_the_controls_are_only_where_they_belong (581 for 584 px, seen there since 3.1, cause not known); Intel Mac not finished, cancelled by the next push",
+      "run 53301189990 at 4449f77: Ubuntu passed everything; Windows one error of the test driver (PySide gave a QWidgetItem for the window's handle; the handle is held now); Apple silicon test_eye_view31.Off.test_the_controls_are_only_where_they_belong again (581 for 584 px; the test names what moved from now on); Intel Mac under way when this was written"
     ],
     "owner_decisions": [
       "a 3.1.0 photo with AI noise reduction whose only AI mask is hidden and shown takes the order of 3.2 (18:12: stays)",

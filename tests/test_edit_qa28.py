@@ -17,6 +17,7 @@ from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (QAbstractButton, QComboBox, QLabel, QMessageBox, QScrollArea, QStyle,
                                QStyleOptionSlider, QWidget)
+from shiboken6 import isValid
 
 import test_shortcuts25 as keys
 from tone_relay.crop import crop_pixels
@@ -45,24 +46,33 @@ class Driven(unittest.TestCase):
         self.show(0)
         self.canvas = self.w.canvas
         self.pointer = QPoint()
+        self.native()
 
     # --- the mouse and the keys, on the window ---
     def pump(self, times=3):
         for _ in range(times):
             self.app.processEvents()
 
+    def native(self):
+        """The QWindow of the window, asked for once: on the Windows host `windowHandle()` once gave the Python object of something
+        freed whose address it had (a QWidgetItem; run 53301189990). The one that is held keeps its address."""
+        held = getattr(self, '_native', None)
+        if held is None or held[0] is not self.w or not isValid(held[1]):
+            held = self._native = self.w, self.w.windowHandle()
+        return held[1]
+
     def press(self, at, button=LEFT, modifiers=PLAIN):
         self.pointer = at
-        QTest.mousePress(self.w.windowHandle(), button, modifiers, at)
+        QTest.mousePress(self.native(), button, modifiers, at)
         self.pump()
 
     def move(self, at):
         self.pointer = at
-        QTest.mouseMove(self.w.windowHandle(), at)
+        QTest.mouseMove(self.native(), at)
         self.pump()
 
     def release(self, button=LEFT, modifiers=PLAIN):
-        QTest.mouseRelease(self.w.windowHandle(), button, modifiers, self.pointer)
+        QTest.mouseRelease(self.native(), button, modifiers, self.pointer)
         self.pump()
 
     def click(self, at, modifiers=PLAIN):
@@ -70,7 +80,7 @@ class Driven(unittest.TestCase):
         self.release(LEFT, modifiers)
 
     def type(self, key, modifiers=PLAIN):
-        QTest.keyClick(self.w.windowHandle(), key, modifiers)
+        QTest.keyClick(self.native(), key, modifiers)
         self.pump()
 
     def place(self, widget, pos=None):

@@ -24,7 +24,7 @@ from PIL import Image  # noqa: E402
 from PySide6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt  # noqa: E402
 from PySide6.QtGui import QKeySequence, QMouseEvent, QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QMenu  # noqa: E402
+from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QMenu, QWidget  # noqa: E402
 
 from tone_relay import eye_view, eyes, geometry as geo, i18n, photo_grid, shortcuts  # noqa: E402
 from tone_relay.eyes import Eye, Face, Found  # noqa: E402
@@ -434,12 +434,26 @@ class Off(Window):
         self.assertFalse(own.grid_bar.isVisible() or own.view_bar.isVisible())
         self.assertTrue(w.photo_controls.isVisible())
         height = w.canvas.height()
+
+        def rows():
+            """What lies above and below the picture, and how high it is: what moved it has another height afterwards."""
+            found, widget = {}, w.stage_stack
+            while widget is not None and widget is not w:
+                parent = widget.parentWidget()
+                for other in parent.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly) if parent is not None else ():
+                    if other.isVisible():
+                        found[f'{type(other).__name__} {other.objectName()} {other.accessibleName()} {other.x()},{other.y()}'] = other.height()
+                widget = parent
+            found.update({f'control {index} {getattr(one, "text", str)()!r}': one.height() for index, one in enumerate(
+                w.photo_controls.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)) if one.isVisible()})
+            return found
+        before = rows()
         own.view_bar.setFixedHeight(5)              # (whatever it was when the window was built: a Mac's buttons grow after that)
         self.key('Y')
         self.assertTrue(own.view_bar.isVisible())
         self.assertFalse(w.photo_controls.isVisible() or own.grid_bar.isVisible())
         self.assertEqual(own.view.height(), height,                                 # (the picture's place stays; 581 of 584 on that host)
-                         dict(progress=w.progress.isVisible(), busy=len(w.busy_jobs), status=w.status.height(), bar=own.view_bar.height(),
+                         dict(moved=sorted(set(rows().items()) ^ set(before.items())), progress=w.progress.isVisible(), busy=len(w.busy_jobs), status=w.status.height(), bar=own.view_bar.height(),
                               jobs=[getattr(job[0].work, '__qualname__', repr(job[0].work)) for job in w.jobs.values()]))
         self.key('Y')
         self.assertEqual(w.canvas.height(), height)
