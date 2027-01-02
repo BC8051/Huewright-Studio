@@ -351,3 +351,233 @@ class Brushes(qa.Driven):
         QTest.wheelEvent(self.w.windowHandle(), self.on_photo(.5, .5), QPoint(0, 30), QPoint(), NONE)
         self.pump()
         self.assertEqual(size.value, start + max(1, round(start * .12)))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 3. The look of the RAW develop is in the fold 設定檔 (before: 細節 › 顯影). Only the place is new.
+import hashlib  # noqa: E402
+from unittest import mock  # noqa: E402
+
+import numpy as np  # noqa: E402
+from PySide6.QtCore import QPoint as _QPoint  # noqa: E402,F401
+
+from synthetic_raw301 import jpeg_of, mosaic, scene, write_raw  # noqa: E402
+from tone_relay import adaptive_tone  # noqa: E402
+from tone_relay.edit_state import encode_state  # noqa: E402
+from tone_relay.film import Film  # noqa: E402
+from tone_relay.raw_engine import LEGACY  # noqa: E402
+from tone_relay.tool_search import matching_tools  # noqa: E402
+
+
+
+def nothing_found():
+    """自適應色彩 without the models that find the subject and the sky (they are not part of the source)."""
+    return mock.patch.object(adaptive_tone, '_find', side_effect=lambda picture: (None, None))
+
+
+def cube(path, size=9):
+    """A 3D LUT that can be seen: warmer, with less contrast. (The films of the program are not part of the source.)"""
+    steps = np.linspace(0, 1, size)
+    blue, green, red = np.meshgrid(steps, steps, steps, indexing='ij')
+    table = np.stack([red ** .8 * .95 + .05, green * .9 + .04, blue ** 1.2 * .8], -1).reshape(-1, 3)
+    path.write_text(f'TITLE "Warm 33"\nLUT_3D_SIZE {size}\n' + '\n'.join('%.6f %.6f %.6f' % tuple(row) for row in table) + '\n')
+    return path
+
+
+def import_profile(test):
+    """An imported profile (設定檔 › 瀏覽…, without the file dialog). Gives its preset."""
+    w = test.w
+    w._load_film_files((cube(test.folder / 'warm33.cube'),), keep_copy=True)
+    test.wait(lambda: w.user_films, 'the imported profile')
+    return next(iter(w.user_films.values()))
+
+
+def through_the_panel(test, film, look='adaptive', strength=140, amount=60):
+    """Choose a look, its strength, a film and its amount with the controls of the panel. (Also run, as it is, on the
+    commit before the move: docs/studio/EDIT-PANEL-3.3.md has the digests of both.)"""
+    w = test.w
+    w.look_combo.setCurrentIndex(w.look_combo.findData(look))
+    w.look_combo.activated.emit(w.look_combo.currentIndex())
+    test.settled()
+    if look == 'adaptive':
+        w.adaptive_knob.slider.setSliderDown(True)
+        w.adaptive_knob.slider.setValue(strength)
+        w.adaptive_knob.slider.setSliderDown(False)
+        test.settled()
+    test.assertGreater(w.profile_picker.findData(film.key), 0)
+    w.profile_picker.setCurrentIndex(w.profile_picker.findData(film.key))
+    w.profile_picker.activated.emit(w.profile_picker.currentIndex())
+    test.settled()
+    w.profile_amount.slider.setSliderDown(True)
+    w.profile_amount.slider.setValue(amount)
+    w.profile_amount.slider.setSliderDown(False)
+    test.settled()
+
+
+def digests(w):
+    shot = w.current
+    return {'record': hashlib.sha256(encode_state(EditSettings.from_edit(shot), frame=False)).hexdigest(),
+            'developed': hashlib.sha256(np.ascontiguousarray(shot.photo.image).tobytes()).hexdigest(),
+            'preview': hashlib.sha256(np.ascontiguousarray(w.preview_pixels).tobytes()).hexdigest()}
+
+
+class LookInTheProfileFold(qa.Driven):
+    def setUp(self):
+        super().setUp()
+        self.enterContext(nothing_found())
+        picture = scene(480, 320)
+        self.raw = write_raw(self.folder / 'DSC00001.ARW', sensor=mosaic(picture), jpeg=jpeg_of(picture))
+        self.w.add_files([str(self.raw)])
+        self.wait(lambda: len(self.w.photos) == 4, 'the RAW in the list')
+        self.film = import_profile(self)
+
+    def show_raw(self):
+        row = next(index for index, shot in enumerate(self.w.photos) if shot.path == self.raw)
+        self.show(row)
+        self.assertTrue(self.w.current.photo.is_raw)
+        return self.w.current
+
+    def test_where_it_is(self):
+        w = self.w
+        self.show_raw()
+        profile, detail = w.fine_folds['profile'], w.fine_folds['detail']
+        profile.set_expanded(True)
+        detail.set_expanded(True)
+        self.pump()
+        for widget in (w.look_combo, w.adaptive_knob, w.look_note):
+            self.assertTrue(profile.body.isAncestorOf(widget))
+            self.assertFalse(detail.isAncestorOf(widget))
+        heads = [head.text() for head in profile.body.findChildren(type(w.fine_folds['detail'].body.findChildren(
+            self.desktop.SubHead)[0])) if not head.isHidden()]
+        self.assertEqual(heads[:2], ['顯影與自適應色彩', '底片與匯入的設定檔'])
+
+        def top(widget):
+            return widget.mapTo(profile, QPoint(0, 0)).y()
+        through_the_panel(self, self.film)
+        self.assertFalse(w.adaptive_knob.isHidden())
+        # the look, its strength, then the film or imported profile and its amount
+        self.assertLess(top(w.look_combo), top(w.adaptive_knob))
+        self.assertLess(top(w.adaptive_knob), top(w.profile_picker))
+        self.assertLess(top(w.profile_picker), top(w.profile_amount))
+        self.assertTrue(w.look_note.isHidden())
+        self.assertTrue(w.look_combo.isEnabled())
+        # what stays in 細節: the camera's note, the lens correction, sharpening and the noise sliders
+        for widget in (w.camera_note, w.lens_combo, w.noise_knobs['sharpen'], w.noise_knobs['ai_denoise'], w.noise_note):
+            self.assertTrue(detail.isAncestorOf(widget))
+        self.assertEqual(list(w.noise_knobs), ['adaptive', 'sharpen', 'ai_denoise', 'luma_noise', 'colour_noise',
+                                               'false_colour', 'hot_pixels'])
+
+    def test_records_and_pixels_are_what_the_settings_alone_give(self):
+        """The look and the film set in the panel, and the same two set without the panel: one record, one picture."""
+        w = self.w
+        shot = self.show_raw()
+        through_the_panel(self, self.film)
+        self.assertEqual((shot.raw.look, shot.raw.adaptive), ('adaptive', 1.4))
+        self.assertEqual((shot.film.preset.key, shot.film.amount), (self.film.key, .6))
+        self.assertEqual(shot.raw, replace(LEGACY, look='adaptive', adaptive=1.4, lens_settled=shot.raw.lens_settled))
+        self.assertFalse(w.preview_failed)
+        by_panel = digests(w)
+        self.assertNotEqual(by_panel['preview'], by_panel['developed'])        # (the profile is seen)
+        record = EditSettings.from_edit(shot)
+        w._reset_selected_photos()
+        self.settled()
+        self.assertEqual(shot.raw.look, 'standard')
+        plain = digests(w)
+        self.assertNotEqual(plain['preview'], by_panel['preview'])
+        self.assertNotEqual(plain['developed'], by_panel['developed'])
+        w._change_photo('t', raw=replace(shot.raw, look='adaptive', adaptive=1.4),
+                        film=replace(Film.for_preset(self.film), amount=.6))
+        w._sync()
+        w._queue_preview(1)
+        self.wait(lambda: not w.loading, 'developed again')
+        self.settled()
+        self.assertTrue(EditSettings.from_edit(shot).says_the_same(record))
+        self.assertFalse(w.preview_failed)
+        self.assertEqual(digests(w), by_panel)
+        self.assertEqual(w.look_combo.currentData(), 'adaptive')
+        self.assertEqual((w.adaptive_knob.value, w.profile_amount.value), (140, 60))
+        # the film is on top of the look: without it the developed frame is the same and the preview is not
+        w._clear_film()
+        self.settled()
+        bare = digests(w)
+        self.assertEqual(bare['developed'], by_panel['developed'])
+        self.assertNotEqual(bare['preview'], by_panel['preview'])
+
+    def test_a_photo_that_is_not_raw_has_it_disabled_and_says_why(self):
+        w = self.w
+        self.show(0)                                                # a JPEG
+        w.fine_folds['profile'].set_expanded(True)
+        self.pump()
+        self.assertFalse(w.current.photo.is_raw)
+        self.assertFalse(w.look_combo.isEnabled())
+        self.assertTrue(w.adaptive_knob.isHidden())
+        self.assertFalse(w.look_note.isHidden())
+        self.assertEqual(w.look_note.text(), self.desktop.LOOK_NOT_RAW)
+        self.assertIn('RAW', w.look_note.text())
+        self.assertTrue(w.profile_picker.isEnabled())               # the film and imported profiles are for every photo
+        self.assertTrue(w.fine_folds['profile'].body.isAncestorOf(w.look_note))
+        self.show_raw()
+        self.assertTrue(w.look_combo.isEnabled())
+        self.assertTrue(w.look_note.isHidden())
+        for language in ('en', 'zh-Hans'):
+            for text in (self.desktop.LOOK_NOT_RAW, self.desktop.LOOK_OTHER_ENGINE, '顯影與自適應色彩', '底片與匯入的設定檔',
+                         '顯影風格與自適應色彩'):
+                self.assertIn(text, STRINGS[language])
+
+    def test_the_resets_reset_what_they_did_before(self):
+        w = self.w
+        shot = self.show_raw()
+        key = self.film.key
+
+        def state():
+            return shot.raw.look, shot.raw.adaptive, shot.film.preset.key if shot.film.preset else None
+
+        def again():
+            w._reset_selected_photos()
+            self.settled()
+            through_the_panel(self, self.film)
+            w._change_photo('t', grade=replace(shot.grade, exposure=.5), raw=replace(shot.raw, sharpen=.9))
+            w._sync()
+            self.assertEqual(state(), ('adaptive', 1.4, key))
+
+        # 設定檔's reset (before and now): the film, not the look
+        again()
+        self.click(self.place(w.fine_folds['profile'].reset_button))
+        self.settled()
+        self.assertEqual(state(), ('adaptive', 1.4, None))
+        self.assertEqual((shot.grade.exposure, shot.raw.sharpen), (.5, .9))
+        # 細節's reset (before and now): the look and its strength with the other settings of the develop, not the film
+        again()
+        w.fine_folds['detail'].set_expanded(True)
+        self.click(self.place(w.fine_folds['detail'].reset_button))
+        self.settled()
+        self.assertEqual(state(), ('standard', 1., key))
+        self.assertEqual((shot.grade.exposure, shot.raw.sharpen), (.5, LEGACY.sharpen))
+        self.assertEqual(w.look_combo.currentData(), 'standard')
+        self.assertTrue(w.adaptive_knob.isHidden())
+        # 重設細部調色 (before and now): the look too, not the film
+        again()
+        w._reset_grade()
+        self.settled()
+        self.assertEqual(state(), ('standard', 1., key))
+        self.assertEqual((shot.grade.exposure, shot.raw.sharpen), (0., LEGACY.sharpen))
+
+    def test_the_tool_search_and_the_keys(self):
+        w = self.w
+        self.show_raw()
+        for words in ('顯影風格', '自適應色彩', '自適應強度', 'adaptive colour', '显影风格', '場景曝光'):
+            found = [tool.key for tool in matching_tools(words)]
+            self.assertEqual(found[0], 'look', words)
+            self.assertNotIn('denoise', found, words)
+        self.assertEqual(matching_tools('設定檔')[0].key, 'film')        # (as before)
+        self.assertIn('denoise', [tool.key for tool in matching_tools('鏡頭校正')])
+        w.fine_folds['profile'].set_expanded(False)
+        w._change_page(0)
+        w._open_tool('look')
+        self.pump()
+        self.assertEqual(w.pages.currentIndex(), 1)
+        self.assertTrue(w.fine_folds['profile'].expanded)
+        self.assertFalse(w.look_combo.visibleRegion().isEmpty())
+        w.fine_folds['detail'].set_expanded(False)
+        self.type(Qt.Key.Key_4, qa.CTRL)                               # Ctrl+4 is 細節, as before
+        self.assertTrue(w.fine_folds['detail'].expanded)
