@@ -2467,5 +2467,44 @@
     ],
     "rollback": "revert the merge; records fall back to 黑柔擴散 in 3.1.0",
     "status": "done; all four hosts passed at cf7f2d205e88c34ab9ee47b8832459ae26cba66a (run 53120802488)"
+  },
+  "integration_33": {
+    "agent": "Claude, with sub-agents until 18:14 on 2027-01-02, from then alone at the owner's word",
+    "branch": "integration/3.3",
+    "base": "release/3.2.0 @ 5e9bb58",
+    "owner": "2027-01-02 11:01 to 18:12 (Taipei): 3.3 follows Lightroom desktop in the edit panel, histogram, mask page, selection of persons and objects, brushes; everything in one version; 11:33 build, integrate, test in depth, then GitHub; 18:13 integrate now, no more sub-agents (decisions: project document Huewright_規劃_3.3_介面與遮罩操作_討論_2027-01-02)",
+    "status": "all features and both deep tests in one tree; not a release, not in main, version still 3.2.0; the four-host run of this tree is to be read on GitHub",
+    "merged": [
+      "feature/3.3-edit-panel 5082fc6",
+      "feature/3.3-scopes d82de8d",
+      "feature/3.3-mask-page 07625e4",
+      "feature/3.3-people e99c485",
+      "feature/3.3-connect 9a407ac",
+      "feature/3.3-object 222b78a",
+      "fix/3.3-suite 729a58b",
+      "qa/3.3-window 47ea2fe",
+      "qa/3.3-records 78872ce"
+    ],
+    "evidence": "docs/studio/{EDIT-PANEL,SCOPES,MASK-PAGE,PEOPLE,CONNECT,OBJECT,SUITE,QA-WINDOW,QA-RECORDS}-3.3.md",
+    "hosts": [
+      "run 53255399815 at 1091ab8: Ubuntu, Apple silicon and Windows failed (7 tests on each, 4 more on Windows; causes and repairs in SUITE-3.3.md)"
+    ],
+    "owner_decisions": [
+      "a 3.1.0 photo with AI noise reduction whose only AI mask is hidden and shown takes the order of 3.2 (18:12: stays)",
+      "copy, number, name and key rules of masks: 14:04"
+    ],
+    "open": [
+      "an edit left held, twice in 6,600 random steps, not reproduced (QA-WINDOW-3.3.md, Open 1)",
+      "a slider keeps a value that was refused while no photo is loaded or a batch runs (Open 2, older than 3.3)",
+      "顏色範圍 on a RAW changes what it selects when the white balance is changed afterwards (QA-RECORDS-3.3.md, 6)",
+      "two identical masks can exchange numbers on deletion (QA-RECORDS-3.3.md, 7)",
+      "the process stays up to 40 s after closing during the first cut-out of a person (Open 4)"
+    ],
+    "not_checked": [
+      "26 of the 54 old edits of 3.2.0 (28 compared, 616 pictures and readings, 0 differ)",
+      "random combinations of 3.3 (2 run), 30 photos in a row, 40 MP",
+      "BiRefNet in the comparisons; real models in the window",
+      "a real Mac or Windows screen, touchpad, GPU; download of MobileSAM through the model library; photos of more than two persons"
+    ]
   }
 }

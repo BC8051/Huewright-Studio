@@ -1,3 +1,9 @@
+## 3.3 in one tree: features, integration, deep test — integration/3.3 (2027-01-02, Claude, with sub-agents until 18:14)
+
+- Six feature branches, one of repairs after the first run on the hosts and two of deep tests are merged; conflicts only in `desktop.py`, `edit_state.py` and `ui_strings.json`.
+- Found by the deep tests and repaired, the ones that matter: a preview cancelled while a person is cut out left the coarser outline for the photo, so screen and file differed; 隱藏全部效果 reached the stored thumbnail, 另存 PNG and 存成範本; Delete asked to delete the photo while a mask or a mask tool was in hand; a damaged mask kind made the whole photo unread.
+- Not finished and open points: `integration_33` in `TASK_STATUS.json`.
+
 ## 3.2.0: tutorials and pictures in the README, then the draft — integration/3.2 (2027-01-01, Claude)
 
 - README in three languages: 21 sections, 55 pictures of 3.2.0 made by the program itself (`benchmarks/screens32`), the list of known limits brought up to date. Only documents, a tool and the workflow were changed; the program and its tests are those of run 53120802488 (`cf7f2d2`).

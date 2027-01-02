@@ -1,3 +1,12 @@
+# 3.3 in one tree (integration/3.3, 2027-01-02)
+
+- Branch `integration/3.3`, from `release/3.2.0` @ `5e9bb58`. Every feature of 3.3 and both deep tests are merged (list of branches and SHAs: `integration_33` in `TASK_STATUS.json`). Not a release, not in `main`, the version number is still 3.2.0: each waits for the owner's word.
+- New: adaptive colour in 設定檔 and its categories; 重設所有設定 on a right click (crop included); filled histograms, 明暗分區 with face ticks, R G B under the pointer; masks on a page of their own with a list that floats or docks; persons and their parts, 所有人, 顏色範圍, 物件 (MobileSAM, on demand from the model library, not bundled); wheel = size, Shift+wheel = feather for every brush.
+- Accounts: `docs/studio/*-3.3.md`. An edit of 3.2.0 draws as before in all 28 of 54 records compared. `FEATURES['masks']` is 4: 3.2.0 opens a photo of 3.3, says it was edited by a newer version where it draws differently, and loses the new fields if it saves.
+- Hosts: run 53255399815 at `1091ab8` failed on three hosts for the reasons in `SUITE-3.3.md`, repaired; read the run of the branch's head next. A push to the branch cancels a run under way. `fix/*` and `qa/*` do not start the workflow.
+- `scripts/audit_sources.py` refuses any tracked file that names a home folder of a user, documents too: run it before each push.
+- Next: what `integration_33` lists under `open` and `not_checked`; README, Quick Start and tutorial texts and pictures (masks moved); then the owner's trial on his M4 and on Windows.
+
 # 3.2.0: README with tutorials and pictures, then the draft (2027-01-01)
 
 - Owner 21:46 (Taipei): tutorials and screenshots first, then a new draft at once; he presses Publish. Nothing of `tone_relay`, `native_f`, `tests` or `harness` was changed after `cf7f2d2`, the commit of run 53120802488.
