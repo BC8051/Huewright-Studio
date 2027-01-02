@@ -24,7 +24,7 @@ Ctrl+0 照舊把整塊收起來；原有的波形、分列波形、向量圖一�
 | --- | --- | --- |
 | B1 filled RGB histogram | 3802520 | `tone_relay/grade_widgets.py` (`fill_curves`, `HISTOGRAM_FILLS`), `tone_relay/widgets.py` (`Histogram.paintEvent`) |
 | B2 scope 明暗分區 | f712014 | new `tone_relay/zone_scope.py`; `grade_widgets.ColorScopes` (mode `'zones'`, `set_shown`, `zone_data`, `marked`, `zone_hovered`); `desktop.py`; `ui_strings.json` |
-| B3 clipping triangles | this commit | `grade_widgets.ColorScopes` (`corners`, `clip_clicked`, `set_clip_shown`); `desktop.py` 2 lines |
+| B3 clipping triangles | 72da890 | `grade_widgets.ColorScopes` (`corners`, `clip_clicked`, `set_clip_shown`); `desktop.py` 2 lines |
 
 ### B1: the fill
 One polygon a channel, drawn with `CompositionMode_Plus` in a dark tint of the channel; the three tints
@@ -104,7 +104,7 @@ is also given to `self.scopes.set_shown(...)`.
 | `test_histogram_crop28` | 11 pass |
 | `test_live_scopes28` | 4 pass |
 | `test_languages28` | 2 pass |
-| `test_capture_line32` | 22 pass (before the triangles; not run again after) |
+| `test_capture_line32` | 22 pass |
 | `test_shortcuts25` | 28 pass |
 | `test_edit_qa28` | **not completed here**: the process was ended by the system for lack of memory twice (exit 137). Its one test about this area, `Controls.test_the_histogram_key_on_the_edit_page`, run alone: pass |
 
