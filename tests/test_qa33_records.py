@@ -136,5 +136,32 @@ class HideAllEffectsIsOnlyAWayOfLooking(Page):
         self.assertGreater(abs(measured[0].astype(int) - without.astype(int)).max(), 3000)          # the finished photo
 
 
+class TheObjectModelIsInNoPackage(unittest.TestCase):
+    """MobileSAM comes from the model library on request (owner 2027-01-02): nothing that fills a package may name it."""
+
+    def test_no_package_no_quality_profile_and_nothing_bundled(self):
+        from tone_relay import model_store as models
+        self.assertIn(models.OBJECT, models.REGISTRY)
+        self.assertNotIn(models.OBJECT, models.FULL_PACKAGE_MODELS)
+        self.assertFalse(any(models.OBJECT in profile for profile in models.QUALITY_PROFILES.values()))
+        self.assertFalse(models.OBJECT.bundled)
+        root = Path(__file__).resolve().parents[1]
+        for script in ('scripts/build_desktop.py', 'scripts/stage_models.py', 'scripts/stage_test_assets.py'):
+            text = (root / script).read_text(encoding='utf-8')
+            self.assertFalse(any(word in text for word in ('OBJECT', 'mobilesam', 'MobileSAM', 'mobile_sam')), script)
+
+    def test_the_registry_file_says_what_the_program_checks(self):
+        from tone_relay import model_store as models
+        root = Path(__file__).resolve().parents[1]
+        entry, = (item for item in json.loads((root / 'MODEL_REGISTRY.json').read_text(encoding='utf-8')) if item['family'] == 'object')
+        self.assertEqual(entry['version'], models.OBJECT.version)
+        self.assertEqual([(file['name'], file['size'], file['sha256'], file['url']) for file in entry['files']],
+                         [(file.name, file.size, file.sha256, file.url) for file in models.OBJECT.files])
+        self.assertEqual((entry['license'], entry['bundled']), ('Apache-2.0', None))
+        self.assertIn('never in a package', entry['installation'])
+        self.assertTrue((root / 'tone_relay/assets/LICENSE-MobileSAM.txt').is_file())
+        self.assertIn('MobileSAM', (root / 'LICENSES.md').read_text(encoding='utf-8'))
+
+
 if __name__ == '__main__':
     unittest.main()
