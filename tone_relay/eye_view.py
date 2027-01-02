@@ -1624,6 +1624,9 @@ class Eyes(QObject):
         menu.addSeparator()
         menu.addAction(window.key_actions['eyes'])
         menu.addAction(window.key_actions['eye_developed'])
+        menu.addSeparator()
+        window._sync_photo_menu()                           # (3.3: the count in its text, and whether it can be done now)
+        menu.addAction(window.reset_photo_action)           # 重設所有設定, as on the film strip and the grid
         exec_localized(menu, position)
 
     def cell_actions(self, menu, index, position):

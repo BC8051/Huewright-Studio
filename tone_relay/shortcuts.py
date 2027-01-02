@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QFormLayout, QHBoxLayout, QHeaderView, QLabel, QListWidget, QListWidgetItem,
                                QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
-from . import capture_info
+from . import brush_wheel, capture_info
 from .beside import TITLE as BESIDE_TITLE
 from .failures import describe
 from .i18n import LANGUAGES, exec_localized, listed as in_a_row, tr
@@ -439,7 +439,9 @@ class LightroomCommands:
         self.fuji_panel.place()
 
     def _brush_size(self, direction):
-        # (2.8: the mask brush's size while that brush is in use)
+        # (2.8: the mask brush's size while that brush is in use; 3.3: of whichever brush is held)
+        if brush_wheel.size(self, direction):
+            return
         knob = self.light_brush_size if self.canvas.brush == 'light' else self.removal.radius
         if knob is self.light_brush_size or (knob.isVisibleTo(self) and knob.isEnabled()):
             step = max(1, round(knob.value * .12))
@@ -447,7 +449,9 @@ class LightroomCommands:
 
     def _brush_feather(self, direction):
         """Shift+[ / ]: the feather of the tool in use: the healing brush's when its panel is open, else the
-        selected mask's."""
+        selected mask's. 3.3: first that of the brush that is held (the lens-blur brush has one too)."""
+        if brush_wheel.feather(self, direction):
+            return
         for knob, step in ((self.removal.feather, 1), (self.light_feather, 5)):
             if knob.isVisibleTo(self) and knob.isEnabled():
                 knob.slider.setValue(knob.slider.value() + direction * step)

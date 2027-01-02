@@ -37,7 +37,7 @@ from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
 from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, save_raw_sidecar, xml_text
-from . import bright_spots
+from . import bright_spots, brush_wheel
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -93,7 +93,7 @@ from .i18n import (DEFAULT_LANGUAGE, LANGUAGES, combo_label, exec_localized, lis
 from .lut_input import CubeLook, read_cube
 from .model_dialog import ModelDialog
 from .model_store import REGISTRY, configure_store
-from .narrow_rows import NarrowRow, SignButton, halves, side_by_side, whole
+from .narrow_rows import FitTexts, NarrowRow, SignButton, halves, side_by_side, whole
 from .output_dialog import OutputFinishControls, stored as stored_value
 from .portrait_pose import lower_leg_segments
 from . import live_view
@@ -171,7 +171,11 @@ GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保�
 LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', 'brush': '筆刷', **AI_MASK_LABELS}
 # 2.8: what a component does to the mask it belongs to, and the sign it has in the list of components
 MASK_PART_MODE_LABELS = (('add', '加入', '＋'), ('subtract', '減去', '－'), ('intersect', '相交', '∩'))
-RESET_PHOTO_TITLE = '還原原始設定'
+RESET_PHOTO_TITLE = '重設所有設定'
+PROFILE_RAW_FIELDS = 'look', 'adaptive'     # 3.3: what of the RAW options the reset of 設定檔 owns (not 細節's any more)
+# 3.3: under 顯影風格 (設定檔) while it cannot be chosen.
+LOOK_NOT_RAW = '顯影風格只用於 RAW 照片。這張是相機或其他程式已經顯影好的影像（JPEG、HEIF、TIFF 等），所以不能選。'
+LOOK_OTHER_ENGINE = '顯影風格只用於以 Legacy 顯影的 RAW 照片。'
 REDEVELOPING_NOTE = '照片正在重新顯影，完成後再按一次「分析並追色」。'
 DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
 CAMERA_JPEG_ONLY = '相機 JPEG，不能當 RAW 編輯'        # over a RAW this version cannot unpack (3.0.1)
@@ -1229,6 +1233,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         workspace.setSpacing(0)
         self.stage_stack = QStackedWidget()
         self.canvas = Canvas()
+        self.canvas.wheel_tool = lambda event: brush_wheel.wheel(self, event)
         self.canvas.installEventFilter(self)                # (its repaints tell the histogram what is shown)
         self.canvas.stroke_done.connect(self._add_stroke)
         self.canvas.sample_chosen.connect(self._clone_selected)
@@ -1448,6 +1453,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         filter_row.addWidget(self.edit_filter)
         filter_row.addWidget(self.rating_filter)
         filter_row.addWidget(self.tag_filter, 1)
+        filter_row.setSpacing(4)
+        self.filter_fit = FitTexts(self.catalog_bar, (self.flag_filter, self.edit_filter, self.rating_filter, self.tag_filter))   # 3.3
         catalog_layout.addLayout(filter_row)
         workspace.addWidget(self.catalog_bar)
         workspace.addWidget(self.list)
@@ -1553,7 +1560,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         set_tooltip(self.diffusion_mode, MIST_TIP)
         self.mist_note = label('', 'Meta', True)        # (藍柔, 橘柔 and 綠柔: what the chosen one does)
         self.mist_note.hide()
-        self.diffusion_scope = combo([('全圖', ''), *((label, name) for name, label in AI_MASK_LABELS.items())])
+        self.diffusion_scope = combo([('整張照片', ''), *((label, name) for name, label in AI_MASK_LABELS.items())])
         self.diffusion_scope.setAccessibleName('擴散範圍')
         for picker in (self.diffusion_mode, self.diffusion_scope):
             picker.currentIndexChanged.connect(self._diffusion_changed)
@@ -1802,7 +1809,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         # The categories are the ones of Lightroom's cloud edit panel: 設定檔, 亮度, 顏色, 效果, 細節 (then 遮罩).
         # Each has a 重設 on its header that puts back that category only.
         # ---------------------------------------------------------------- 設定檔
-        profile = fold('profile', '設定檔', reset=self._clear_film)
+        profile = fold('profile', '設定檔', reset=self._reset_profile)
+        self._look_controls(profile)        # 3.3: 顯影與自適應色彩, then 底片與匯入的設定檔
         self._profile_controls(profile)
 
         # ---------------------------------------------------------------- 亮度
@@ -1955,30 +1963,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         # The settings of the RAW develop (raw_develop, raw_clean). As in Lightroom: sharpening at 40, luminance
         # noise off and colour noise at 25 by default; the hot-site strength works like Capture One's Single Pixel;
         # false-colour suppression has no counterpart there (Lightroom shows no control for it).
-        self.look_combo = combo([('標準', 'standard'), ('自適應色彩（依這張照片決定）', 'adaptive'),
-                                 ('場景曝光（亮度比照 Lightroom）', 'scene'),
-                                 ('場景曝光＋保護亮部（色版不頂到上限）', 'scene_soft'),
-                                 ('場景曝光＋壓低亮部（只有飽和處是白）', 'scene_wide'),
-                                 ('3.0 之前（跟隨相機 JPEG 的亮度）', 'camera')])
-        self.look_combo.activated.connect(self._raw_look_changed)
-        set_tooltip(self.look_combo, '標準：亮度跟隨相機 JPEG，暗部較深、高光較亮、顏色隨對比加強。'
-                                     '自適應色彩：分析這張照片的明暗、主體與天空，各處自動調整亮度和顏色，當作修圖的起點；其他滑桿不會動。'
-                                     '三種「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（中間調與 Lightroom 預設一致）。'
-                                     '「亮度比照 Lightroom」的亮部最亮，鮮豔的亮色與強光比「標準」更容易頂到全白；'
-                                     '「保護亮部」沒有色版頂到上限，白色停在 253，亮部的顏色留得較多、略暗；'
-                                     '「壓低亮部」每張照片的亮部都壓低，只有感光元件飽和處才是白色，亮部最暗、反差較平。'
-                                     '「3.0 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
-        look_row = QHBoxLayout()
-        look_row.addWidget(label('顯影風格'))
-        look_row.addWidget(self.look_combo, 1)
-        detail.addLayout(look_row)
-        # The strength of the look 自適應色彩 (adaptive_tone), shown while the photo has it.
-        self.adaptive_knob = Knob('自適應強度', 0, 200, 100, suffix='%')
-        set_tooltip(self.adaptive_knob, '自適應色彩的強度。100 是分析的建議，0 等於「標準」，超過 100 會加強。')
-        self.adaptive_knob.changed.connect(lambda: self._raw_noise_changed(self.adaptive_knob))
-        self.adaptive_knob.slider.sliderReleased.connect(lambda: self._raw_noise_changed(self.adaptive_knob, released=True))
-        self.adaptive_knob.hide()
-        detail.addWidget(self.adaptive_knob)
+        # (3.3: 顯影風格 and 自適應強度 are in the fold 設定檔 now: `_look_controls`.)
         self._lens_controls(detail)         # 鏡頭校正 (lens_panel.py)
         self.noise_knobs = {'adaptive': self.adaptive_knob}
         for field, name, top, default, tip in (
@@ -2030,6 +2015,41 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         controls.addStretch()
         self._update_active_group()
         return view
+
+    def _look_controls(self, group):
+        """3.3: the look of the RAW develop, the first row of 設定檔 (before: 細節 › 顯影). Only the place is new: the
+        settings (`RawOptions.look`, `adaptive`), what is stored and the picture are what they were; the film, LUT
+        or XMP profile below is applied on top of it as before."""
+        group.addWidget(SubHead('顯影與自適應色彩'))
+        self.look_combo = combo([('標準', 'standard'), ('自適應色彩（依這張照片決定）', 'adaptive'),
+                                 ('場景曝光（亮度比照 Lightroom）', 'scene'),
+                                 ('場景曝光＋保護亮部（色版不頂到上限）', 'scene_soft'),
+                                 ('場景曝光＋壓低亮部（只有飽和處是白）', 'scene_wide'),
+                                 ('3.0 之前（跟隨相機 JPEG 的亮度）', 'camera')])
+        self.look_combo.activated.connect(self._raw_look_changed)
+        set_tooltip(self.look_combo, '標準：亮度跟隨相機 JPEG，暗部較深、高光較亮、顏色隨對比加強。'
+                                     '自適應色彩：分析這張照片的明暗、主體與天空，各處自動調整亮度和顏色，當作修圖的起點；其他滑桿不會動。'
+                                     '三種「場景曝光」：同樣的曝光在每張照片都顯影成同樣的亮度（中間調與 Lightroom 預設一致）。'
+                                     '「亮度比照 Lightroom」的亮部最亮，鮮豔的亮色與強光比「標準」更容易頂到全白；'
+                                     '「保護亮部」沒有色版頂到上限，白色停在 253，亮部的顏色留得較多、略暗；'
+                                     '「壓低亮部」每張照片的亮部都壓低，只有感光元件飽和處才是白色，亮部最暗、反差較平。'
+                                     '「3.0 之前」是舊版的顯影色調，用來對照或維持舊照片的樣子。')
+        look_row = QHBoxLayout()
+        look_row.addWidget(label('顯影風格'))
+        look_row.addWidget(self.look_combo, 1)
+        group.addLayout(look_row)
+        # The strength of the look 自適應色彩 (adaptive_tone), shown while the photo has it.
+        self.adaptive_knob = Knob('自適應強度', 0, 200, 100, suffix='%')
+        set_tooltip(self.adaptive_knob, '自適應色彩的強度。100 是分析的建議，0 等於「標準」，超過 100 會加強。')
+        self.adaptive_knob.changed.connect(lambda: self._raw_noise_changed(self.adaptive_knob))
+        self.adaptive_knob.slider.sliderReleased.connect(lambda: self._raw_noise_changed(self.adaptive_knob, released=True))
+        self.adaptive_knob.hide()
+        group.addWidget(self.adaptive_knob)
+        # Why it cannot be chosen: the look is a setting of the RAW develop.
+        self.look_note = label('', 'Meta', True)
+        self.look_note.hide()
+        group.addWidget(self.look_note)
+        group.addWidget(SubHead('底片與匯入的設定檔'))
 
     def _profile_controls(self, group):
         """設定檔 row: the same looks as the preset page (built-in films, imported .cube LUTs and
@@ -2169,7 +2189,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         if group in ('wb', 'color') and shot.raw.wb_kelvin:
             changes['raw'] = replace(shot.raw, wb_kelvin=0)
         if group == 'detail':
-            changes['raw'] = replace(shot.raw, **_clean_amounts(LEGACY))
+            # (3.3, owner 2027-01-02: the look went to 設定檔 and is reset there, `_reset_profile`; 重設細部調色 still takes it.)
+            changes['raw'] = replace(shot.raw, **{name: value for name, value in _clean_amounts(LEGACY).items()
+                                                  if name not in PROFILE_RAW_FIELDS})
         verb = tr('重設')
         # (A category is called what its header says: '效果' alone is the edited view, 'Edited' in English.)
         name = (self.fine_folds[group].header.text()[3:] if group in self.fine_folds
@@ -2719,6 +2741,26 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             for control in (self.profile_amount, self.film_knobs['amount']):
                 control.set_value(film.amount * 100)
             self._queue_preview()
+
+    def _reset_profile(self):
+        """重設 of the fold 設定檔 (3.3, owner 2027-01-02): the film or imported profile AND the look of the RAW develop with
+        its strength, in one step. (清除底片效果 and the entry 無 of the list take the film only, as before.)"""
+        shot = self.current
+        if shot is None or shot.photo is None:
+            return
+        self._let_go()
+        verb = tr('重設')
+        title = verb + ('' if verb == '重設' or ord(verb[-1]) > 0x2e7f else ' ') + self.fine_folds['profile'].header.text()[3:]
+        plain = {name: getattr(LEGACY, name) for name in PROFILE_RAW_FIELDS}
+        if self._change_photo(title, film=Film(), raw=replace(shot.raw, **plain)):
+            self.film_draft = None
+            with QSignalBlocker(self.film_trial):
+                self.film_trial.setChecked(False)
+            self._sync_film()
+            self._sync()
+            self._queue_preview(1)
+        else:
+            self._message('這個類別沒有需要重設的調整')
 
     def _clear_film(self):
         if self._change_photo('清除底片效果', film=Film()):
@@ -3367,7 +3409,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                 ('找到工具', '點擊上方的搜尋工具，可直接跳到裁切、曲線、降噪或人物移除。按 ? 可看全部快捷鍵。'),
                 ('認識視窗', '修圖工具在右緣，一次開一個面板，再按一次就收起。左緣是照片、資料夾、篩選與模型庫。'),
                 ('裁切與校正', '按 C 開啟裁切。同一頁可以旋轉、拉直，並用 Upright 校正歪斜的水平線與建築。'),
-                ('調整 RAW 細節', '在「編輯 › 細節」選擇顯影風格，調整銳利化、降噪與鏡頭校正。'),
+                ('調整 RAW 細節', '在「編輯 › 設定檔」選擇顯影風格；在「編輯 › 細節」調整銳利化、降噪與鏡頭校正。'),
                 ('套用預設集', '在預設集面板匯入 .cube 或 .xmp（可拖曳檔案或整個資料夾）。縮圖是目前照片套用後的樣子；.xmp 預設集可以展開成滑桿再細調。'),
                 ('套用到其他照片', '按 Ctrl+C（Mac 為 ⌘C）選擇要複製的設定，選取其他照片後按 Ctrl+V 貼上。'),
                 ('查看與復原', '使用原圖、比較與效果檢查變更。雙擊滑桿恢復預設值，使用上方復原與重做逐步調整。'),
@@ -3410,7 +3452,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             return
 
         fine = {'exposure': 'light', 'curve': 'curve', 'hsl': 'mixer', 'denoise': 'detail', 'mask': 'mask',
-                'grading': 'grading', 'effects': 'effects'}
+                'grading': 'grading', 'effects': 'effects', 'look': 'profile'}
         if key in fine:
             self._open_fine(fine[key])
         elif key in ('skin', 'hair', 'body'):
@@ -4286,7 +4328,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                 self.canvas.after = photo_image(self.preview_pixels)
             self._queue_preview(1)
         self._sync()
-        self._message(f'已還原 {len(selected)} 張照片的原始設定')
+        self._message(f'已重設 {len(selected)} 張照片的所有設定')
         self.groups.tell(selected)
 
     def _remove_selected(self):
@@ -5243,6 +5285,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         for knob in (*self.noise_knobs.values(), self.look_combo):
             knob.setEnabled(applies)
         self.adaptive_knob.setVisible(applies and shot.raw.look == 'adaptive')
+        set_text(self.look_note, '' if applies or not ready else LOOK_NOT_RAW if not shot.photo.is_raw else LOOK_OTHER_ENGINE)
+        self.look_note.setVisible(bool(ready and not applies))
         self.noise_note.setVisible(not applies)
         self.raw_denoise_row.setEnabled(applies)
         self.raw_denoise_row.refresh(shot.raw.ai_denoise if applies else 0.)
@@ -6955,7 +6999,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         masks[self.light_picker.currentRow()] = replace(
             mask, operation=operation, operand=operand,
             **{key: control.value / 100 for key, control in self.light_knobs.items()})
-        if self._change_photo('局部遮罩調整', knob=knob, optics=replace(self.current.optics, masks=tuple(masks))):
+        if self._change_photo('局部遮罩調整', knob=knob, gesture=getattr(self, 'wheel_gesture', None),     # (brush_wheel)
+                              optics=replace(self.current.optics, masks=tuple(masks))):
             self._queue_preview()
             if self.drag_edit is None:
                 self._refresh_grade_overlay()

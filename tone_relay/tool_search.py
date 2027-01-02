@@ -43,7 +43,10 @@ TOOLS = (
     Tool('mask', 'AI 遮罩', '遮罩', 'edit 細部調色 细部调色 mask subject sky gradient linear radial brush local 人物 天空 主體 主体 漸層 渐变 筆刷 笔刷 '
          '局部 線性 线性 放射 蒙版 texture clarity color grading 紋理 纹理 清晰度 色彩分級 色彩分级'),
     Tool('denoise', 'AI 降噪', '編輯', 'edit 細部調色 细部调色 noise denoise raw rawnind sharpen detail 雜訊 噪点 降噪 銳利化 锐化 細節 细节 '
-         '鏡頭校正 镜头校正 顯影風格 显影风格 自適應色彩 自适应色彩 自適應強度 自适应强度 adaptive look adaptive colour adaptive color adaptive strength lens correction corrections distortion 畸變 畸变'),
+         '鏡頭校正 镜头校正 lens correction corrections distortion 畸變 畸变'),
+    # 3.3: the look of the RAW develop is in the fold 設定檔 (before: 細節).
+    Tool('look', '顯影風格與自適應色彩', '編輯', 'edit 細部調色 细部调色 raw look develop rendering profile adaptive look adaptive colour adaptive color '
+         'adaptive strength scene exposure 顯影風格 显影风格 顯影 显影 自適應色彩 自适应色彩 自適應強度 自适应强度 場景曝光 场景曝光 設定檔 设定档 配置文件'),
     Tool('skin', '磨皮', '人像', 'portrait 人像修飾 人像修饰 skin smoothing 皮膚 皮肤'),
     Tool('hair', 'AI 去雜毛', '人像', 'portrait 人像修飾 人像修饰 hair flyaway stray 去杂毛 髮絲 发丝 假髮 假发'),
     Tool('body', '身形', '人像', 'portrait 人像修飾 人像修饰 body reshape 腿長 腿长 胸圍 胸围'),

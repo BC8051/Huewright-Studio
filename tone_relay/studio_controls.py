@@ -30,7 +30,7 @@ def entry_open():
 
 _LIGHT_TYPES = (('點光源', 'point'), ('方向光', 'directional'), ('聚光燈', 'spot'),
                 ('柔光箱', 'softbox'), ('環形燈', 'ring'))
-_SCOPES = (('全圖', 'all'), ('近景', 'near'), ('遠景', 'far'),
+_SCOPES = (('整張照片', 'all'), ('近景', 'near'), ('遠景', 'far'),
            ('主體', 'subject'), ('背景', 'background'))
 _SHAFT_MASKS = (('關閉', 'none'), ('保護區域', 'protect'), ('恢復區內光束', 'restore'))
 _LIGHT_PARAMETERS = (
