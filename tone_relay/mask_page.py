@@ -13,7 +13,7 @@ from dataclasses import replace
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSignalBlocker, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QSignalBlocker, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QCursor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtGui import QIcon, QPainterPath
 from PySide6.QtWidgets import QCheckBox
@@ -312,7 +312,9 @@ class TitleBar(QWidget):
         self.setCursor(Qt.CursorShape.OpenHandCursor)
         self.panel.page.mark_dock(False)
         if self.panel.floating:
-            if self.panel.over_dock(event.globalPosition().toPoint()):
+            # (let go beyond the edge of the window, the list lay on top of the panel it belongs to)
+            middle = self.panel.mapToGlobal(self.panel.rect().center())
+            if self.panel.over_dock(event.globalPosition().toPoint()) or self.panel.over_dock(middle):
                 self.panel.set_floating(False)
             else:
                 self.panel.remember()
@@ -608,7 +610,7 @@ class MaskListPanel(QFrame):
         if self.floating:
             self.adjustSize()
             self.resize(FLOAT_WIDTH, self.sizeHint().height())
-            self.move_to(self.pos())
+            self.settle()
 
     def choose(self, row):
         self.setFocus(Qt.FocusReason.MouseFocusReason)
@@ -684,8 +686,16 @@ class MaskListPanel(QFrame):
         return QPoint(x, y)
 
     def move_to(self, point):
+        """Put where the user wants it, as far as the window has room."""
         if self.floating:
+            self.wanted = QPoint(point)
             self.move(self.clamped(point))
+
+    def settle(self):
+        """Where it was put, as far as the window has room now: in a window that was small for a while (full screen and
+        back, a window made smaller and larger again) it comes back to its place."""
+        if self.floating:
+            self.move(self.clamped(getattr(self, 'wanted', None) or self.pos()))
 
     def over_dock(self, pointer):
         """Whether the pointer (a place on the screen) is over the panel at the right: let go there, the list is put back."""
@@ -733,6 +743,7 @@ class MaskListPanel(QFrame):
         settings = self.w.settings
         settings.setValue('mask_page/list_floating', self.floating)
         if self.floating:
+            self.wanted = self.pos()
             settings.setValue('mask_page/list_place', f'{self.x()},{self.y()}')
 
 
@@ -781,16 +792,22 @@ class Pins(QObject):
         canvas, shot = w.canvas, w.current
         if (shot is None or shot.photo is None or not page.shown() or getattr(page, 'view', '') != 'list' or w.gallery_open
                 or w.compare.on or w.eyes.single or canvas.mode != 'after' or canvas.brush or canvas.draw_light
-                or canvas.pick_color or canvas.drag_kind or not canvas.geometry.plain or canvas.before.isNull()):
+                or canvas.pick_color or canvas.drag_kind or canvas.before.isNull()):
             return []
         chosen, mattes = w.light_picker.currentRow(), w.display_ai_mattes
-        box = canvas.photo_rect()
+        # Where a place of the frame is drawn: through the turn, the mirror, the straightening and the perspective of the
+        # photo (`Canvas._warp`), and only inside the window of the photo that is shown (its crop).
+        box, warp, window = canvas.photo_rect(), canvas._warp(), canvas.crop_rect()
         found = []
         for row, mask in enumerate(shot.optics.masks):
             place = pin_place(mask, mattes) if row != chosen else None
             if place is not None and 0 <= place[0] <= 1 and 0 <= place[1] <= 1:
-                found.append((row, QPoint(round(box.x() + place[0] * box.width()) - self.SIDE // 2,
-                                          round(box.y() + place[1] * box.height()) - self.SIDE // 2), number_of(mask, row)))
+                point = QPointF(box.x() + place[0] * box.width(), box.y() + place[1] * box.height())
+                if warp is not None:
+                    point = warp.map(point)
+                if window.contains(point):
+                    found.append((row, QPoint(round(point.x()) - self.SIDE // 2, round(point.y()) - self.SIDE // 2),
+                                  number_of(mask, row)))
         return found
 
     def place(self):
@@ -1710,7 +1727,7 @@ class MaskPage(QWidget):
             on = (self.shown() and masks and not w.gallery_open and not w.focus_mode and not w.compare.on
                   and not w.eyes.single)
             if on:
-                panel.move_to(panel.pos())
+                panel.settle()
                 panel.raise_()
             panel.setVisible(on)
         else:

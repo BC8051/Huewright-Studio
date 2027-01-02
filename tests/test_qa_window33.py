@@ -6,7 +6,9 @@ is the program's own."""
 from dataclasses import replace
 from unittest.mock import patch
 
-from PySide6.QtCore import QPoint, QPointF, Qt
+import numpy as np
+from PIL import Image
+from PySide6.QtCore import QPoint, QPointF, QRect, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QLineEdit
@@ -15,6 +17,7 @@ import test_mask_page33 as pages
 import test_mask_person33 as persons
 from test_object_select33 import Decoder, Encoder, FILES
 from tone_relay import object_select
+from tone_relay.geometry import Geometry
 from tone_relay.imaging import LightMask, MaskPart
 from tone_relay.mask_page import KeyMark
 
@@ -228,3 +231,205 @@ class Wheel(Whole):
         for _ in range(8):                                          # eight eighths one way are one notch
             self.wheel(at, 15)
         self.assertEqual(w.light_brush_size.value, size + max(1, round(size * .12)))
+
+
+class Floating(Whole):
+    def setUp(self):
+        super().setUp()
+        self.open()
+        self.put(*THREE)
+        self.panel = self.page.list_panel
+        self.click(self.place(self.panel.float_button))
+        self.assertTrue(self.panel.floating)
+
+    def drag(self, by):
+        bar = self.panel.bar.mapTo(self.w, QPoint(30, 8))
+        self.press(bar)
+        self.move(bar + by / 2)
+        self.move(bar + by)
+        self.release()
+
+    def test_it_comes_back_to_its_place_when_the_window_is_large_again(self):
+        w, panel = self.w, self.panel
+        self.drag(QPoint(100, 400))
+        place = panel.pos()
+        self.assertTrue(panel.floating)
+        w.resize(1030, 670)
+        self.pump(6)
+        self.assertTrue(QRect(QPoint(0, 0), panel.host().size()).contains(panel.geometry()))    # in view
+        self.assertNotEqual(panel.pos(), place)
+        w.resize(1380, 865)
+        self.pump(6)
+        self.assertEqual(panel.pos(), place)                        # (it stayed where the small window had pushed it)
+        self.type(Qt.Key.Key_F)                                     # full screen hides it, and back
+        self.pump(6)
+        self.assertFalse(panel.isVisibleTo(w))
+        self.type(Qt.Key.Key_F)
+        self.pump(6)
+        self.assertTrue(panel.isVisibleTo(w))
+        self.assertEqual(panel.pos(), place)
+        self.assertEqual(w.settings.value('mask_page/list_place'), f'{place.x()},{place.y()}')
+
+    def test_let_go_beyond_the_right_edge_it_is_put_back_and_does_not_lie_on_its_own_page(self):
+        w, panel = self.w, self.panel
+        self.drag(QPoint(3000, 40))
+        self.assertFalse(panel.floating)
+        self.assertTrue(self.page.isAncestorOf(panel) and panel.isVisibleTo(w))
+        self.assertFalse(w.settings.value('mask_page/list_floating', type=bool))
+
+    def test_through_the_views_and_tools_it_is_shown_only_over_the_photo_of_the_mask_page(self):
+        w, panel, page = self.w, self.panel, self.page
+        place = panel.pos()
+
+        def shown():
+            self.pump(4)
+            return panel.isVisibleTo(w)
+        for key, back in ((Qt.Key.Key_G, Qt.Key.Key_D), (Qt.Key.Key_C, Qt.Key.Key_C), (Qt.Key.Key_F, Qt.Key.Key_F),
+                          (Qt.Key.Key_Y, Qt.Key.Key_Escape)):
+            with self.subTest(key=key):
+                self.type(key)
+                self.assertFalse(shown())
+                self.type(back)
+                self.assertTrue(shown())
+                self.assertIs(w.pages.currentWidget(), page)
+                self.assertEqual(panel.pos(), place)
+        self.click(self.place(w.tool_rail.buttons['optics']))
+        self.assertFalse(shown())
+        self.click(self.place(w.tool_rail.buttons['mask']))
+        self.assertTrue(shown())
+        self.type(Qt.Key.Key_Right)                                 # a photo without masks: nothing to list
+        self.settled()
+        self.assertFalse(shown())
+        self.type(Qt.Key.Key_Left)
+        self.settled()
+        self.assertTrue(shown())
+        for language in ('en', 'zh-Hans', 'zh-Hant'):
+            w._select_language(language)
+            self.assertTrue(shown() and panel.floating)
+            self.assertEqual(panel.pos(), place)
+        self.assertEqual((panel.float_button.text(), [item.name.text() for item in panel.items]),
+                         ('放回右側', ['遮罩 1', '遮罩 2', '遮罩 3']))
+
+
+class TurnedAndZoomed(Whole):
+    """A photo with a light thing at x .25 to .5, y .2 to .8 of its frame, shown turned, mirrored, straightened, cropped,
+    enlarged and moved: what is pointed at on the screen is that place of the frame."""
+    THING = (.25, .2, .5, .8)
+
+    def setUp(self):
+        super().setUp()
+        pixels = np.full((500, 800, 3), 30, np.uint8)
+        pixels[100:400, 200:400] = 235
+        Image.fromarray(pixels).save(self.folder / 'thing.png')
+        self.w.add_files([str(self.folder / 'thing.png')])
+        self.pump()
+        self.show(3)
+        self.open()
+
+    def seen(self):
+        """Where the thing is drawn on the canvas: left, top, right, bottom."""
+        image = self.canvas.grab().toImage()
+        light = [(x, y) for y in range(0, image.height(), 3) for x in range(0, image.width(), 3)
+                 if min(image.pixelColor(x, y).getRgb()[:3]) > 180]
+        xs, ys = [x for x, _ in light], [y for _, y in light]
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def views(self):
+        w, canvas = self.w, self.canvas
+        yield 'fit', lambda: None
+        yield '100 %', canvas.actual_size
+        yield '250 % and moved', lambda: (canvas.zoom_to(2.5), setattr(canvas, 'pan', QPointF(150, -30)), canvas.update())
+        yield 'a quarter turn', lambda: w._turn_photo(1)
+        yield 'mirrored and turned back', lambda: (w._mirror_photo(True), w._turn_photo(-1))
+        yield 'straightened', lambda: w._set_geometry('幾何', Geometry(angle=4.))
+        yield 'cropped, turned and enlarged', lambda: (w._change_photo('裁切', crop=(.1, .1, .7, .9)), w._sync(),
+                                                       w._turn_photo(1), self.pump(), canvas.zoom_to(1.6))
+
+    def each_view(self):
+        w, canvas = self.w, self.canvas
+        for name, arrange in self.views():
+            w._reset_selected_photos()
+            self.pump()
+            canvas.zoom_to(1.)
+            canvas.pan = QPointF()
+            arrange()
+            self.pump(4)
+            self.settled()
+            w.show_light_range.setChecked(False)
+            self.pump(4)
+            yield name
+
+    def test_a_rectangle_round_a_thing_is_that_place_of_the_frame_however_the_photo_is_shown(self):
+        w, canvas = self.w, self.canvas
+        for name in self.each_view():
+            with self.subTest(name):
+                x0, y0, x1, y1 = self.seen()
+                first = QPoint(max(2, x0 - 5), max(2, y0 - 5))
+                last = QPoint(min(canvas.width() - 3, x1 + 5), min(canvas.height() - 3, y1 + 5))
+                wanted = [canvas.image_point(QPointF(point)) for point in (first, last)]
+                self.take_object()
+                self.click(self.place(self.entry.mode_buttons['box']))
+                self.press(canvas.mapTo(w, first))
+                self.move(canvas.mapTo(w, (first + last) / 2))
+                self.move(canvas.mapTo(w, last))
+                self.release()
+                self.pump(4)
+                how, box = object_select.parse(self.masks()[-1].kind)
+                self.assertEqual(how, 'box')
+                (ax, ay), (bx, by) = wanted
+                for found, meant in zip(box, (min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))):
+                    self.assertAlmostEqual(found, meant, delta=.004)
+                # ... and it is the thing: its middle inside, the rectangle not far larger than it
+                self.assertTrue(box[0] < .375 < box[2] and box[1] < .5 < box[3], box)
+                if name not in ('100 %', '250 % and moved'):                # (there the thing is larger than the view)
+                    for found, meant in zip(box, self.THING):
+                        self.assertAlmostEqual(found, meant, delta=.06)
+                self.settled()
+                self.pump(4)
+                red = canvas.grab().toImage().pixelColor((x0 + x1) // 2, (y0 + y1) // 2)
+                self.assertGreater(red.red(), red.green() + 25, name)       # the thing is shown in red at once
+
+    def test_the_pin_of_a_mask_stands_on_its_place_however_the_photo_is_shown(self):
+        w, canvas, page = self.w, self.canvas, self.page
+        for name in self.each_view():
+            with self.subTest(name):
+                self.put(LightMask('radial', (.375, .5), (.5, .6)), LightMask('linear', (.1, .1), (.2, .2)), row=1)
+                w.show_light_range.setChecked(False)
+                self.pump(6)
+                pins = [pin for pin in page.pins.items if pin.isVisible()]
+                self.assertEqual([pin.row for pin in pins], [0], name)      # (none at all on a turned photo before)
+                middle = pins[0].geometry().center()
+                place = canvas.image_point(QPointF(middle))
+                self.assertAlmostEqual(place[0], .375, delta=.01)
+                self.assertAlmostEqual(place[1], .5, delta=.01)
+                x0, y0, x1, y1 = self.seen()
+                self.assertTrue(x0 < middle.x() < x1 and y0 < middle.y() < y1)
+                self.click(canvas.mapTo(w, middle))                         # a press on it chooses that mask
+                self.assertEqual(w.light_picker.currentRow(), 0)
+
+    def test_no_pin_for_a_mask_whose_place_is_cut_off_by_the_crop(self):
+        w, page = self.w, self.page
+        self.put(LightMask('radial', (.375, .5), (.5, .6)), LightMask('radial', (.9, .5), (.95, .6)),
+                 LightMask('linear', (.1, .1), (.2, .2)), row=2)
+        self.pump(6)
+        self.assertEqual(sorted(pin.row for pin in page.pins.items if pin.isVisible()), [0, 1])
+        w._change_photo('裁切', crop=(.1, .1, .7, .9))
+        w._sync()
+        self.pump(6)
+        self.settled()
+        self.pump(6)
+        self.assertEqual([pin.row for pin in page.pins.items if pin.isVisible()], [0])
+
+    def test_the_object_tool_taken_up_while_the_original_is_shown_shows_what_it_makes(self):
+        w, canvas = self.w, self.canvas
+        self.type(Qt.Key.Key_Backslash)
+        self.assertEqual(canvas.mode, 'before')
+        self.take_object()
+        self.assertEqual((canvas.mode, w.modes.checkedId()), ('after', 2))     # (the mask and its red were not seen)
+        self.press(self.on_photo(.3, .4))
+        self.move(self.on_photo(.4, .5))
+        self.release()
+        self.settled()
+        self.pump(4)
+        self.assertEqual(len(self.masks()), 1)
+        self.assertFalse(canvas.grade_overlay.isNull())

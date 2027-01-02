@@ -208,6 +208,8 @@ class Entry(QObject):
         self.library.hide()
         set_text(self.note, HINT)
         self.strip.show()
+        w.modes.button(2).setChecked(True)          # as every tool that makes a mask: what it makes is seen in 效果,
+        w._set_view(2)                              # and 原圖 showed neither the mask nor its red
         self.sheet.take(self.mode())
         w._message(tr(HINT))
 
