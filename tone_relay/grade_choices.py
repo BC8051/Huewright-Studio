@@ -75,7 +75,7 @@ def mask_type_icon(kind):
         pen = QPen(QColor('#78c5b4'), 3.)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(pen)
-        if kind == 'person':
+        if kind == 'person' or kind.startswith('person@'):      # (3.3: one person, or parts of him)
             painter.drawEllipse(QRectF(-9, -21, 18, 18))
             painter.drawArc(QRectF(-18, 1, 36, 33), 0, 180 * 16)
         elif kind == 'sky':
@@ -124,6 +124,10 @@ def mask_type_icon(kind):
         elif kind == 'linear':
             for shift in (-9, 0, 9):
                 painter.drawLine(QPointF(-22, shift + 9), QPointF(22, shift - 9))
+        elif kind.startswith('colour@'):            # 3.3: a colour picked on the photo
+            painter.drawEllipse(QRectF(-24, -12, 24, 24))
+            painter.drawEllipse(QRectF(-8, -12, 24, 24))
+            painter.drawEllipse(QRectF(8, -12, 16, 24))
         else:
             painter.drawEllipse(QRectF(-10, -10, 20, 20))
             for x in (-1, 1):

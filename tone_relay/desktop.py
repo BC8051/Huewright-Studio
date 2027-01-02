@@ -171,7 +171,8 @@ LOOK_QUIET_MOST = 4800
 GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保護強度'), ('person', '人物及膚色'),
                   ('hair', '頭髮'), ('clothes', '衣物'), ('sky', '天空'), ('vegetation', '植被'),
                   ('neutral', '中性灰'), ('dark', '深色'), ('saturated', '高飽和材質'))
-LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', 'brush': '筆刷', **AI_MASK_LABELS}
+LOCAL_MASK_LABELS = type(AI_MASK_LABELS)({'linear': '線性漸層', 'radial': '放射漸層', 'brush': '筆刷', **AI_MASK_LABELS})
+LOCAL_MASK_LABELS.open = AI_MASK_LABELS.open       # 3.3: one person ('person@…') and a colour ('colour@…') are named without being listed
 # 2.8: what a component does to the mask it belongs to, and the sign it has in the list of components
 MASK_PART_MODE_LABELS = (('add', '加入', '＋'), ('subtract', '減去', '－'), ('intersect', '相交', '∩'))
 RESET_PHOTO_TITLE = '重設所有設定'
@@ -6554,6 +6555,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         x, y = min(round(position[0] * (w - 1)), w - 1), min(round(position[1] * (h - 1)), h - 1)
         patch = source[max(0, y - 2):y + 3, max(0, x - 2):x + 3]
         rgb = np.median(as_float(patch), axis=(0, 1))
+        if self.canvas.pick_color == 'range':       # 3.3: 顏色範圍 of the mask page
+            self.mask_page.colour_picked(position)
+            return
         if self.canvas.pick_color == 'neutral':
             self._set_neutral_sample(rgb)
             return

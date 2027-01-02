@@ -37,7 +37,7 @@ class Page(qa.Driven):
         if not self.PEOPLE:
             # (each search loads the models of the analysis on a thread of this window: a module of thirty windows would
             # need some gigabytes for what none of its tests looks at)
-            nobody = patch.object(mask_people, 'persons', lambda image, analysis=None: (analysis, ()))
+            nobody = patch.object(mask_people, 'persons', lambda image, analysis=None, known=None: (analysis, ()))
             nobody.start()
             self.addCleanup(nobody.stop)
         super().setUp()

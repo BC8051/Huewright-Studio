@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QCheckBox
 from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton,
                                QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
-from . import mask_people
+from . import colour_range, mask_people, people_select
 from .grade_choices import mask_shape, mask_type_icon
 from .i18n import set_text, set_tooltip, tr
 from .panel_widgets import Fold
@@ -187,13 +187,18 @@ class NameEdit(QLineEdit):
 
 
 def kind_label(window, kind):
-    """What a kind of selection is called. (A kind that is not one of the fixed ones, as the mask of one person of 3.3
-    will be, is named by the table of the AI selections.)"""
-    label = window.mask_labels.get(kind)
-    if label is None:
-        from .ai_masks import AI_MASK_LABELS
-        label = AI_MASK_LABELS[kind] if kind in AI_MASK_LABELS else kind
-    return label
+    """What a kind of selection is called, in the language of the interface. One person: 人物 2 · 頭髮、衣服 (his number
+    while the persons of the photo are known and he is one of them); a colour: 顏色範圍."""
+    from .i18n import listed
+    person = people_select.parse(kind)
+    if person is not None:
+        place, parts = person
+        people = window.mask_page.people() if getattr(window, 'mask_page', None) is not None else None
+        number = next((index + 1 for index, one in enumerate(people) if tuple(one.place) == tuple(place)), None) \
+            if isinstance(people, tuple) else None
+        who = tr('人物') if number is None else f'{tr("人物")} {number}'
+        return f'{who} · {listed([tr(people_select.TITLES[part]) for part in parts])}'
+    return tr(window.mask_labels.get(kind) or kind)
 
 
 def default_name(row):
@@ -456,7 +461,7 @@ class MaskRow(QFrame):
             for index, shape in enumerate((mask, *mask.parts)):
                 sign = '' if index == 0 else signs[shape.mode] + ' '
                 item = plain('', 'MaskPart', lambda _=False, index=index: panel.choose_part(index), checkable=True)
-                item.setText(sign + tr(kind_label(w, shape.kind)))
+                item.setText(sign + kind_label(w, shape.kind))
                 item.setIcon(mask_type_icon(shape.kind))
                 item.setIconSize(QSize(26, 19))
                 item.setChecked(index == part)
@@ -470,7 +475,7 @@ class MaskRow(QFrame):
             set_text(self.add, '加入')
             set_text(self.subtract, '減去')
             for control, mode in ((self.add, 'add'), (self.subtract, 'subtract')):
-                control.setMenu(w.part_buttons[mode].menu())
+                control.setMenu(panel.page.part_menu(control, row, mode))
                 control.setEnabled(len(mask.parts) < 16)
                 control.setStyleSheet('QPushButton::menu-indicator { image: none; }')
                 more.addWidget(control, 1)
@@ -542,9 +547,12 @@ class MaskListPanel(QFrame):
         row = w.light_picker.currentRow()
         part = max(0, w.light_parts.currentIndex())
         lost = w.display_ai_mattes.get('_lost', frozenset())
-        signature = (id(w.current), row, part, tuple(
-            (mask.kind, getattr(mask, 'name', ''), getattr(mask, 'hidden', False),
-             tuple((one.kind, one.mode) for one in mask.parts), bool(set(mask.ai_kinds) & lost)) for mask in masks))
+        people = self.page.people()
+        signature = (id(w.current), row, part, id(people) if isinstance(people, tuple) else None, tuple(
+            (mask.kind if not colour_range.is_kind(mask.kind) else 'colour', getattr(mask, 'name', ''),
+             getattr(mask, 'hidden', False),
+             tuple((one.kind if not colour_range.is_kind(one.kind) else 'colour', one.mode) for one in mask.parts),
+             bool(set(mask.ai_kinds) & lost)) for mask in masks))
         if signature != self._signature:
             self._signature = signature
             for item in self.items:
@@ -713,6 +721,9 @@ def pin_place(mask, mattes):
         return mask.start
     if mask.kind == 'brush':
         return mask.strokes[0][2][0] if mask.strokes and mask.strokes[0][2] else None
+    person = people_select.parse(mask.kind)
+    if person is not None:
+        return person[0]
     matte = mattes.get(mask.kind)
     if matte is None:
         return None
@@ -790,9 +801,14 @@ class MaskPage(QWidget):
         super().__init__()
         self.w = w = window
         self.adding = False             # 「＋ 新增遮罩」 was pressed: the page for a new mask, though there are masks
-        self.person = None              # the person whose page is open (mask_people.Found)
-        self._people = None             # (the photo's frame, its analysis, its persons | None while they are looked for | error)
+        self.person = None              # the person whose page is open (people_select.Person)
+        # (the photo, its analysis, its persons | None while they are looked for | a text: why not, how fine the outline
+        # is ('fine', 'coarse', 'plain'), the frame they were found on, the preview's cache of that frame)
+        self._people = None
         self._person_tint = None        # (what it is of, the matte) of the person's page
+        self._person_wait = None        # what the matte asked for last is of, while it is made
+        self._person_error = ''
+        self.colour_for = None          # 顏色範圍 waits for a press on the photo: (row | None for a new mask, mode)
         self.errand = Errand(self)
         self._shot = None
         self._count = 0
@@ -1007,7 +1023,14 @@ class MaskPage(QWidget):
         for item in (self.whole_box, self.all_box, *self.part_boxes.values()):
             item.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             item.clicked.connect(lambda _=False, item=item: self._part_ticked(item))
-        self.person_note = QLabel('')
+        self.person_wait = QLabel('')      # while the selection is made (the first of a photo takes its time)
+        self.person_wait.setObjectName('Meta')
+        self.person_wait.setWordWrap(True)
+        # (its room is kept while it says nothing: the boxes above and the buttons below do not move under the pointer)
+        self.person_wait.setMinimumHeight(self.person_wait.fontMetrics().lineSpacing() * 3 + 4)
+        self.person_wait.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        box.addWidget(self.person_wait)
+        self.person_note = QLabel('')      # the outline is the coarser one, and how to get the fine one
         self.person_note.setObjectName('Meta')
         self.person_note.setWordWrap(True)
         box.addWidget(self.person_note)
@@ -1030,15 +1053,25 @@ class MaskPage(QWidget):
         source = shot.photo
         if self._people is not None and self._people[0] is source:
             return
-        self._people = source, shot.analysis, None
-        analysis, image = shot.analysis, source.image
+        # On the frame the preview finds its selections on, with what that preview already knows of the photo: the mask
+        # made next is then not found a second time, and the tint of the person's page is the mask's own selection.
+        image, known = mask_people.frame_of(w, shot)
+        analysis = shot.analysis
+        self._people = source, analysis, None, 'fine', image, known
+
+        def work():
+            analysis_, found = mask_people.persons(image, analysis, known)
+            return analysis_, found, mask_people.outline(image)
 
         def done(output, error):
             if w.closing or w.closed or self._people is None or self._people[0] is not source:
                 return
-            self._people = (source, None, error or '無法辨識人物') if error or output is None else (source, *output)
+            if error or output is None:
+                self._people = source, None, error or '無法辨識人物', 'fine', image, known
+            else:
+                self._people = source, output[0], output[1], output[2], image, known
             self.sync()
-        self.errand.run(lambda: mask_people.persons(image, analysis), done)
+        self.errand.run(work, done)
 
     def people(self):
         """The persons of the photo that is shown: a tuple, None while they are looked for, or a text (why not)."""
@@ -1049,12 +1082,12 @@ class MaskPage(QWidget):
         return held[2]
 
     def open_person(self, person):
-        if person is None:                  # 所有人
+        if person is None:                  # 所有人: one mask, each person a component of it
             self.person = None
-            self.create('person')
+            self.make_everybody()
             return
         self.w._cancel_grade_tool()
-        self.person = person
+        self.person, self._person_error = person, ''
         with QSignalBlocker(self.whole_box), QSignalBlocker(self.all_box):
             self.whole_box.setChecked(True)
             self.all_box.setChecked(False)
@@ -1065,7 +1098,7 @@ class MaskPage(QWidget):
         self._tint_person()
 
     def leave_person(self):
-        self.person, self._person_tint = None, None
+        self.person, self._person_tint, self._person_wait = None, None, None
         self.sync()
         self.w._refresh_grade_overlay()
 
@@ -1099,20 +1132,37 @@ class MaskPage(QWidget):
         held = self._people
         if person is None or held is None or not isinstance(held[2], tuple):
             return
-        source, analysis, _ = held
+        source, analysis, _, _, image, known = held
         parts = self.chosen_parts()
         key = source, person, parts
 
+        def work():
+            return mask_people.matte(image, analysis, person, parts, known), mask_people.outline(image)
+
         def done(output, error):
-            if w.closing or w.closed or self.person is not person or self.chosen_parts() != parts or error or output is None:
+            if w.closing or w.closed:
                 return
-            self._person_tint = key, output
-            w._refresh_grade_overlay()
+            mine = self.person is person and self.chosen_parts() == parts
+            if self._person_wait == key:
+                self._person_wait = None
+            if not error and output is not None and self._people is not None and self._people[0] is source:
+                self._people = (*self._people[:3], output[1], *self._people[4:])       # (how it was made, now that it is)
+            if mine:
+                self._person_error = error or ''
+                if not error and output is not None:
+                    self._person_tint = key, output[0]
+                self.sync()
+                w._refresh_grade_overlay()
         if self._person_tint is not None and self._person_tint[0] == key:
+            self._person_wait = None
+            self.sync()
             w._refresh_grade_overlay()
         else:
-            image = source.image
-            self.errand.run(lambda: mask_people.matte(image, analysis, person, parts), done)
+            # Never on the interface thread: the first selection of a photo runs the fine network (15 to 40 s on a slow
+            # computer). The page says so meanwhile and everything else goes on.
+            self._person_wait, self._person_error = key, ''
+            self.sync()
+            self.errand.run(work, done)
 
     def person_cover(self, size):
         """For `_refresh_grade_overlay`: what the person's page shows on the photo, as it takes a coverage (what it is of,
@@ -1136,16 +1186,66 @@ class MaskPage(QWidget):
         shot = w.current
         if person is None or shot is None or shot.photo is None or len(shot.optics.masks) >= 12:
             return
+        mask = mask_people.mask_for(person, self.chosen_parts())
+        self.person, self._person_tint, self._person_wait, self.adding = None, None, None, False
+        self._append(mask, '建立人物遮罩')
+
+    def make_everybody(self):
+        """所有人: ONE mask whose components are the persons, so that one of them can be taken out afterwards."""
         people = self.people()
-        number = people.index(person) if isinstance(people, tuple) and person in people else person.number
-        mask = mask_people.mask_for(person, self.chosen_parts(), number)
-        if mask is None:
+        shot = self.w.current
+        if not isinstance(people, tuple) or not people or shot is None or shot.photo is None or len(shot.optics.masks) >= 12:
             return
-        self.person, self._person_tint, self.adding = None, None, False
-        masks = (*shot.optics.masks, mask)
-        if self._set('建立人物遮罩', masks, len(masks) - 1):
+        self.adding = False
+        self._append(mask_people.everybody(people), '建立人物遮罩')
+
+    def _append(self, mask, title):
+        """One more mask after those of the photo, chosen and shown on the photo."""
+        w = self.w
+        masks = (*w.current.optics.masks, mask)
+        if self._set(title, masks, len(masks) - 1):
+            w.show_light_range.setChecked(True)
+            w.modes.button(2).setChecked(True)
+            w._set_view(2)
+        self.sync()
+
+    def add_component(self, row, part):
+        """加入 / 減去 / 相交 with a selection that is made here (a person, parts of him, a colour)."""
+        w = self.w
+        masks = self._masks(row)
+        if masks is None or len(masks[row].parts) >= 16:
+            return
+        masks[row] = replace(masks[row], parts=(*masks[row].parts, part))
+        if self._set('遮罩組成', masks, row):
+            w.light_parts.setCurrentIndex(len(masks[row].parts))
             w.show_light_range.setChecked(True)
         self.sync()
+
+    def part_menu(self, parent, row, mode, menu=None):
+        """What 加入 / 減去 (and 相交於… of the row's menu) offer: the fixed kinds as 2.8 has them, and since 3.3 the
+        persons of the photo, each whole or by his parts."""
+        w = self.w
+        menu = QMenu(parent) if menu is None else menu
+
+        def fixed(kind):
+            if w.light_picker.currentRow() != row:
+                w.light_picker.setCurrentRow(row)
+            w._add_light_part(mode, kind)
+        for kind, title in w.mask_labels.items():
+            menu.addAction(mask_type_icon(kind), title).triggered.connect(lambda _=False, kind=kind: fixed(kind))
+        people = self.people()
+        if isinstance(people, tuple) and people:
+            menu.addSeparator()
+            for number, person in enumerate(people):
+                one = menu.addMenu(QIcon(round_picture(person.picture, 20)), f'{tr("人物")} {number + 1}')
+                for name, title in (('whole', '整個人'), *((name, title) for name, title in mask_people.PARTS
+                                                         if name in person.parts)):
+                    one.addAction(title).triggered.connect(
+                        lambda _=False, person=person, name=name: self.add_component(
+                            row, mask_people.part_for(person, () if name == 'whole' else (name,), mode)))
+        from .i18n import localize
+        localize(menu)
+        return menu
 
     # --- the chosen component and the chosen mask ------------------------------------------------------------
     def _adjust_view(self):
@@ -1294,9 +1394,7 @@ class MaskPage(QWidget):
             item.setEnabled(enabled)
             item.triggered.connect(lambda _=False, action=action: action())
         more = menu.addMenu('相交於…')
-        for kind, title in w.mask_labels.items():
-            item = more.addAction(mask_type_icon(kind), title)
-            item.triggered.connect(lambda _=False, kind=kind: self.intersect(row, kind))
+        self.part_menu(None, row, 'intersect', more)
         more.setEnabled(w.current is not None and len(w.current.optics.masks[row].parts) < 16)
         menu.addSeparator()
         menu.addAction('刪除').triggered.connect(lambda _=False: self.delete(row))
@@ -1421,8 +1519,13 @@ class MaskPage(QWidget):
                 item.setVisible(name in offered)
             self.parts_rule.setVisible(bool(offered))
             self.all_box.setVisible(bool(offered))
-            set_text(self.person_note, '' if offered else '這一版還不能分開選取這個人的臉、頭髮或衣服，會選取整個人。')
-            self.person_note.setVisible(not offered)
+            key = self._people[0], self.person, self.chosen_parts()
+            self.person_wait.setText(tr('無法選取這個人：') + self._person_error[:140] if self._person_error else
+                                     tr('正在選取這個人… 每張照片第一次選取人物需要一點時間（較慢的電腦大約半分鐘），之後就很快。')
+                                     if self._person_wait == key else '')
+            how = self._people[3]
+            set_text(self.person_note, {'coarse': mask_people.COARSE, 'plain': mask_people.PLAIN}.get(how, ''))
+            self.person_note.setVisible(how != 'fine')
             self.make_button.setEnabled(bool(shot is not None and shot.photo is not None and len(masks) < 12))
         self.adjust_view.setVisible(view == 'list')
         self.back_button.setVisible(bool(masks))
@@ -1435,7 +1538,7 @@ class MaskPage(QWidget):
         self.list_panel.sync(masks)
         mask, shape = w._active_light_mask(), w._light_shape()
         if mask is not None:
-            set_text(self.part_title, kind_label(w, shape.kind))
+            self.part_title.setText(kind_label(w, shape.kind))
             self.mask_title.setText(shown_name(mask, w.light_picker.currentRow()))
         self.place()
 
