@@ -102,7 +102,10 @@ def wheel(window, event):
         return False
     delta = event.angleDelta()
     # (With Shift, and on some systems with Alt, the turn is reported sideways.)
-    window._wheel_rest = getattr(window, '_wheel_rest', 0) + (delta.y() or delta.x())
+    turned, rest = delta.y() or delta.x(), getattr(window, '_wheel_rest', 0)
+    if turned * rest < 0:
+        rest = 0        # (turned back: what was left of a part of a notch the other way does not swallow the next notch)
+    window._wheel_rest = rest + turned
     notches = int(window._wheel_rest / 120)
     window._wheel_rest -= notches * 120
     if abs(notches) > 20:

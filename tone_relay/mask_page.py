@@ -17,7 +17,7 @@ from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSignalBlocker, QSize
 from PySide6.QtGui import QColor, QCursor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtGui import QIcon, QPainterPath
 from PySide6.QtWidgets import QCheckBox
-from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton,
+from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton,
                                QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from . import colour_range, mask_object, mask_people, people_select
@@ -557,6 +557,7 @@ class MaskListPanel(QFrame):
              bool(set(mask.ai_kinds) & lost)) for mask in masks))
         if signature != self._signature:
             self._signature = signature
+            typed = self._put_editor_away()     # (its row is made again: the name that is being typed goes on after it)
             for item in self.items:
                 self.rows.removeWidget(item)
                 item.hide()
@@ -569,6 +570,8 @@ class MaskListPanel(QFrame):
                 if set(masks[index].ai_kinds) & lost:       # (3.0: made by the coarser network)
                     item.name.setText(item.name.text() + ' ⚠️')
             self.page.dress(self)
+            if typed is not None and typed[0] is w.current and typed[1] == len(masks) and typed[2] < len(self.items):
+                self.rename(typed[2], typed[3])
         self.new_button.setEnabled(bool(w.current and w.current.photo and len(masks) < 12))
         self.pictures()
         self.fit()
@@ -625,27 +628,46 @@ class MaskListPanel(QFrame):
     def mousePressEvent(self, event):
         event.accept()                  # (a press between the rows is not one on the photo under a floating list)
 
-    def rename(self, row):
-        """The name of mask `row` becomes a field to type in."""
+    def _put_editor_away(self):
+        """The field a name is typed in is closed without keeping the name. What it was of: (photo, how many masks, row,
+        the text so far), or None where none was open."""
+        editor, self.editor = getattr(self, 'editor', None), None
+        if editor is None:
+            return None
+        of, editor.done = editor.of, None
+        try:
+            of = (*of, editor.text())
+            editor.hide()
+            editor.setParent(None)
+            editor.deleteLater()
+        except RuntimeError:            # (it went with its row)
+            return None
+        return of
+
+    def rename(self, row, text=None):
+        """The name of mask `row` becomes a field to type in (`text`: what was typed so far, where it is opened again)."""
         if not 0 <= row < len(self.items) or getattr(self, 'editor', None) is not None:
             return
         item, page = self.items[row], self.page
-        mask = self.w.current.optics.masks[row]
+        shot = self.w.current
+        mask = shot.optics.masks[row]
 
-        def done(text):
+        def done(name):
             editor, self.editor = self.editor, None
             editor.hide()
             editor.setParent(None)
             editor.deleteLater()
             item.name.show()
             self.setFocus(Qt.FocusReason.OtherFocusReason)
-            if text is not None:
-                page.set_name(row, text)
-        self.editor = NameEdit(shown_name(mask, row), done)
+            if name is not None and self.w.current is shot:     # (never the mask of another photo)
+                page.set_name(row, name)
+        self.editor = NameEdit(shown_name(mask, row) if text is None else text, done)
+        self.editor.of = shot, len(shot.optics.masks), row
         item.top.replaceWidget(item.name, self.editor)
         item.name.hide()
         self.editor.show()
-        self.editor.selectAll()
+        if text is None:
+            self.editor.selectAll()
         self.editor.setFocus(Qt.FocusReason.OtherFocusReason)
 
     # --- pulled out and put back -----------------------------------------------------------------------------
@@ -811,6 +833,7 @@ class MaskPage(QWidget):
         self._person_wait = None        # what the matte asked for last is of, while it is made
         self._person_error = ''
         self.colour_for = None          # 顏色範圍 waits for a press on the photo: (row | None for a new mask, mode)
+        self.view = 'new'               # 'new', 'person' or 'list': what the page shows
         self.errand = Errand(self)
         self._shot = None
         self._count = 0
@@ -1586,6 +1609,11 @@ class MaskPage(QWidget):
             return False
         if self.object_entry.put_down():        # (the object tool in hand goes first)
             return True
+        held = QApplication.focusWidget()
+        if isinstance(held, (QLineEdit, QAbstractSpinBox)) and self.isAncestorOf(held):
+            held.clearFocus()                   # (Esc in a field of numbers ends the typing, it does not close the page)
+            self.w.setFocus(Qt.FocusReason.OtherFocusReason)
+            return True
         if self.person is not None:
             self.leave_person()
         elif self.adding and self.w.current is not None and self.w.current.optics.masks:
@@ -1593,6 +1621,14 @@ class MaskPage(QWidget):
         else:
             self.w._change_page(1)
         return True
+
+    def tool_in_hand(self):
+        """A tool of this page waits for the photo: a gradient to be drawn, a colour to be picked, a thing to be pointed
+        at, or the page of one person is open. (The mask brush paints a mask that is there: not this.)"""
+        if not self.shown() or self.w.gallery_open or self.w.eyes.single:
+            return False
+        canvas = self.w.canvas
+        return bool(canvas.draw_light or canvas.pick_color == 'range' or self.object_entry.in_hand or self.person is not None)
 
     def has_keys(self):
         """What was touched last is the list of masks (Delete is then for the mask, not for the photo)."""

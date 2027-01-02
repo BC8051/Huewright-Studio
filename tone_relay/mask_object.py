@@ -130,7 +130,7 @@ class Entry(QObject):
         self.page, self.w = page, page.w
         self.part = None                            # 'add' / 'subtract': a component of the chosen mask, not a new mask
         self.photo = None                           # the photo the tool was taken up on
-        self.button = EntryButton('物件', 'subject', 'S')
+        self.button = EntryButton('物件', 'subject')      # (no key on the row: S is the similar photos' since 3.2)
         self.button.setAccessibleName('物件')
         self.button.clicked.connect(lambda _=False: self.take_up())
         page.kind_buttons['object'] = self.button
