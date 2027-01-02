@@ -26,7 +26,7 @@ import zlib
 import cv2
 import numpy as np
 
-from . import cameras, geometry, lens_checked, match_region, one_person, raw_container, sky
+from . import cameras, geometry, lens_checked, match_region, one_person, people_select, raw_container, sky
 from .crop import FULL, valid
 
 _LOG = logging.getLogger(__name__)
@@ -210,6 +210,10 @@ def _brush(strokes, change):
 
 def _mask(mask, change):
     values = dict(start=change.point(mask.start), end=change.point(mask.end), strokes=_brush(mask.strokes, change))
+    # 3.3: the selection of one person has his place in its kind (`people_select.py`)
+    for name in ('kind', 'operand'):
+        if people_select.is_kind(getattr(mask, name, '')):
+            values[name] = people_select.moved(getattr(mask, name), change.point)
     if getattr(mask, 'parts', ()):
         values['parts'] = tuple(_mask(part, change) for part in mask.parts)
     return replace(mask, **values)
