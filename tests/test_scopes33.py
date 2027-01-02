@@ -60,6 +60,12 @@ def strips(width=600, height=400):
     return picture
 
 
+def place_colours(width=600, height=400):
+    """Red grows to the right, green downwards, blue is 128: the colour of a point says where it is."""
+    y, x = np.mgrid[0:height, 0:width]
+    return np.stack([x * 255 // (width - 1), y * 255 // (height - 1), np.full_like(x, 128)], axis=2).astype(np.uint8)
+
+
 def pixels_of(widget):
     """The widget as it paints itself: (height, width, 3) of 8-bit RGB."""
     image = widget.grab().toImage().convertToFormat(QImage.Format.Format_RGB888)
@@ -268,9 +274,9 @@ class Limits(unittest.TestCase):
             self.assertAlmostEqual(measured, stated, delta=near)
 
     def test_the_limits(self):
-        for limit, expected in zip(zone_scope.LIMITS, (.187, .467, .594, .838)):
+        for limit, expected in zip(zone_scope.LIMITS, (.187, .415, .641, .838)):
             self.assertAlmostEqual(limit, expected, delta=.001)
-        self.assertEqual(zone_scope.zone_of(np.array([0., .1, .2, .45, .5, .58, .6, .8, .85, 1.])).tolist(),
+        self.assertEqual(zone_scope.zone_of(np.array([0., .1, .2, .4, .45, .6, .65, .8, .85, 1.])).tolist(),
                          [0, 0, 1, 1, 2, 2, 3, 3, 4, 4])
         self.assertEqual(len(zone_scope.ZONES), 5)
 
@@ -323,17 +329,17 @@ class Counted(App):
 
     def test_the_sentence_describes(self):
         pictures = self.pictures()
-        self.assertEqual(self.sentence(pictures['both']), '暗部有 10% 已經全黑，亮部有 3% 已經全白，都沒有細節。')
-        self.assertEqual(self.sentence(pictures['dark']), '暗部有 25% 已經全黑，沒有細節。')
-        self.assertEqual(self.sentence(pictures['light']), '亮部有 3% 已經全白，沒有細節。')
-        self.assertEqual(self.sentence(pictures['topped']), '亮部有 4% 的顏色已經到頂，還不到全白。')
-        self.assertEqual(self.sentence(pictures['dark_topped']), '暗部有 2% 已經全黑，亮部有 7% 的顏色已經到頂。')
+        self.assertEqual(self.sentence(pictures['both']), '畫面有 10% 已經全黑，3% 已經全白，都沒有細節。')
+        self.assertEqual(self.sentence(pictures['dark']), '畫面有 25% 已經全黑，沒有細節。')
+        self.assertEqual(self.sentence(pictures['light']), '畫面有 3% 已經全白，沒有細節。')
+        self.assertEqual(self.sentence(pictures['topped']), '畫面有 4% 的地方有顏色到頂，還不是全白。')
+        self.assertEqual(self.sentence(pictures['dark_topped']), '畫面有 2% 已經全黑，另有 7% 的地方有顏色到頂。')
         self.assertEqual(self.sentence(pictures['few']), '幾乎沒有全黑或全白的地方，畫面最多的是中間調（100%）。')
         self.assertEqual(self.sentence(pictures['none']), '沒有全黑或全白的地方，畫面最多的是中間調（100%）。')
         self.assertEqual(self.sentence(pictures['shadows']), '沒有全黑或全白的地方，畫面最多的是陰影（100%）。')
         small = flat(MIDDLE, 100, 100)
         small[0, :40] = 65535                               # 0.4 %
-        self.assertEqual(self.sentence(small), '亮部有 0.4% 已經全白，沒有細節。')
+        self.assertEqual(self.sentence(small), '畫面有 0.4% 已經全白，沒有細節。')
 
     def test_the_sentence_never_judges(self):
         for language in ('zh-Hant', 'zh-Hans', 'en'):
@@ -349,7 +355,7 @@ class Counted(App):
                          '10% of the picture is pure black and 3% is pure white, with no detail in either.')
         self.assertEqual(self.sentence(pictures['none'], 'en'),
                          'Nothing is pure black or pure white; most of the picture is in Midtones (100%).')
-        self.assertEqual(self.sentence(pictures['both'], 'zh-Hans'), '暗部有 10% 已经全黑，亮部有 3% 已经全白，都没有细节。')
+        self.assertEqual(self.sentence(pictures['both'], 'zh-Hans'), '画面有 10% 已经全黑，3% 已经全白，都没有细节。')
         self.assertEqual(self.sentence(pictures['shadows'], 'zh-Hans'), '没有全黑或全白的地方，画面最多的是阴影（100%）。')
         han = i18n.re.compile('[\u3400-\u9fff]')
         for name, picture in pictures.items():
@@ -529,7 +535,9 @@ class ZoneWidget(App):
 
 # ---- the window ----------------------------------------------------------------------------------------------------------
 
-class Window(App):
+class WindowCase(App):
+    """The real window with three generated photos; no tests of its own."""
+
     def wait(self, predicate, message, seconds=120):
         end = monotonic() + seconds
         while monotonic() < end:
@@ -559,7 +567,7 @@ class Window(App):
         self.folder = Path(folder.name).resolve()
         os.environ['XDG_DATA_HOME'] = os.environ['XDG_CONFIG_HOME'] = folder.name
         names = []
-        for index, picture in enumerate((strips(), np.full((400, 600, 3), 150, np.uint8))):
+        for index, picture in enumerate((strips(), np.full((400, 600, 3), 150, np.uint8), place_colours())):
             Image.fromarray(np.ascontiguousarray(picture)).save(self.folder / f'p{index}.png')
             names.append(str(self.folder / f'p{index}.png'))
         self.detections = []
@@ -573,7 +581,7 @@ class Window(App):
         w.show()
         self.addCleanup(self.close_window)
         w.add_files(names)
-        self.wait(lambda: len(w.photos) == 2, 'photos listed')
+        self.wait(lambda: len(w.photos) == 3, 'photos listed')
         self.show(0)
         w._open_fine('light')
         self.spin()
@@ -631,6 +639,8 @@ class Window(App):
         rows = np.frombuffer(image.constBits(), np.uint8).reshape(image.height(), image.bytesPerLine())
         return rows[:, :image.width() * 4].reshape(image.height(), image.width(), 4)[..., 3].copy()
 
+
+class Window(WindowCase):
     def test_the_picker_offers_the_zones_in_three_languages(self):
         w = self.w
         index = w.scope_picker.findData('zones')
@@ -654,7 +664,7 @@ class Window(App):
             self.assertAlmostEqual(share, expected, delta=.01)
         self.assertAlmostEqual(data.black, .25, delta=.01)
         self.assertAlmostEqual(data.white, .25, delta=.01)
-        self.assertEqual(zone_scope.sentence(data), '暗部有 25% 已經全黑，亮部有 25% 已經全白，都沒有細節。')
+        self.assertEqual(zone_scope.sentence(data), '畫面有 25% 已經全黑，25% 已經全白，都沒有細節。')
         self.show(1)                                        # an even grey of 150
         data = scopes.zone_data()
         self.assertEqual(data.shares[3], 1.)
@@ -674,7 +684,7 @@ class Window(App):
         data = scopes.zone_data()
         for share, expected in zip(data.shares, (.5, .5, 0., 0., 0.)):
             self.assertAlmostEqual(share, expected, delta=.02)
-        self.assertRegex(zone_scope.sentence(data), '^暗部有 (49|50|51)% 已經全黑，沒有細節。$')
+        self.assertRegex(zone_scope.sentence(data), '^畫面有 (49|50|51)% 已經全黑，沒有細節。$')
         self.assertEqual(self.w.histogram.counts.shape, (3, 64))        # (the match page's histogram counts the same picture)
 
     def test_a_zone_under_the_pointer_is_marked_on_the_photo(self):
@@ -792,6 +802,159 @@ class Window(App):
         self.assertLess(mean[1], mean[0] - 3)
         self.assertLess(mean[2], mean[1] - 3)
         self.assertAlmostEqual(mean[3], mean[2], delta=1.5)                 # the settled one is the last drag frame's
+
+
+class PointerRGB(WindowCase):
+    """R G B of the point under the pointer, in the line under the histogram, as the canvas shows the picture."""
+
+    def setUp(self):
+        super().setUp()
+        self.show(2)
+        self.w._open_fine('light')
+        self.spin()
+
+    def move(self, x, y):
+        """The pointer to the fractions (x, y) of the canvas, by a mouse move in the window. Returns the position in the canvas."""
+        w = self.w
+        at = QPoint(round(x * w.canvas.width()), round(y * w.canvas.height()))
+        QTest.mouseMove(w.windowHandle(), w.canvas.mapTo(w, at))
+        self.spin(.03)
+        return at
+
+    def drawn(self, at):
+        """What the canvas has painted at a position: 8-bit (r, g, b)."""
+        self.w.canvas.update()
+        self.spin(.03)
+        return pixels_of(self.w.canvas)[at.y(), at.x()]
+
+    def agrees(self, x, y, slack=3):
+        w = self.w
+        at = self.move(x, y)
+        value = w.pointer_rgb.value
+        self.assertIsNotNone(value, (x, y))
+        self.assertLessEqual(np.abs(np.array(value) - self.drawn(at)).max(), slack, (x, y, value))
+        readout = w.pointer_rgb.readouts[0]
+        self.assertTrue(readout.isVisible())
+        self.assertEqual(readout.text(), 'R {}    G {}    B {}'.format(*value))
+        return value
+
+    def test_the_values_are_those_of_the_point_and_go_when_the_pointer_leaves(self):
+        w = self.w
+        readout = w.pointer_rgb.readouts[0]
+        self.assertIs(readout.parentWidget(), w.capture_line)
+        self.assertFalse(readout.isVisible())
+        left, right = self.agrees(.3, .5), self.agrees(.7, .5)
+        self.assertGreater(right[0], left[0] + 60)                      # red grows to the right
+        top, bottom = self.agrees(.5, .3), self.agrees(.5, .7)
+        self.assertGreater(bottom[1], top[1] + 60)                      # green grows downwards
+        self.assertTrue(all(abs(value[2] - 128) <= 1 for value in (left, right, top, bottom)))
+        self.assertEqual(readout.geometry().topLeft(), QPoint(0, 0))    # over the line's row of four
+        self.assertEqual(readout.width(), w.capture_line.width())
+        self.move(.002, .002)                                           # in the canvas, beside the photo
+        self.assertIsNone(w.pointer_rgb.value)
+        self.assertFalse(readout.isVisible())
+        self.agrees(.5, .5)
+        QTest.mouseMove(w.windowHandle(), w.scope_picker.mapTo(w, QPoint(5, 5)))       # out of the canvas
+        self.app.sendEvent(w.canvas, QEvent(QEvent.Type.Leave))
+        self.spin(.03)
+        self.assertIsNone(w.pointer_rgb.value)
+        self.assertFalse(readout.isVisible())
+
+    def test_zoomed_in_and_moved(self):
+        w = self.w
+        w.canvas.zoom_to(3.)
+        self.spin()
+        for x, y in ((.3, .4), (.6, .6)):
+            self.agrees(x, y)
+        first = self.agrees(.5, .5)
+        w.canvas.pan = w.canvas.pan + QPointF(140, -90)
+        w.canvas.update()
+        self.spin()
+        second = self.agrees(.5, .5)
+        self.assertLess(second[0], first[0] - 8)                        # the picture went right: a point further left
+        self.assertGreater(second[1], first[1] + 8)
+        w.canvas.fit()
+        self.spin()
+
+    def test_cropped_and_turned(self):
+        w = self.w
+        w.key_actions['crop'].trigger()
+        self.spin(.05)
+        w.canvas.edit_crop((.5, .5, 1., 1.))                            # the lower right quarter
+        w._finish_crop(True, leave=True)
+        self.settled()
+        self.spin()
+        value = self.agrees(.5, .5)
+        self.assertGreater(value[0], 160)
+        self.assertGreater(value[1], 160)
+        w.key_actions['rotate_right'].trigger()
+        self.settled()
+        self.spin()
+        for x, y in ((.45, .4), (.55, .6)):
+            self.agrees(x, y)
+        low, high = self.agrees(.5, .3), self.agrees(.5, .7)
+        self.assertGreater(abs(high[0] - low[0]), 20)                   # red now runs up and down
+
+    def test_the_edit_and_the_original_in_the_three_views(self):
+        from tone_relay.widgets import Knob
+        w = self.w
+        plain = self.agrees(.6, .5)
+        knob = next(k for k in w.findChildren(Knob) if k.name == '曝光度' and k.isEnabled())
+        knob.slider.setValue(knob.slider.value() - 150)
+        self.settled()
+        self.spin()
+        edited = self.agrees(.6, .5)                                    # the pointer rested: the value followed the edit
+        self.assertLess(edited[0], plain[0] - 15)
+        w.modes.button(0).click()                                       # 原圖
+        self.spin()
+        self.assertEqual(w.canvas.mode, 'before')
+        self.assertEqual(self.agrees(.6, .5), plain)
+        w.modes.button(1).click()                                       # 比較: the original left of the line
+        self.spin()
+        self.assertEqual(w.canvas.mode, 'split')
+        box, split = w.canvas.photo_rect(), w.canvas.split
+        line = (box.x() + box.width() * split) / w.canvas.width()
+        before, after = self.agrees(line - .08, .5), self.agrees(line + .08, .5)
+        w.modes.button(2).click()
+        self.spin()
+        self.assertEqual(w.canvas.mode, 'after')
+        self.assertLessEqual(max(abs(a - b) for a, b in zip(after, self.agrees(line + .08, .5))), 1)
+        w.modes.button(0).click()
+        self.spin()
+        self.assertLessEqual(max(abs(a - b) for a, b in zip(before, self.agrees(line - .08, .5))), 1)
+        w.modes.button(2).click()
+
+    def test_nothing_is_rendered_or_read_for_it(self):
+        w = self.w
+        previews = []
+        start, live = w._start_preview, w._start_live_preview
+        w._start_preview = lambda: (previews.append('settled'), start())[1]
+        w._start_live_preview = lambda *a, **k: (previews.append('live'), live(*a, **k))[1]
+        with patch('builtins.open', side_effect=AssertionError('a file was opened')):
+            for step in range(12):
+                at = self.move(.3 + step * .03, .5)
+                self.assertIsNotNone(w.pointer_rgb.at(QPointF(at)))
+        self.assertEqual((previews, len(w.jobs)), ([], 0))
+
+    def test_hidden_with_the_line_and_no_text_to_translate(self):
+        w = self.w
+        value = self.agrees(.5, .5)
+        for language in ('en', 'zh-Hans', 'zh-Hant'):
+            w._select_language(language)
+            self.spin(.05)
+            value = w.pointer_rgb.value             # (the panel is another width in another language: the photo moved a little)
+            self.assertEqual(w.pointer_rgb.readouts[0].text(), 'R {}    G {}    B {}'.format(*value))
+            self.assertRegex(w.pointer_rgb.readouts[0].text(), r'^R \d+    G \d+    B \d+$')
+        w._toggle_histogram()                                           # Ctrl+0
+        self.move(.4, .5)
+        self.assertFalse(w.pointer_rgb.readouts[0].isVisible() or w.capture_line.isVisible())
+        w._toggle_histogram()
+        self.agrees(.5, .5)
+        second = w.pointer_rgb.show_on(w.scope_picker)                  # another place (the mask page) shows it too
+        self.addCleanup(second.deleteLater)
+        self.agrees(.45, .5)
+        self.assertEqual(second.text(), w.pointer_rgb.readouts[0].text())
+        self.assertTrue(second.isVisible())
 
 
 if __name__ == '__main__':

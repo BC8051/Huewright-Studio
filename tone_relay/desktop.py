@@ -98,6 +98,7 @@ from .output_dialog import OutputFinishControls, stored as stored_value
 from .portrait_pose import lower_leg_segments
 from . import live_view
 from . import zone_scope
+from . import pointer_rgb
 from .ui_watch import StallWatch
 from .preview import PreviewProgress, PreviewRenderer
 from . import camera_updates, lens_sources, raw_denoise
@@ -1740,6 +1741,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.scope_picker.currentIndexChanged.connect(lambda: self.scopes.set_mode(self.scope_picker.currentData()))
         controls.addWidget(self.scopes)
         self.capture_line = CaptureLine()                   # 3.2: how the photo was taken
+        self.pointer_rgb = pointer_rgb.Watch(self, self.canvas)     # 3.3: R G B under the pointer, in that line
+        self.pointer_rgb.show_on(self.capture_line)
         controls.addWidget(self.capture_line)
         self.fuji_panel = FujiPanel(self.capture_line, self.settings)       # 3.2: what a Fujifilm camera was set to
         self.fuji_panel.wanted.connect(self._take_camera_colours)

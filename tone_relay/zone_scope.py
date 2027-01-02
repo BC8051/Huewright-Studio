@@ -12,13 +12,14 @@ is a straight piece of it. A lightness belongs to the slider that moves it most,
 the most it moves anything (its own peak):
 
     黑色 | 陰影      where 黑色 and 陰影 are equally strong, each against its peak          L = 0.187
-    陰影 | 中間調    where 陰影 falls below `MIDDLE` (three quarters) of its peak           L = 0.467
-    中間調 | 亮部    where 亮部 reaches three quarters of its peak                          L = 0.594
+    陰影 | 中間調    where 陰影 falls below `MIDDLE` (nine tenths) of its peak              L = 0.415
+    中間調 | 亮部    where 亮部 reaches nine tenths of its peak                             L = 0.641
     亮部 | 白色      where 亮部 and 白色 are equally strong, each against its peak          L = 0.838
 
 The tone code has no slider of the middle, and 陰影 and 亮部 meet at L = 0.533 with half their strength each: the
-middle is where neither of them has most of its strength, and 曝光度 and 對比 are the sliders for it. The three
-quarters are this module's choice (docs/studio/SCOPES-3.3.md).
+middle is where neither of them is at its strongest, and 曝光度 and 對比 are the sliders for it. The nine tenths
+are the owner's choice (2027-01-02: wider than the three quarters of the first version, L 0.467 to 0.594, so that
+the five zones are more even; docs/studio/SCOPES-3.3.md).
 """
 from __future__ import annotations
 
@@ -35,7 +36,7 @@ from .geometry import apply_pixels
 from .i18n import tr
 
 ZONES = ('黑色', '陰影', '中間調', '亮部', '白色')
-MIDDLE = .75                    # 陰影 and 亮部 below this share of their peak: the middle
+MIDDLE = .9                     # 陰影 and 亮部 below this share of their peak: the middle
 COVER_SIDE = 750                # the marking on the photo is worked out on a copy of at most this size
 FEW = .001                      # a share below a thousandth is "almost none"
 BINS = 256
@@ -122,15 +123,15 @@ def sentence(data):
     """One sentence that describes the picture's ends (never a judgement), in the language of the interface."""
     black, white, topped = data.black, data.white, data.topped
     if black >= FEW and white >= FEW:
-        return tr('暗部有 {black} 已經全黑，亮部有 {white} 已經全白，都沒有細節。').format(black=percent(black), white=percent(white))
+        return tr('畫面有 {black} 已經全黑，{white} 已經全白，都沒有細節。').format(black=percent(black), white=percent(white))
     if black >= FEW and topped >= FEW:
-        return tr('暗部有 {black} 已經全黑，亮部有 {white} 的顏色已經到頂。').format(black=percent(black), white=percent(topped))
+        return tr('畫面有 {black} 已經全黑，另有 {white} 的地方有顏色到頂。').format(black=percent(black), white=percent(topped))
     if black >= FEW:
-        return tr('暗部有 {black} 已經全黑，沒有細節。').format(black=percent(black))
+        return tr('畫面有 {black} 已經全黑，沒有細節。').format(black=percent(black))
     if white >= FEW:
-        return tr('亮部有 {white} 已經全白，沒有細節。').format(white=percent(white))
+        return tr('畫面有 {white} 已經全白，沒有細節。').format(white=percent(white))
     if topped >= FEW:
-        return tr('亮部有 {white} 的顏色已經到頂，還不到全白。').format(white=percent(topped))
+        return tr('畫面有 {white} 的地方有顏色到頂，還不是全白。').format(white=percent(topped))
     text = '幾乎沒有全黑或全白的地方，畫面最多的是{zone}（{share}）。' if black or topped else '沒有全黑或全白的地方，畫面最多的是{zone}（{share}）。'
     return tr(text).format(zone=tr(ZONES[data.most]), share=percent(data.shares[data.most]))
 

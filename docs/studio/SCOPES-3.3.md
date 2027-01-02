@@ -9,12 +9,15 @@
    畫法一樣，顏色是 Huewright 自己的。
 2. **新的示波器「明暗分區」**（示波器選單的第五項）：一條填滿的亮度曲線，下面分成五區：黑色、陰影、中間調、亮部、白色，
    名字跟「亮度」的滑桿一樣，哪一區就是拉哪一支滑桿會動到的地方。下面有一句話只描述、不評論，例如
-   「暗部有 7% 已經全黑，亮部有 4% 已經全白，都沒有細節。」或「沒有全黑或全白的地方，畫面最多的是中間調（46%）。」
+   「畫面有 7% 已經全黑，4% 已經全白，都沒有細節。」或「沒有全黑或全白的地方，畫面最多的是中間調（46%）。」
    滑鼠移到某一區，照片上那些地方會標出來；已經辨識過人臉的照片，每張臉有一條橘色的記號，標出那張臉落在哪一區
    （不會為了這個去跑辨識）。裁切、轉正之後算的是畫面上看到的那一塊；拉滑桿時即時跟著動。
 3. **直方圖左上、右上角的小三角形**：畫面有全黑的地方時左邊亮起來，有顏色到頂的地方時右邊亮起來；按一下等於勾
    「亮暗溢位」，再按一下關掉。
-4. 沒做：滑鼠在照片上時顯示該點的 R G B（PLAN B3 的另一半，選做）。
+4. **游標在照片上時，直方圖下面那一行改顯示該點的 R G B**（0–255，是編輯後畫面上看到的顏色；在「原圖」或「比較」
+   左半邊則是原圖的顏色）。游標離開照片，就回到拍攝資料。放大、移動、裁切、旋轉之後都對得上。
+5. 業主 2027-01-02 12:09 的決定已照做：中間調放寬（九成，L 0.415–0.641）；一句話的「全白」與旁邊的「白 y%」各自保留，
+   句子改成「畫面有 x% …」，不會再讓人以為是「亮部的 x%」。
 
 Ctrl+0 照舊把整塊收起來；原有的波形、分列波形、向量圖一個像素都沒變。
 
@@ -25,6 +28,7 @@ Ctrl+0 照舊把整塊收起來；原有的波形、分列波形、向量圖一�
 | B1 filled RGB histogram | 3802520 | `tone_relay/grade_widgets.py` (`fill_curves`, `HISTOGRAM_FILLS`), `tone_relay/widgets.py` (`Histogram.paintEvent`) |
 | B2 scope 明暗分區 | f712014 | new `tone_relay/zone_scope.py`; `grade_widgets.ColorScopes` (mode `'zones'`, `set_shown`, `zone_data`, `marked`, `zone_hovered`); `desktop.py`; `ui_strings.json` |
 | B3 clipping triangles | 72da890 | `grade_widgets.ColorScopes` (`corners`, `clip_clicked`, `set_clip_shown`); `desktop.py` 2 lines |
+| Owner's answers: wider 中間調, sentence wording, R G B under the pointer | the commit after 4acfb13 | `zone_scope.py`, new `tone_relay/pointer_rgb.py`, `desktop.py` 3 lines, `ui_strings.json` |
 
 ### B1: the fill
 One polygon a channel, drawn with `CompositionMode_Plus` in a dark tint of the channel; the three tints
@@ -57,13 +61,14 @@ A lightness belongs to the slider that moves it most, each slider measured again
 | Limit | L | as an 8-bit grey | Rule |
 | --- | --- | --- | --- |
 | 黑色 / 陰影 | 0.187 | 19 | 黑色 and 陰影 equally strong (each against its peak) |
-| 陰影 / 中間調 | 0.467 | 90 | 陰影 falls below 3/4 of its peak |
-| 中間調 / 亮部 | 0.594 | 126 | 亮部 reaches 3/4 of its peak |
+| 陰影 / 中間調 | 0.415 | 76 | 陰影 falls below 9/10 of its peak |
+| 中間調 / 亮部 | 0.641 | 140 | 亮部 reaches 9/10 of its peak |
 | 亮部 / 白色 | 0.838 | 201 | 亮部 and 白色 equally strong |
 
-**The three quarters are my choice** (`zone_scope.MIDDLE`). The tone code has no slider of the middle: 陰影 and 亮部
-meet at L = 0.533 with half their strength each. With 1/2 there would be no middle zone at all, with 0.9 it would
-be L 0.415–0.641. 中間調 is "where neither 陰影 nor 亮部 has most of its strength" (曝光度 and 對比 are its sliders).
+**The nine tenths (`zone_scope.MIDDLE`) are the owner's decision of 2027-01-02** (the first version had three
+quarters, L 0.467–0.594, the narrowest zone by far). The tone code has no slider of the middle: 陰影 and 亮部 meet at
+L = 0.533 with half their strength each. 中間調 is "where neither 陰影 nor 亮部 is at its strongest" (曝光度 and 對比 are
+its sliders). The five zones are now 19 / 23 / 23 / 20 / 16 % of the axis.
 
 ### B2: the rest
 - **What is counted**: the same sample the match page's histogram gets in `desktop._follow_histogram` (every 4th pixel
@@ -76,6 +81,9 @@ be L 0.415–0.641. 中間調 is "where neither 陰影 nor 亮部 has most of it
   limit) and `topped` (any channel at the limit). `black` and `topped` are the definitions of `ScopeData.blacks` /
   `.whites`, counted on the part of the picture that is shown (so after a crop they differ from the read-out
   「黑 x% 白 y%」 beside 亮暗溢位, which is of the whole frame as before). Below 0.1 % it says 幾乎沒有; at 0, 沒有.
+  The shares are of the picture and the sentence says so (「畫面有 3% 已經全白…」; the first version's 「亮部有 3%」
+  could be read as 3 % of the highlights). 全白 is all three channels; one or two at the limit is
+  「畫面有 x 的地方有顏色到頂，還不是全白。」. The read-out 「黑 x% 白 y%」 is as it was (owner: keep both).
   Then the zone with most of the picture and its share. A test goes through all forms in three languages
   against a list of judging words.
 - **Hover**: `ColorScopes.zone_hovered` → `desktop._refresh_grade_overlay`, which takes `zone_scope.cover`
@@ -91,8 +99,29 @@ be L 0.415–0.641. 中間調 is "where neither 陰影 nor 亮部 has most of it
   zone as "Mid" (new catalogue key 中間); the sentence is kept two lines and is set in 12, 11 or 10 px to fit
   (tested at 250 px in three languages).
 
-### desktop.py (13 lines added, 1 changed)
-`from . import zone_scope`; in `_fine_panel` the picker's fifth item and three `connect`s; in
+### R G B under the pointer (`tone_relay/pointer_rgb.py`)
+- `pointer_rgb.Watch(window, canvas)` is an event filter on the canvas (MouseMove, Leave, Hide, Paint): **no line of
+  `widgets.py` is changed**, so nothing meets the other agents' changes to `Canvas.wheelEvent` and the canvas menu.
+  It emits `changed((r, g, b) | None)`; `Watch.show_on(host)` puts a `Readout` (a label, transparent for the mouse)
+  over the first row of `host` — the capture line — while there is a value, and hides it when the pointer leaves.
+  `CaptureLine` itself is not changed.
+- The point: `Canvas.image_point(position)` (zoom, moving, crop, geometry; None outside the photo or the crop).
+  The pixels: `window.preview_pixels` (the settled preview's, in memory anyway); the photo as opened
+  (`shot.photo.image`) in 原圖 and left of the line in 比較. 0–255, rounded from 16 bits. Nothing is rendered, no file
+  is read (a test moves the pointer with `builtins.open` patched to fail and counts previews and jobs).
+- A pointer that rests sees an edit: the canvas's repaint asks again.
+- The tests compare the read-out with the pixel the canvas itself painted under the pointer (`canvas.grab()`), within
+  3 of 255, at fit, zoomed to 3× and moved, cropped, turned a quarter, and in the three views.
+- Limits, said plainly: at 100 % the canvas draws the full-size render and the value is of the preview-size
+  frame at that place (the same picture, a reduced pixel); while a slider is held the value is of the last settled
+  preview (the pointer is on the slider then, not on the photo). The numbers are of the working sRGB picture, not
+  of the display profile.
+- 0–255 as asked. Lightroom desktop shows percent; I think 0–255 is the better fit here because the rest of the
+  program (取色, the tests, exports) speaks in 8-bit values. No text to translate: the letters R G B only.
+
+### desktop.py (16 lines added, 1 changed)
+`from . import zone_scope`, `from . import pointer_rgb`; in `_fine_panel` the picker's fifth item, three `connect`s and the two
+lines that make `self.pointer_rgb` after `self.capture_line`; in
 `_refresh_grade_overlay` two lines before `warning = …`; in `_follow_histogram` the cropped sample gets a name and
 is also given to `self.scopes.set_shown(...)`.
 
@@ -100,12 +129,13 @@ is also given to `self.scopes.set_shown(...)`.
 
 | Module | Result |
 | --- | --- |
-| `test_scopes33` (new, 33 tests: pixels of both histograms, triangles, limits against the measured sliders, counts, sentence ×7 ×3 languages, marking, faces with crop/turn/straighten, widget pixels and hover, and in the real window: picker in three languages, another photo, crop, hover by mouse event → overlay on the canvas, triangle click, Ctrl+0 by key event, faces without detection, live while a slider is held) | 33 pass |
+| `test_scopes33` (new, 39 tests; the six of `PointerRGB` by real mouse moves in the window: pixels of both histograms, triangles, limits against the measured sliders, counts, sentence ×7 ×3 languages, marking, faces with crop/turn/straighten, widget pixels and hover, and in the real window: picker in three languages, another photo, crop, hover by mouse event → overlay on the canvas, triangle click, Ctrl+0 by key event, faces without detection, live while a slider is held) | 39 pass |
 | `test_histogram_crop28` | 11 pass |
 | `test_live_scopes28` | 4 pass |
 | `test_languages28` | 2 pass |
 | `test_capture_line32` | 22 pass |
 | `test_shortcuts25` | 28 pass |
+| `test_fuji_settings32` | 11 pass, 10 errors that are this worktree's, not the change's: `tone_relay/assets/demo_source.jpg` is not here (the same 10 on the commit before) |
 | `test_edit_qa28` | **not completed here**: the process was ended by the system for lack of memory twice (exit 137). Its one test about this area, `Controls.test_the_histogram_key_on_the_edit_page`, run alone: pass |
 
 Waveform, parade and vectorscope: the widget painted with the base commit's package and with this branch, same
@@ -124,6 +154,9 @@ picture, 300×150: SHA-256 of the pixels equal for all three (script `/home/clau
   tab row of the classic workspace"); there is one edit page and it is the one tested.
 
 ## For the integrator
+- **Mask page** (`tone_relay/mask_page.py` on feature/3.3-mask-page, a second place with the graph and the line on top):
+  for R G B there, one call where its capture line is made: `window.pointer_rgb.show_on(that_line)` (any widget; a
+  `CaptureLine` gets the read-out over its row of four). For 明暗分區 there, see the next point but one.
 - `ui_strings.json`: 14 new keys appended at the end of both language sections (明暗分區, 中間, seven sentences, two
   tooltips of the zones, two of the triangles, one of a face). The other branches append there too: a conflict
   at the two section ends is to be expected; keep both sides.
@@ -136,8 +169,4 @@ picture, 300×150: SHA-256 of the pixels equal for all three (script `/home/clau
 - No record, no setting, no pixel of a photo is touched: nothing to check for 3.2.0 compatibility.
 
 ## Questions for the owner
-1. 中間調的範圍是我定的（陰影、亮部兩支滑桿的作用都低於各自最強處的四分之三）：因為程式裡陰影和亮部兩支滑桿其實在正中間
-   直接相接，沒有留「中間調」。現在中間調是五區裡最窄的一區。要不要寬一點（例如改成九成，L 0.415–0.641）？
-2. 一句話裡的「全白」是三個色版都到頂；只有一兩個色版到頂時說「有 x% 的顏色已經到頂，還不到全白」。旁邊原有的讀數
-   「白 y%」則是任何一個色版到頂就算，所以兩個數字可能不同。要不要統一？
-3. 滑鼠在照片上顯示 R G B 沒做，3.3 要不要？
+None open. Answered 2027-01-02 12:09: 中間調 wider (done), R G B under the pointer (done), 全白 and 「白 y%」 both kept (sentence reworded).
