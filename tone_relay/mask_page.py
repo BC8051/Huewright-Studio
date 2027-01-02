@@ -1315,13 +1315,15 @@ class MaskPage(QWidget):
         if asked is None or shot is None or shot.photo is None:
             return
         colour = colour_range.sample(mask_people.frame_of(w, shot)[0], position)
+        raw, negative = shot.decoded_options or (shot.raw, shot.negative)       # (of the frame that is seen)
+        kelvin = raw.wb_kelvin if colour_range.as_shot_of(shot.photo) is not None and negative.mode == 'off' else 0
         row, mode = asked
         if row is None:
             if len(shot.optics.masks) < 12:
                 self.adding = False
-                self._append(colour_range.mask_for(colour), '建立顏色範圍遮罩')
+                self._append(colour_range.mask_for(colour, kelvin=kelvin), '建立顏色範圍遮罩')
         else:
-            self.add_component(row, colour_range.part_for(colour, mode=mode))
+            self.add_component(row, colour_range.part_for(colour, mode=mode, kelvin=kelvin))
         w._message('已選取這個顏色，可以用「範圍」調整選取的多寡。')
 
     def _range_changed(self, knob=None):
@@ -1338,7 +1340,11 @@ class MaskPage(QWidget):
         masks[row] = w._with_shape(mask, w._light_part_index(), kind=kind)
         # What it selects is known at once (no model: a comparison of colours on the frame of the preview), so the tint
         # and the photo follow the slider; the preview then finds the same.
-        selection = colour_range.matte(mask_people.frame_of(w, shot)[0], kind)
+        from .imaging import LightMask, Optics
+        raw, negative = shot.decoded_options or (shot.raw, shot.negative)
+        told = colour_range.on_frame(Optics(masks=(LightMask(kind, (0., 0.), (1., 1.)),)), raw, negative,
+                                     colour_range.as_shot_of(shot.photo), shot.file).masks[0].kind
+        selection = colour_range.matte(mask_people.frame_of(w, shot)[0], told, make=False)
         if w._change_photo('顏色範圍', knob=knob, optics=replace(shot.optics, masks=tuple(masks))):
             for former in [name for name in w.display_ai_mattes if name == shape.kind]:
                 if not any(former in one.ai_kinds for one in masks):

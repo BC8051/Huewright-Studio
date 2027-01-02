@@ -657,8 +657,8 @@ def resolve_ai_mattes(image, masks, cache=None, *, progress=None, gpu=True, requ
                 asked = {mask.kind for mask in masks}
                 for former in [name for name in known if name not in asked and colour_range.is_kind(name)]:
                     del known[former]
-                known[base] = colour_range.matte(image, base)
-            result[kind] = known[base]
+                known[base] = colour_range.matte(image, base, progress=progress and (lambda *_: progress('RAW 重新顯影…')))
+            result[kind] = result[colour_range.stored(kind)] = known[base]      # (the window asks by the kind of the record)
             continue
         if base in ('subject', 'person') or single:
             selection = _selected_subject()

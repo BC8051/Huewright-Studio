@@ -20,7 +20,7 @@ from PySide6.QtCore import QEvent, QItemSelectionModel, QObject, QRect, QRectF, 
 from PySide6.QtGui import QCursor, QImage, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QMenu, QPushButton, QWidget
 
-from . import eyes, touchpad
+from . import colour_range, eyes, touchpad
 from .crop import cropped_size, valid
 from .edit_state import EditSettings
 from .eye_view import GOLD, GROUND, INK, QUIET, _pill, developed_place, places
@@ -92,8 +92,10 @@ def _rendered(developed, native, path, step):
     colour = (developed.match, settings.tone / 100, settings.chroma / 100, settings.skin / 100, settings.grade, settings.match_guard,
               settings.match_regions)
     # (light beams as the file has them, which is what the single view shows once it has settled: rays_final.py)
+    optics = colour_range.on_frame(facing(settings.optics, settings.geometry), settings.raw, settings.negative,
+                                   colour_range.as_shot_of(photo), path)
     renderer = PreviewRenderer(scopes=False, defer_v2=True, keep_going=True, rays_final=True)
-    pixels, _, _, _, mattes = renderer.render(native, colour, facing(settings.optics, settings.geometry), portrait, tuple(settings.strokes),
+    pixels, _, _, _, mattes = renderer.render(native, colour, optics, portrait, tuple(settings.strokes),
                                               developed.analysis, settings.film, frame_shape=photo.size[::-1], progress=step, lens_path=path,
                                               origin=photo.image)
     return as_shown(pixels, settings.geometry, settings.crop), bool(mattes.get('_skipped'))

@@ -37,7 +37,7 @@ from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
 from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, save_raw_sidecar, xml_text
-from . import bright_spots, brush_wheel
+from . import bright_spots, brush_wheel, colour_range
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -7894,7 +7894,11 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         page = getattr(self, 'mask_page', None)     # (a window that has no mask page yet, or a stand-in, hides nothing)
         if seen and page is not None:
             optics = page.viewed(optics)            # 3.3: 「隱藏全部效果」 of the mask page, in what is looked at only
-        return shot.photo.image, color, facing(optics, shot.geometry), portrait, tuple(shot.strokes), shot.analysis, film
+        # (the frame of these settings: a settled preview develops the photo again first when its white balance was changed)
+        optics = facing(optics, shot.geometry)
+        if optics.masks:
+            optics = colour_range.on_frame(optics, shot.raw, shot.negative, colour_range.as_shot_of(shot.photo), shot.file)
+        return shot.photo.image, color, optics, portrait, tuple(shot.strokes), shot.analysis, film
 
     def _kelvin_change(self, shot):
         """(decoded Kelvin, wanted Kelvin) when only the RAW white balance differs from the decoded frame."""
@@ -8015,6 +8019,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         revision = self.preview_revision
         self.live_running = True
         snapshot = self._render_snapshot(shot)
+        snapshot = *snapshot[:2], colour_range.as_stored(snapshot[2]), *snapshot[3:]     # (`cached_ai` has them by these names)
         frame_shape = shot.photo.size[::-1]
         cached_ai = self.display_ai_mattes
         lens_view = self.lens_panel.view_mode()

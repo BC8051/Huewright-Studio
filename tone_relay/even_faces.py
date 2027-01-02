@@ -28,7 +28,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMessageBox
 from shiboken6 import isValid
 
-from . import eyes, eyes_camera, match_region
+from . import colour_range, eyes, eyes_camera, match_region
 from .color import (Color, _cube_points, as_float, linear_to_srgb, rgb_to_lab, srgb_to_linear)
 from .copy_settings import _same as same
 from .edit_state import EditSettings
@@ -290,6 +290,7 @@ class Shown:
     path: Path
     settings: EditSettings
     photo: object = None                    # imaging.Photo of `settings.raw`, `.negative`
+    raw: object = None                      # the options it was developed with (another Kelvin is tried)
     renderer: object = None
     colour: object = None                   # the match that is drawn: `look_thumbnail._match` reads the file for it
     analysis: object = None
@@ -312,6 +313,7 @@ def _measured(settings):
 
 
 def _develop(shown, raw):
+    shown.raw = raw
     shown.step('顯影照片…')
     shown.photo = load_photo(shown.path, SIDE, raw_options=replace(raw, ai_denoise=0.), negative=shown.settings.negative,
                              progress=lambda *_: shown.step(''))
@@ -332,7 +334,9 @@ def _render(shown, grade):
                                                                           method=settings.portrait.method)
     colour = (shown.colour, settings.tone / 100, settings.chroma / 100, settings.skin / 100, grade, settings.match_guard,
               settings.match_regions)
-    return shown.renderer.render(shown.photo.image, colour, facing(settings.optics, settings.geometry), portrait, tuple(settings.strokes),
+    optics = colour_range.on_frame(facing(settings.optics, settings.geometry), shown.raw or settings.raw, settings.negative,
+                                   colour_range.as_shot_of(shown.photo), file_of(shown.path))
+    return shown.renderer.render(shown.photo.image, colour, optics, portrait, tuple(settings.strokes),
                                  shown.analysis, settings.film, frame_shape=shown.photo.size[::-1], lens_path=file_of(shown.path),
                                  progress=lambda *_: shown.step(''))[0]
 

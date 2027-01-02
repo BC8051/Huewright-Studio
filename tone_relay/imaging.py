@@ -326,6 +326,20 @@ def _raw_wb_settings(raw, path, options, camera_raw):
     return wb, gains
 
 
+def as_shot_kelvin(path, options):
+    """The Kelvin of a RAW as shot, as its development finds it (`Photo.as_shot_wb`); None where its white balance cannot be
+    changed. For an export, which is given the developed pixels only."""
+    path = Path(path)
+    if path.suffix.lower() not in RAW_EXTS:
+        return None
+    try:
+        with _unpacked_raw(path, options=options) as raw:       # (with the colours it is developed with)
+            white = _raw_wb_settings(raw, path, options, True)[0]
+    except Exception:                       # noqa: BLE001 - a file that cannot be read is said where it is developed
+        return None
+    return white.kelvin if white is not None and white.adjustable else None
+
+
 def kelvin_matrix(from_kelvin, to_kelvin):
     """Linear sRGB matrix of the provisional white-balance change, or None when there is nothing to preview."""
     if from_kelvin == to_kelvin:

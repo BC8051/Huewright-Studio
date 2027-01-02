@@ -30,8 +30,8 @@ from .geometry import apply_pixels as apply_geometry
 from .edit_state import EditSettings
 from .export_metadata import embed_export_metadata, read_metadata
 from .raw_engine import LEGACY
-from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, load_photo, open_raw, render_color, resize_photo, resolve_render_depth
-from . import colour_spaces, light_scene, relight2, scene_effects, sky
+from .imaging import Optics, RAW_EXTS, SRGB_PROFILE, as_shot_kelvin, load_photo, open_raw, render_color, resize_photo, resolve_render_depth
+from . import colour_range, colour_spaces, light_scene, relight2, scene_effects, sky
 from .lr_profile import creative_profile, make_look, photo_xmp
 from .output_finish import EncodingOptions, Sharpening, Watermark, finish_output
 from .retouch import Retouch, analyze as analyze_people, analyze_pose, look_first, look_on, on_the_window, render_retouch
@@ -690,6 +690,7 @@ def export_targets(source, targets, cube, optics=Optics(), retouch=Retouch(),
         if work.left('rendered'):
             effective = state.film.apply_optics(optics) if state is not None else optics
             effective = scene_effects.facing(effective, settings.geometry)
+            effective = colour_range.on_frame(effective, settings.raw, settings.negative, lambda: as_shot_kelvin(source, settings.raw), source)
             skied = effective.sky.active or effective.scene_effects.active
             lit = relight2.active(effective)
             scene = None
