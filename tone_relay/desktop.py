@@ -171,7 +171,7 @@ GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保�
 LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', 'brush': '筆刷', **AI_MASK_LABELS}
 # 2.8: what a component does to the mask it belongs to, and the sign it has in the list of components
 MASK_PART_MODE_LABELS = (('add', '加入', '＋'), ('subtract', '減去', '－'), ('intersect', '相交', '∩'))
-RESET_PHOTO_TITLE = '還原原始設定'
+RESET_PHOTO_TITLE = '重設所有設定'
 REDEVELOPING_NOTE = '照片正在重新顯影，完成後再按一次「分析並追色」。'
 DENOISE_BOTH_NOTE = 'AI RAW 降噪與 AI 降噪同時開啟：兩者效果會疊加，畫面容易變軟、像沒對到焦。建議一次只用其中一種。'
 CAMERA_JPEG_ONLY = '相機 JPEG，不能當 RAW 編輯'        # over a RAW this version cannot unpack (3.0.1)
@@ -4286,7 +4286,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                 self.canvas.after = photo_image(self.preview_pixels)
             self._queue_preview(1)
         self._sync()
-        self._message(f'已還原 {len(selected)} 張照片的原始設定')
+        self._message(f'已重設 {len(selected)} 張照片的所有設定')
         self.groups.tell(selected)
 
     def _remove_selected(self):
