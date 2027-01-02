@@ -19,7 +19,7 @@ from tone_relay import i18n, zone_scope  # noqa: E402
 from tone_relay.crop import FULL  # noqa: E402
 from tone_relay.grade_widgets import ColorScopes, ScopeData  # noqa: E402
 from tone_relay.geometry import Geometry  # noqa: E402
-from tone_relay.narrow_rows import FitTexts, widest  # noqa: E402
+from tone_relay.narrow_rows import FitTexts  # noqa: E402
 
 
 class App(unittest.TestCase):
@@ -176,7 +176,7 @@ class FilterRow(App):
         column.addLayout(line)
         for part in (left, stage, side):
             splitter.addWidget(part)
-        fit = FitTexts(bar, widgets, room=lambda: widest(splitter, stage, bar))
+        fit = FitTexts(bar, widgets, room=lambda: FitTexts.widest(splitter, stage, bar))
         splitter.resize(width + 175 + 330 + 2 * splitter.handleWidth(), 200)
         host.show()
         self.pump()
@@ -191,7 +191,7 @@ class FilterRow(App):
             self.assertFalse(row.fit.cut(widget))
             self.assertGreaterEqual(widget.width(), row.fit.needed(widget))
         self.assertLessEqual(self.right(row), row.bar.width())
-        self.assertIsNone(widest(QSplitter(), row.stage, row.bar))      # (not in that splitter: nothing is known, nothing shared)
+        self.assertIsNone(FitTexts.widest(QSplitter(), row.stage, row.bar))      # (not in that splitter: nothing is known, nothing shared)
 
     def test_letters_too_wide_for_the_row_share_it_and_none_leaves_the_bar(self):
         row = self.row(9., width=363)                               # (the middle of the smallest window)

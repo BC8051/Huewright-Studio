@@ -161,7 +161,7 @@ class FitTexts(QObject):
 
     Where the letters of the computer are so wide that the words of all do not fit in the row however the window is divided
     (a system without proportional fonts, a long language), each keeps its share of the row instead, so that the row ends
-    where its bar ends; the tip of one that is cut then says its words first. `room()`: the widest the bar can be (`widest`);
+    where its bar ends; the tip of one that is cut then says its words first. `room()`: the widest the bar can be (`FitTexts.widest`);
     without it nothing is shared."""
     LIST, FIELD = 28, 14            # what a list and a field need beside their words (arrow, frame, padding)
 
@@ -225,12 +225,12 @@ class FitTexts(QObject):
             return True
         return False
 
-
-def widest(splitter, part, bar):
-    """The widest `bar`, a widget inside `part` of a splitter, can be while the window keeps its size: what is left when the
-    other parts that are shown are as narrow as they may be. None while `part` is not in the splitter."""
-    if splitter.indexOf(part) < 0:
-        return None
-    others = [splitter.widget(at) for at in range(splitter.count()) if splitter.widget(at) is not part and not splitter.widget(at).isHidden()]
-    return (splitter.contentsRect().width() - splitter.handleWidth() * len(others) - sum(other.minimumWidth() for other in others)
-            - (part.width() - bar.width()))
+    @staticmethod
+    def widest(splitter, part, bar):
+        """The widest `bar`, a widget inside `part` of a splitter, can be while the window keeps its size: what is left when the
+        other parts that are shown are as narrow as they may be. None while `part` is not in the splitter."""
+        if splitter.indexOf(part) < 0:
+            return None
+        others = [splitter.widget(at) for at in range(splitter.count()) if splitter.widget(at) is not part and not splitter.widget(at).isHidden()]
+        return (splitter.contentsRect().width() - splitter.handleWidth() * len(others) - sum(other.minimumWidth() for other in others)
+                - (part.width() - bar.width()))
