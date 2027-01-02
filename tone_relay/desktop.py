@@ -37,7 +37,7 @@ from shiboken6 import isValid
 
 from . import __build__, __release__, __version__
 from .adobe import is_camera_raw, later_sidecar_settings, packet_settings, save_raw_sidecar, xml_text
-from . import bright_spots
+from . import bright_spots, brush_wheel
 from .batch import (BatchPhoto, BatchProgress, BatchReference, BatchResult, SameSceneBatch, export_groups,
                     process_batch)
 from .color import (Color, GradeWheel, Match, PointColor, as_float, build_cube, fit_match,
@@ -1229,6 +1229,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         workspace.setSpacing(0)
         self.stage_stack = QStackedWidget()
         self.canvas = Canvas()
+        self.canvas.wheel_tool = lambda event: brush_wheel.wheel(self, event)
         self.canvas.installEventFilter(self)                # (its repaints tell the histogram what is shown)
         self.canvas.stroke_done.connect(self._add_stroke)
         self.canvas.sample_chosen.connect(self._clone_selected)
@@ -6955,7 +6956,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         masks[self.light_picker.currentRow()] = replace(
             mask, operation=operation, operand=operand,
             **{key: control.value / 100 for key, control in self.light_knobs.items()})
-        if self._change_photo('局部遮罩調整', knob=knob, optics=replace(self.current.optics, masks=tuple(masks))):
+        if self._change_photo('局部遮罩調整', knob=knob, gesture=getattr(self, 'wheel_gesture', None),     # (brush_wheel)
+                              optics=replace(self.current.optics, masks=tuple(masks))):
             self._queue_preview()
             if self.drag_edit is None:
                 self._refresh_grade_overlay()

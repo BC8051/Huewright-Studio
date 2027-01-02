@@ -655,6 +655,7 @@ class Canvas(QWidget):
         self.people = None              # 3.2: one_person_panel.PersonMarks while a person can be chosen by a click
         self.people_press = None        # where a press on a person began, until it is a click or a drag
         self.lens_panel = None
+        self.wheel_tool = None          # 3.3: asked with a wheel event; True: the held brush took it (brush_wheel)
         self.rays_panel = None
         self.light_start = self.light_end = None
         self.stroke_alt = False         # 2.8: Alt was down when the stroke began (the mask brush erases)
@@ -1618,6 +1619,10 @@ class Canvas(QWidget):
         slid = touchpad.slide(event)
         if slid is not None:
             self._slide(slid)
+            event.accept()
+            return
+        if (self.wheel_tool is not None and not event.modifiers() & Qt.KeyboardModifier.ControlModifier
+                and self.wheel_tool(event)):            # 3.3: the size or the feather of the brush; Ctrl+wheel zooms
             event.accept()
             return
         change = 1.19 ** (event.angleDelta().y() / 120)

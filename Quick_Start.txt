@@ -183,7 +183,8 @@ On a Mac, Ctrl is ⌘. Press ? in the app for the full list.
   Shift+A / W — Auto Tone / White Balance Selector
   H / B / L / R — Heal / brush / linear gradient / radial gradient
   O — Show the mask
-  [ / ] — Smaller / larger brush
+  [ / ] — Smaller / larger brush (Shift+[ / Shift+] for feather)
+  Wheel — While a brush is held: brush size; Shift+wheel: feather; Ctrl/⌘+wheel zooms the photo. A two-finger slide on a Mac trackpad still moves the photo; on a Windows touchpad it acts as the wheel.
   Ctrl+1–4 — Light, Color, Effects and Detail panels
   Shift+P — Presets
   Ctrl+C / Ctrl+V — Choose and copy settings / paste onto the selected photos

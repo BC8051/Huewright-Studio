@@ -104,3 +104,250 @@ class ResetAllSettings(qa.Driven):
             self.release(RIGHT)
             self.pump(10)
         self.assertEqual(shown, [])
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 2. Brushes as in Lightroom (tone_relay/brush_wheel.py)
+from PySide6.QtCore import QPoint  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+
+from tone_relay import brush_wheel  # noqa: E402
+
+SHIFT, NONE = Qt.KeyboardModifier.ShiftModifier, Qt.KeyboardModifier.NoModifier
+
+
+class Brushes(qa.Driven):
+    """Wheel events as the window system sends them (to the window, at the pointer), and real key presses."""
+
+    def turn(self, notches=1, modifiers=NONE, at=(.5, .5), sideways=False):
+        delta = QPoint(120 * notches, 0) if sideways else QPoint(0, 120 * notches)
+        QTest.wheelEvent(self.w.windowHandle(), self.on_photo(*at), delta, QPoint(), modifiers)
+        self.pump(6)
+
+    def slide(self, x, y, at=(.5, .5)):
+        """Two fingers on a Mac touchpad: a wheel event with a phase and pixels."""
+        # (In two parts, begun and ended: Qt sends all wheel events to the widget where a slide began until that slide
+        # ends, also those of the next test's window. QTest sends no event without a distance.)
+        first = QPoint(x // 2, y // 2)
+        for part, phase in ((first, Qt.ScrollPhase.ScrollBegin), (QPoint(x, y) - first, Qt.ScrollPhase.ScrollEnd)):
+            QTest.wheelEvent(self.w.windowHandle(), self.on_photo(*at), part * 2, part, NONE, phase)
+            self.pump(6)
+
+    def view(self):
+        canvas = self.canvas
+        return canvas.zoom, canvas.one_to_one, canvas.pan.x(), canvas.pan.y()
+
+    # --- each brush: how it is taken up, and what shows its outline ---
+    def mask(self):
+        self.key('brush')
+        self.settled()
+        self.assertEqual(self.canvas.brush, 'light')
+        w = self.w
+        return w.light_brush_size, w.light_feather, lambda: round(self.canvas.radius * 1000)
+
+    def portrait(self, row=3):
+        w = self.w
+        w._rail_tool('portrait')
+        w.portrait_tabs.button(3).click()
+        w.brush_picker.setCurrentIndex(row)
+        self.pump()
+        self.assertEqual(self.canvas.brush, self.desktop.BRUSHES[row][1])
+        return w.brush_radius, None, lambda: round(self.canvas.radius * 1000)
+
+    def removal(self):
+        w = self.w
+        w._rail_tool('remove')
+        self.pump()
+        self.assertTrue(w.removal.active)
+        self.assertEqual(w.removal.overlay.shape, 'brush')
+        return w.removal.radius, w.removal.feather, lambda: round(w.removal.overlay.radius * 1000)
+
+    def lens(self, tool='blur'):
+        w = self.w
+        w._rail_tool('blur')
+        self.pump()
+        w.lens_panel.tools[tool].click()
+        self.pump()
+        self.assertEqual(w.lens_panel.tool, tool)
+        return w.lens_panel.params['size'], w.lens_panel.params['feather'], lambda: w.lens_panel.params['size'].value
+
+    def check(self, size, feather, outline, feather_step):
+        """What every brush does with the wheel and the keys."""
+        w, canvas = self.w, self.canvas
+        self.move(self.on_photo(.5, .5))
+        view, steps = self.view(), len(w.undo_history)
+        start = size.value
+        step = max(1, round(start * .12))
+        self.turn(1)
+        self.assertEqual(size.value, start + step)
+        self.assertEqual(outline(), size.value)                     # the outline on the photo, at once
+        self.assertEqual(size.box.value(), size.value / size.divisor)       # the number in the panel
+        self.turn(-1)
+        self.assertEqual(size.value, start + step - max(1, round((start + step) * .12)))
+        self.turn(3)
+        self.assertGreater(size.value, start)
+        self.assertEqual(self.view(), view)                         # the photo stays as large as it was
+        large = size.value
+        if feather is None:
+            self.turn(2, SHIFT)                                     # no feather: nothing, and not the size
+            self.turn(2, SHIFT, sideways=True)
+            self.assertEqual((size.value, self.view()), (large, view))
+        else:
+            soft = feather.value
+            self.turn(1, SHIFT)
+            self.assertEqual(feather.value, min(feather.slider.maximum(), soft + feather_step))
+            self.turn(-2, SHIFT, sideways=True)                     # (macOS reports Shift+wheel sideways)
+            self.assertEqual(feather.value, max(0, min(feather.slider.maximum(), soft + feather_step) - 2 * feather_step))
+            self.assertEqual((size.value, self.view()), (large, view))
+        # `]` `[` and with Shift
+        self.type(Qt.Key.Key_BracketRight)
+        self.assertGreater(size.value, large)
+        self.assertEqual(outline(), size.value)
+        self.type(Qt.Key.Key_BracketLeft)
+        self.type(Qt.Key.Key_BracketLeft)
+        self.assertLess(size.value, large)
+        if feather is not None:
+            soft = feather.value
+            self.type(Qt.Key.Key_BracketRight, SHIFT)
+            self.assertEqual(feather.value, soft + feather_step)
+            self.type(Qt.Key.Key_BracketLeft, SHIFT)
+            self.assertEqual(feather.value, soft)
+        # Ctrl (Command) + wheel zooms and leaves the brush
+        kept = size.value
+        self.turn(2, qa.CTRL)
+        self.assertAlmostEqual(canvas.zoom, view[0] * 1.19 ** 2, places=6)
+        self.assertEqual(size.value, kept)
+        # two fingers on a Mac touchpad move the photo (now larger than the view) and leave the brush
+        self.turn(6, qa.CTRL)
+        pan = canvas.pan.x(), canvas.pan.y()
+        self.slide(-30, -20)
+        self.assertEqual((canvas.pan.x(), canvas.pan.y()), (pan[0] - 30, pan[1] - 20))
+        self.assertEqual(size.value, kept)
+        # the ends of the slider hold
+        for _ in range(4):
+            self.turn(-20)
+        self.assertEqual(size.value, size.slider.minimum())
+        for _ in range(5):
+            self.turn(20)
+        self.assertEqual(size.value, size.slider.maximum())
+        return steps
+
+    def test_without_a_brush_the_wheel_zooms_as_before(self):
+        w, canvas = self.w, self.canvas
+        knobs = (w.light_brush_size, w.light_feather, w.brush_radius, w.removal.radius, w.removal.feather,
+                 w.lens_panel.params['size'], w.lens_panel.params['feather'])
+        values = [knob.value for knob in knobs]
+        self.assertIsNone(brush_wheel.held(w))
+        for modifiers in (NONE, SHIFT, qa.CTRL):
+            zoom = canvas.zoom
+            self.turn(1, modifiers)
+            self.assertAlmostEqual(canvas.zoom, zoom * 1.19, places=9, msg=str(modifiers))
+            self.turn(-1, modifiers)
+            self.assertAlmostEqual(canvas.zoom, zoom, places=9, msg=str(modifiers))
+        self.type(Qt.Key.Key_BracketRight)
+        self.type(Qt.Key.Key_BracketRight, SHIFT)
+        self.assertEqual([knob.value for knob in knobs], values)
+        self.assertEqual(len(w.undo_history), 0)
+
+    def test_the_mask_brush(self):
+        w = self.w
+        size, feather, outline = self.mask()
+        steps = len(w.undo_history)                                 # (the new mask is a step)
+        self.move(self.on_photo(.5, .5))
+        self.turn(2)
+        self.turn(-1)
+        self.assertEqual(len(w.undo_history), steps)                # the size is the tool's: no step
+        # The feather is the brush component's, in the photo's record: one turn of the wheel is one step.
+        soft = w.current.optics.masks[0].feather
+        for _ in range(4):
+            self.turn(-1, SHIFT)
+        self.assertAlmostEqual(w.current.optics.masks[0].feather, soft - .2)
+        self.assertEqual(feather.value, round(soft * 100) - 20)
+        self.assertEqual(len(w.undo_history), steps)                # (still turning)
+        self.wait(lambda: len(w.undo_history) == steps + 1, 'the turn of the wheel became a step')
+        self.assertIsNone(w.drag_edit)
+        self.turn(1, SHIFT)
+        w._undo()                                                   # (an undo right after a notch takes that turn back)
+        self.settled()
+        self.assertAlmostEqual(w.current.optics.masks[0].feather, soft - .2)
+        w._undo()
+        self.settled()
+        self.assertAlmostEqual(w.current.optics.masks[0].feather, soft)
+        self.assertEqual(self.canvas.brush, 'light')
+        self.check(size, feather, outline, 5)
+
+    def test_every_portrait_brush(self):
+        for row, (_, key, _) in enumerate(self.desktop.BRUSHES):
+            if key is None:
+                continue
+            with self.subTest(key):
+                size, feather, outline = self.portrait(row)
+                self.assertEqual(brush_wheel.held(self.w)[:3], ('portrait', size, None))
+                self.move(self.on_photo(.5, .5))
+                zoom, start = self.canvas.zoom, size.value
+                self.turn(1)
+                self.assertGreater(size.value, start)
+                self.assertEqual((outline(), self.canvas.zoom), (size.value, zoom))
+                self.turn(-1)
+        steps = self.check(*self.portrait(3), 0)
+        self.assertEqual(len(self.w.undo_history), steps)
+        self.w.brush_picker.setCurrentIndex(0)                      # 瀏覽與比較: no brush, the wheel zooms
+        self.pump()
+        self.canvas.fit() if hasattr(self.canvas, 'fit') else None
+        zoom, radius = self.canvas.zoom, self.w.brush_radius.value
+        self.turn(1)
+        self.assertAlmostEqual(self.canvas.zoom, zoom * 1.19, places=6)
+        self.assertEqual(self.w.brush_radius.value, radius)
+
+    def test_the_removal_brush(self):
+        w = self.w
+        size, feather, outline = self.removal()
+        # 向內羽化 is under 遮罩選項: while that is closed the brush has no feather to show, and Shift+wheel does nothing.
+        self.move(self.on_photo(.5, .5))
+        before = feather.value, size.value, self.view()
+        self.assertFalse(feather.isVisibleTo(w))
+        self.turn(1, SHIFT)
+        self.type(Qt.Key.Key_BracketRight, SHIFT)
+        self.assertEqual((feather.value, size.value, self.view()), before)
+        w.removal.advanced.click()
+        self.pump()
+        self.assertTrue(feather.isVisibleTo(w))
+        steps = self.check(size, feather, outline, 1)
+        self.assertEqual(len(w.undo_history), steps)
+        for form in ('box', 'lasso'):                               # no brush: the wheel zooms
+            w.removal.form.setCurrentIndex(w.removal.form.findData(form))
+            self.pump()
+            self.assertIsNone(brush_wheel.held(w))
+            zoom, radius = self.canvas.zoom, size.value
+            self.turn(-1)
+            self.assertAlmostEqual(self.canvas.zoom, zoom / 1.19, places=6)
+            self.assertEqual(size.value, radius)
+
+    def test_the_lens_blur_brushes(self):
+        w = self.w
+        size, feather, outline = self.lens('focus')
+        for tool in ('erase', 'blur'):
+            self.assertEqual(brush_wheel.held(w)[:3], ('lens', size, feather))
+            w.lens_panel.tools[tool].click()
+            self.pump()
+        self.assertEqual(w.lens_panel.tool, 'blur')
+        self.settled()
+        steps = self.check(size, feather, outline, 5)
+        self.assertEqual(len(w.undo_history), steps)
+        w.lens_panel.choose('area')                                 # a box, not a brush: the wheel zooms
+        zoom, value = self.canvas.zoom, size.value
+        self.turn(-1)
+        self.assertAlmostEqual(self.canvas.zoom, zoom / 1.19, places=6)
+        self.assertEqual(size.value, value)
+
+    def test_a_fine_wheel_adds_up_to_notches(self):
+        size, _, _ = self.removal()
+        self.move(self.on_photo(.5, .5))
+        start = size.value
+        for _ in range(3):
+            QTest.wheelEvent(self.w.windowHandle(), self.on_photo(.5, .5), QPoint(0, 30), QPoint(), NONE)
+            self.pump()
+        self.assertEqual(size.value, start)
+        QTest.wheelEvent(self.w.windowHandle(), self.on_photo(.5, .5), QPoint(0, 30), QPoint(), NONE)
+        self.pump()
+        self.assertEqual(size.value, start + max(1, round(start * .12)))
