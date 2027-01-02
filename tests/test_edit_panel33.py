@@ -524,7 +524,8 @@ class LookInTheProfileFold(qa.Driven):
                          '顯影風格與自適應色彩'):
                 self.assertIn(text, STRINGS[language])
 
-    def test_the_resets_reset_what_they_did_before(self):
+    def test_the_resets(self):
+        """Owner, 2027-01-02 12:09: 設定檔's reset takes the look with the profile, 細節's leaves the look; 重設細部調色 as before."""
         w = self.w
         shot = self.show_raw()
         key = self.film.key
@@ -539,28 +540,58 @@ class LookInTheProfileFold(qa.Driven):
             w._change_photo('t', grade=replace(shot.grade, exposure=.5), raw=replace(shot.raw, sharpen=.9))
             w._sync()
             self.assertEqual(state(), ('adaptive', 1.4, key))
+            return len(w.undo_history)
 
-        # 設定檔's reset (before and now): the film, not the look
-        again()
+        # 設定檔's reset: the profile and the look with its strength, one step; nothing else
+        steps = again()
+        edited = EditSettings.from_edit(shot)
+        w.fine_folds['profile'].set_expanded(True)
         self.click(self.place(w.fine_folds['profile'].reset_button))
+        self.wait(lambda: not w.loading, 'developed again')
         self.settled()
-        self.assertEqual(state(), ('adaptive', 1.4, None))
+        self.assertEqual(state(), ('standard', 1., None))
         self.assertEqual((shot.grade.exposure, shot.raw.sharpen), (.5, .9))
-        # 細節's reset (before and now): the look and its strength with the other settings of the develop, not the film
-        again()
-        w.fine_folds['detail'].set_expanded(True)
-        self.click(self.place(w.fine_folds['detail'].reset_button))
-        self.settled()
-        self.assertEqual(state(), ('standard', 1., key))
-        self.assertEqual((shot.grade.exposure, shot.raw.sharpen), (.5, LEGACY.sharpen))
+        self.assertEqual(len(w.undo_history), steps + 1)
+        self.assertEqual(w.undo_history[-1].title, '重設設定檔')
         self.assertEqual(w.look_combo.currentData(), 'standard')
         self.assertTrue(w.adaptive_knob.isHidden())
-        # 重設細部調色 (before and now): the look too, not the film
+        self.assertEqual(w.profile_picker.currentData(), None)
+        w._undo()
+        self.wait(lambda: not w.loading, 'developed again')
+        self.settled()
+        self.assertEqual(state(), ('adaptive', 1.4, key))
+        self.assertTrue(EditSettings.from_edit(shot).says_the_same(edited))
+        self.assertEqual((w.look_combo.currentData(), w.adaptive_knob.value), ('adaptive', 140))
+        # ... and with nothing of its own to reset it is no step
+        w._change_photo('t', film=Film(), raw=replace(shot.raw, look='standard', adaptive=1.))
+        w._sync()
+        steps = len(w.undo_history)
+        self.click(self.place(w.fine_folds['profile'].reset_button))
+        self.assertEqual(len(w.undo_history), steps)
+        # 細節's reset: the settings of the develop that are shown there, not the look, not the profile
+        steps = again()
+        w.fine_folds['detail'].set_expanded(True)
+        self.click(self.place(w.fine_folds['detail'].reset_button))
+        self.wait(lambda: not w.loading, 'developed again')
+        self.settled()
+        self.assertEqual(state(), ('adaptive', 1.4, key))
+        self.assertEqual((shot.grade.exposure, shot.raw.sharpen), (.5, LEGACY.sharpen))
+        self.assertEqual(shot.raw, replace(LEGACY, look='adaptive', adaptive=1.4, lens_settled=shot.raw.lens_settled))
+        self.assertEqual(len(w.undo_history), steps + 1)
+        # 清除底片效果 and the entry 無 of the list: the profile only, as before
+        w._clear_film()
+        self.settled()
+        self.assertEqual(state(), ('adaptive', 1.4, None))
+        # 重設細部調色 (as before): the look too, not the profile
         again()
         w._reset_grade()
         self.settled()
         self.assertEqual(state(), ('standard', 1., key))
         self.assertEqual((shot.grade.exposure, shot.raw.sharpen), (0., LEGACY.sharpen))
+        # 重設所有設定: everything
+        w._reset_selected_photos()
+        self.settled()
+        self.assertEqual(state(), ('standard', 1., None))
 
     def test_the_tool_search_and_the_keys(self):
         w = self.w

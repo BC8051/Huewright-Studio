@@ -49,7 +49,7 @@ Shortcuts are written for Windows. On a Mac, use ⌘ instead of Ctrl.
 
 Select a RAW photo and open Edit › Detail:
 
-- Look (since 3.3 at the top of Edit › Profile, under Look and Adaptive Colour; for RAW photos only, and the film, LUT or XMP profile below it is applied on top) sets the basic brightness and contrast of a RAW photo.
+- Look (since 3.3 at the top of Edit › Profile, under Look and Adaptive Colour; for RAW photos only, and the film, LUT or XMP profile below it is applied on top; Reset on the Profile header resets the look together with the profile) sets the basic brightness and contrast of a RAW photo.
 
     Option — When to use it
     Standard — The default; follows the brightness of the camera's JPEG

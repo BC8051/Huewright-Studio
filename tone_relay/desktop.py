@@ -172,6 +172,7 @@ LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', 'brush'
 # 2.8: what a component does to the mask it belongs to, and the sign it has in the list of components
 MASK_PART_MODE_LABELS = (('add', '加入', '＋'), ('subtract', '減去', '－'), ('intersect', '相交', '∩'))
 RESET_PHOTO_TITLE = '重設所有設定'
+PROFILE_RAW_FIELDS = 'look', 'adaptive'     # 3.3: what of the RAW options the reset of 設定檔 owns (not 細節's any more)
 # 3.3: under 顯影風格 (設定檔) while it cannot be chosen.
 LOOK_NOT_RAW = '顯影風格只用於 RAW 照片。這張是相機或其他程式已經顯影好的影像（JPEG、HEIF、TIFF 等），所以不能選。'
 LOOK_OTHER_ENGINE = '顯影風格只用於以 Legacy 顯影的 RAW 照片。'
@@ -1808,7 +1809,7 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         # The categories are the ones of Lightroom's cloud edit panel: 設定檔, 亮度, 顏色, 效果, 細節 (then 遮罩).
         # Each has a 重設 on its header that puts back that category only.
         # ---------------------------------------------------------------- 設定檔
-        profile = fold('profile', '設定檔', reset=self._clear_film)
+        profile = fold('profile', '設定檔', reset=self._reset_profile)
         self._look_controls(profile)        # 3.3: 顯影與自適應色彩, then 底片與匯入的設定檔
         self._profile_controls(profile)
 
@@ -2188,7 +2189,9 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         if group in ('wb', 'color') and shot.raw.wb_kelvin:
             changes['raw'] = replace(shot.raw, wb_kelvin=0)
         if group == 'detail':
-            changes['raw'] = replace(shot.raw, **_clean_amounts(LEGACY))
+            # (3.3, owner 2027-01-02: the look went to 設定檔 and is reset there, `_reset_profile`; 重設細部調色 still takes it.)
+            changes['raw'] = replace(shot.raw, **{name: value for name, value in _clean_amounts(LEGACY).items()
+                                                  if name not in PROFILE_RAW_FIELDS})
         verb = tr('重設')
         # (A category is called what its header says: '效果' alone is the edited view, 'Edited' in English.)
         name = (self.fine_folds[group].header.text()[3:] if group in self.fine_folds
@@ -2738,6 +2741,26 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             for control in (self.profile_amount, self.film_knobs['amount']):
                 control.set_value(film.amount * 100)
             self._queue_preview()
+
+    def _reset_profile(self):
+        """重設 of the fold 設定檔 (3.3, owner 2027-01-02): the film or imported profile AND the look of the RAW develop with
+        its strength, in one step. (清除底片效果 and the entry 無 of the list take the film only, as before.)"""
+        shot = self.current
+        if shot is None or shot.photo is None:
+            return
+        self._let_go()
+        verb = tr('重設')
+        title = verb + ('' if verb == '重設' or ord(verb[-1]) > 0x2e7f else ' ') + self.fine_folds['profile'].header.text()[3:]
+        plain = {name: getattr(LEGACY, name) for name in PROFILE_RAW_FIELDS}
+        if self._change_photo(title, film=Film(), raw=replace(shot.raw, **plain)):
+            self.film_draft = None
+            with QSignalBlocker(self.film_trial):
+                self.film_trial.setChecked(False)
+            self._sync_film()
+            self._sync()
+            self._queue_preview(1)
+        else:
+            self._message('這個類別沒有需要重設的調整')
 
     def _clear_film(self):
         if self._change_photo('清除底片效果', film=Film()):

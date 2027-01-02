@@ -30,6 +30,7 @@ from PySide6.QtCore import QSettings  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from tone_relay import raw_clean  # noqa: E402
+from dataclasses import replace  # noqa: E402
 from tone_relay.raw_engine import LEGACY  # noqa: E402
 
 QA = Path(os.environ.get('TR_RAW_QA', '/nonexistent'))
@@ -214,9 +215,14 @@ class Sliders(unittest.TestCase):
         self.settled()
         self.assertEqual(w.look_combo.currentData(), 'camera')
         w._reset_grade_group('detail')
-        self.assertEqual(shot.raw, LEGACY)
+        # (3.3, owner 2027-01-02: the look is in 設定檔 and is reset by that fold's reset, no longer by 細節's)
+        self.assertEqual(shot.raw, replace(LEGACY, look='camera'))
         self.settled()
         self.assertEqual([knob.value for knob in knobs.values()], [100, 40, 0, 0, 25, 50, 25])
+        self.assertEqual(w.look_combo.currentData(), 'camera')
+        w._reset_profile()
+        self.assertEqual(shot.raw, LEGACY)
+        self.settled()
         self.assertEqual(w.look_combo.currentData(), 'standard')
 
     @unittest.skipUnless((QA / 'X-T5.RAF').is_file(), 'needs TR_RAW_QA/X-T5.RAF (scripts/fetch_raw_qa.py)')
