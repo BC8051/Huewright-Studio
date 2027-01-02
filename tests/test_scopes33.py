@@ -167,6 +167,78 @@ class FilledHistogram(App):
             self.assertGreater((before != before[0, 0]).any(axis=2).sum(), 200, mode)       # (something is drawn)
 
 
+class Triangles(App):
+    """3: the corner triangles of the histogram say whether anything is pure black or at the limit, and toggle 亮暗溢位."""
+
+    def scopes(self, picture):
+        widget = ColorScopes()
+        self.addCleanup(widget.deleteLater)
+        widget.resize(300, 160)
+        widget.set_data(ScopeData.sample(picture))
+        return widget
+
+    def lit(self, widget):
+        picture = pixels_of(widget)
+        return [int(picture[round(square.top()):round(square.bottom()), round(square.left()):round(square.right())].max())
+                for square in widget.corners()]
+
+    def test_lit_when_the_picture_has_such_pixels(self):
+        middle = flat(MIDDLE, 100, 100)
+        dark, light = middle.copy(), middle.copy()
+        dark[:5] = 0
+        light[:5, :, 1] = 65535
+        for picture, black, white in ((middle, False, False), (dark, True, False), (light, False, True)):
+            black_lit, white_lit = self.lit(self.scopes(picture))
+            self.assertEqual((black_lit > 200, white_lit > 200), (black, white))
+            self.assertGreater(min(black_lit, white_lit), 60)               # a dim triangle is still to be seen
+
+    def test_a_press_asks_for_the_warning_and_the_frame_shows_that_it_is_on(self):
+        widget = self.scopes(flat(MIDDLE))
+        asked = []
+        widget.clip_clicked.connect(lambda: asked.append(1))
+        for square in widget.corners():
+            QTest.mouseClick(widget, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, square.center().toPoint())
+        QTest.mouseClick(widget, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, widget.rect().center())
+        QTest.mouseClick(widget, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier,
+                         widget.corners()[0].center().toPoint())
+        self.assertEqual(len(asked), 2)
+        before = pixels_of(widget)
+        widget.set_clip_shown(True)
+        framed = (pixels_of(widget) != before).any(axis=2)
+        self.assertTrue(40 < framed.sum() < 200)
+        rows, columns = np.nonzero(framed)
+        self.assertLess(rows.max(), 8 + 2 + widget.CORNER + 3)             # only at the two corners
+        widget.set_clip_shown(False)
+        self.assertTrue((pixels_of(widget) == before).all())
+        for mode in ('waveform', 'parade', 'vector', 'zones'):             # the other scopes have no triangles
+            widget.set_mode(mode)
+            QTest.mouseClick(widget, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                             widget.corners()[0].center().toPoint())
+        self.assertEqual(len(asked), 2)
+        empty = ColorScopes()
+        self.addCleanup(empty.deleteLater)
+        empty.resize(300, 160)
+        QTest.mouseClick(empty, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, empty.corners()[0].center().toPoint())
+        pixels_of(empty)
+
+    def test_the_tip_in_three_languages(self):
+        widget = self.scopes(flat(MIDDLE))
+        for language, tips in (('zh-Hant', ('全黑的地方：按一下，在照片上標出亮暗溢位。', '到頂的地方：按一下，在照片上標出亮暗溢位。')),
+                               ('en', ('Pure black areas. Click to mark clipping on the photo.',
+                                       'Areas at the limit. Click to mark clipping on the photo.')),
+                               ('zh-Hans', ('全黑的地方：点一下，在照片上标出亮暗溢出。', '到顶的地方：点一下，在照片上标出亮暗溢出。'))):
+            i18n.set_language(language)
+            for square, tip in zip(widget.corners(), tips):
+                at = square.center()
+                self.app.sendEvent(widget, QMouseEvent(QEvent.Type.MouseMove, at, widget.mapToGlobal(at), Qt.MouseButton.NoButton,
+                                                       Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+                self.assertEqual(widget.toolTip(), tip)
+        at = QPointF(widget.rect().center())
+        self.app.sendEvent(widget, QMouseEvent(QEvent.Type.MouseMove, at, widget.mapToGlobal(at), Qt.MouseButton.NoButton,
+                                               Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+        self.assertEqual(widget.toolTip(), '')
+
+
 # ---- 2: the zones --------------------------------------------------------------------------------------------------------
 
 class Limits(unittest.TestCase):
@@ -636,6 +708,29 @@ class Window(App):
         w.scope_picker.setCurrentIndex(0)
         self.spin(.05)
         self.assertIsNone(self.overlay())
+
+    def test_a_triangle_of_the_histogram_toggles_the_clipping_warning(self):
+        w = self.w
+        self.assertEqual(w.scopes.mode, 'histogram')
+        w.pages.currentWidget().ensureWidgetVisible(w.scopes, 0, 0)
+        self.spin(.05)
+        self.assertFalse(w.clipping_toggle.isChecked() or w.scopes.clip_shown)
+        self.assertIsNone(self.overlay())
+        black, white = (w.scopes.mapTo(w, square.center().toPoint()) for square in w.scopes.corners())
+        QTest.mouseClick(w.windowHandle(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, white)
+        self.spin(.05)
+        self.assertTrue(w.clipping_toggle.isChecked() and w.scopes.clip_shown)
+        width = w.current.photo.image.shape[1]
+        warned = self.overlay()                             # the black and the white strip are marked
+        self.assertTrue(warned[:, 20:width // 4 - 20].all() and warned[:, -width // 4 + 20:-20].all())
+        self.assertFalse(warned[:, width // 4 + 20:3 * width // 4 - 20].any())
+        QTest.mouseClick(w.windowHandle(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, black)
+        self.spin(.05)
+        self.assertFalse(w.clipping_toggle.isChecked() or w.scopes.clip_shown)
+        self.assertIsNone(self.overlay())
+        w.clipping_toggle.setChecked(True)                  # the box itself: the triangles follow
+        self.assertTrue(w.scopes.clip_shown)
+        w.clipping_toggle.setChecked(False)
 
     def test_ctrl_0_hides_all_of_it(self):
         w = self.w

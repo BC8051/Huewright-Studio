@@ -310,6 +310,8 @@ class ColorWheel(QWidget):
 
 class ColorScopes(QWidget):
     zone_hovered = Signal()                 # 3.3: the pointer is over another zone of 明暗分區, or over none
+    clip_clicked = Signal()                 # 3.3: a corner triangle of the histogram was pressed (亮暗溢位)
+    CORNER = 11                             # the side of the square a corner triangle lies in
 
     def __init__(self):
         super().__init__()
@@ -323,6 +325,7 @@ class ColorScopes(QWidget):
         self.zones = None                   # zone_scope.ZoneData of `shown`; made when the scope is looked at
         self.hover = None                   # the zone under the pointer
         self._faces = zone_scope.Faces()
+        self.clip_shown = False             # 亮暗溢位 is on: the triangles are framed
         self.setMouseTracking(True)
 
     def set_mode(self, mode):
@@ -330,6 +333,7 @@ class ColorScopes(QWidget):
         self.setMinimumHeight(196 if mode == 'zones' else 140)
         self._prepare_traces()
         self._hover(None)
+        self.setToolTip('')
         self.update()
 
     def set_shown(self, frame, geometry, crop, shown, faces=None):
@@ -346,6 +350,42 @@ class ColorScopes(QWidget):
             self.zones = zone_scope.ZoneData.of(shown, self._faces.lightness(faces, frame.shape, geometry, crop, shown))
         return self.zones
 
+    def set_clip_shown(self, shown):
+        self.clip_shown = bool(shown)
+        self.update()
+
+    def corners(self):
+        """The squares of the two triangles in the top corners of the histogram: pure black, at the limit."""
+        box = QRectF(self.rect()).adjusted(24, 8, -10, -10)
+        side = self.CORNER
+        return (QRectF(box.left() + 2, box.top() + 2, side, side), QRectF(box.right() - side - 2, box.top() + 2, side, side))
+
+    def _corner(self, position):
+        if self.mode != 'histogram' or self.data is None:
+            return None
+        return next((index for index, square in enumerate(self.corners())
+                     if square.adjusted(-3, -3, 3, 3).contains(position)), None)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self._corner(event.position()) is not None:
+            self.clip_clicked.emit()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def _triangles(self, painter):
+        """Lit when the picture has such pixels, framed while 亮暗溢位 marks them on the photo; a press toggles that."""
+        for square, share in zip(self.corners(), (self.data.blacks, self.data.whites)):
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor('#f0efeb' if share > 0 else '#4a5054'))
+            painter.drawPolygon(QPolygonF([QPointF(square.left() + 1.5, square.bottom() - 2.5),
+                                           QPointF(square.center().x(), square.top() + 2.5),
+                                           QPointF(square.right() - 1.5, square.bottom() - 2.5)]))
+            if self.clip_shown:
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.setPen(QPen(QColor('#aab6ba'), 1))
+                painter.drawRect(square)
+
     def marked(self):
         """The zone to mark on the photo, or None."""
         return self.hover if self.mode == 'zones' and self.shown is not None else None
@@ -357,6 +397,12 @@ class ColorScopes(QWidget):
             self.zone_hovered.emit()
 
     def mouseMoveEvent(self, event):
+        if self.mode == 'histogram':
+            corner = self._corner(event.position())
+            self.setToolTip('' if corner is None else tr(('全黑的地方：按一下，在照片上標出亮暗溢位。',
+                                                          '到頂的地方：按一下，在照片上標出亮暗溢位。')[corner]))
+        elif self.mode != 'zones':
+            self.setToolTip('')
         if self.mode == 'zones':
             place = event.position()
             self._hover(zone_scope.zone_at(self.rect(), self.font(), place))
@@ -467,3 +513,4 @@ class ColorScopes(QWidget):
             for points, color in zip(curves, CURVE_COLORS[2:]):
                 painter.setPen(QPen(QColor(color), 1.55))
                 painter.drawPolyline(points)
+            self._triangles(painter)

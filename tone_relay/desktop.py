@@ -1748,6 +1748,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.clipping_toggle = QCheckBox('亮暗溢位')
         set_tooltip(self.clipping_toggle, '藍色顯示純黑像素，紅色顯示達到上限的色彩通道。')
         self.clipping_toggle.toggled.connect(self._refresh_grade_overlay)
+        self.clipping_toggle.toggled.connect(self.scopes.set_clip_shown)       # 3.3: the histogram's corner triangles
+        self.scopes.clip_clicked.connect(self.clipping_toggle.toggle)
         self.clip_readout = label('', 'Meta')
         next_line.addWidget(self.clipping_toggle)
         next_line.addStretch()
