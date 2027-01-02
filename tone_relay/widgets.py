@@ -406,10 +406,12 @@ class Histogram(QWidget):
         if self.counts is None:
             return
         maximum = max(1., float(np.max(self.counts))) * 1.06
-        for index, color in enumerate(('#ed867d', '#91c69d', '#8fb0e3')):
+        from .grade_widgets import fill_curves
+        paths = [[QPointF(1 + x * w / 63, h - 1 - y * (h - 5) / maximum) for x, y in enumerate(counts)]
+                 for counts in self.counts]
+        fill_curves(painter, paths, h - 1)          # 3.3: filled, as the histogram of the edit page
+        for path, color in zip(paths, ('#ed867d', '#91c69d', '#8fb0e3')):
             painter.setPen(QPen(QColor(color), 1.35))
-            path = [QPointF(1 + x * w / 63, h - 1 - y * (h - 5) / maximum)
-                    for x, y in enumerate(self.counts[index])]
             painter.drawPolyline(path)
 
 def _requested(shape, box, visible):

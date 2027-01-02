@@ -4,9 +4,10 @@ import math
 
 import numpy as np
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import (QColor, QConicalGradient, QImage, QPainter, QPen, QRadialGradient)
+from PySide6.QtGui import (QColor, QConicalGradient, QImage, QPainter, QPen, QPolygonF, QRadialGradient)
 from PySide6.QtWidgets import QWidget
 
+from . import zone_scope
 from .i18n import tr
 from .curves import IDENTITY, evaluate_curve
 
@@ -80,6 +81,24 @@ def _grid(painter, box):
 def _graph(painter, box, x, y, color, weight=1.):
     painter.setPen(QPen(QColor(color), weight))
     painter.drawPolyline([_pixel((a, b), box) for a, b in zip(x, y)])
+
+
+# 3.3: what lies under each curve of an RGB histogram is filled with a dark tint of its channel and the three are
+# ADDED: the three tints sum to a neutral grey, two of them to their mix (red + green: olive yellow …), as
+# Lightroom draws its histogram. One polygon a channel; nothing is worked out for the overlaps.
+HISTOGRAM_FILLS = ((60, 16, 16), (16, 60, 16), (16, 16, 60))
+
+
+def fill_curves(painter, curves, base, fills=HISTOGRAM_FILLS):
+    """Fill under each of `curves` (lists of QPointF, left to right) down to the row `base`, added together."""
+    painter.save()
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)      # the line drawn on top is the smooth edge
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
+    for points, fill in zip(curves, fills):
+        painter.setBrush(QColor(*fill))
+        painter.drawPolygon(QPolygonF([QPointF(points[0].x(), base), *points, QPointF(points[-1].x(), base)]))
+    painter.restore()
 
 
 class CurveEditor(QWidget):
@@ -290,6 +309,10 @@ class ColorWheel(QWidget):
 
 
 class ColorScopes(QWidget):
+    zone_hovered = Signal()                 # 3.3: the pointer is over another zone of 明暗分區, or over none
+    clip_clicked = Signal()                 # 3.3: a corner triangle of the histogram was pressed (亮暗溢位)
+    CORNER = 11                             # the side of the square a corner triangle lies in
+
     def __init__(self):
         super().__init__()
         self.setMinimumHeight(140)
@@ -297,14 +320,110 @@ class ColorScopes(QWidget):
         self.mode = 'histogram'
         self.data = None
         self._trace_images = ()
+        # 3.3, the scope 明暗分區 (zone_scope): the picture as it is shown, and what was counted of it
+        self.shown = None                   # (the frame's sample, geometry, crop, that sample as shown, faces)
+        self.zones = None                   # zone_scope.ZoneData of `shown`; made when the scope is looked at
+        self.hover = None                   # the zone under the pointer
+        self._faces = zone_scope.Faces()
+        self.clip_shown = False             # 亮暗溢位 is on: the triangles are framed
+        self.setMouseTracking(True)
 
     def set_mode(self, mode):
         self.mode = mode
+        self.setMinimumHeight(196 if mode == 'zones' else 140)
         self._prepare_traces()
+        self._hover(None)
+        self.setToolTip('')
         self.update()
+
+    def set_shown(self, frame, geometry, crop, shown, faces=None):
+        """The picture as the canvas shows it: `frame`, a regular sample of the developed frame (RGB16), through
+        `geometry` and inside `crop` is `shown`; `faces`: the faces an analysis has found (rows x, y, width,
+        height in fractions of the frame) or None. Nothing is counted until 明暗分區 is the scope in view."""
+        self.shown, self.zones = (frame, geometry, crop, shown, faces), None
+        if self.mode == 'zones':
+            self.update()
+
+    def zone_data(self):
+        if self.zones is None and self.shown is not None:
+            frame, geometry, crop, shown, faces = self.shown
+            self.zones = zone_scope.ZoneData.of(shown, self._faces.lightness(faces, frame.shape, geometry, crop, shown))
+        return self.zones
+
+    def set_clip_shown(self, shown):
+        self.clip_shown = bool(shown)
+        self.update()
+
+    def corners(self):
+        """The squares of the two triangles in the top corners of the histogram: pure black, at the limit."""
+        box = QRectF(self.rect()).adjusted(24, 8, -10, -10)
+        side = self.CORNER
+        return (QRectF(box.left() + 2, box.top() + 2, side, side), QRectF(box.right() - side - 2, box.top() + 2, side, side))
+
+    def _corner(self, position):
+        if self.mode != 'histogram' or self.data is None:
+            return None
+        return next((index for index, square in enumerate(self.corners())
+                     if square.adjusted(-3, -3, 3, 3).contains(position)), None)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self._corner(event.position()) is not None:
+            self.clip_clicked.emit()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def _triangles(self, painter):
+        """Lit when the picture has such pixels, framed while 亮暗溢位 marks them on the photo; a press toggles that."""
+        for square, share in zip(self.corners(), (self.data.blacks, self.data.whites)):
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor('#f0efeb' if share > 0 else '#4a5054'))
+            painter.drawPolygon(QPolygonF([QPointF(square.left() + 1.5, square.bottom() - 2.5),
+                                           QPointF(square.center().x(), square.top() + 2.5),
+                                           QPointF(square.right() - 1.5, square.bottom() - 2.5)]))
+            if self.clip_shown:
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.setPen(QPen(QColor('#aab6ba'), 1))
+                painter.drawRect(square)
+
+    def marked(self):
+        """The zone to mark on the photo, or None."""
+        return self.hover if self.mode == 'zones' and self.shown is not None else None
+
+    def _hover(self, zone):
+        if zone != self.hover:
+            self.hover = zone
+            self.update()
+            self.zone_hovered.emit()
+
+    def mouseMoveEvent(self, event):
+        if self.mode == 'histogram':
+            corner = self._corner(event.position())
+            self.setToolTip('' if corner is None else tr(('全黑的地方：按一下，在照片上標出亮暗溢位。',
+                                                          '到頂的地方：按一下，在照片上標出亮暗溢位。')[corner]))
+        elif self.mode != 'zones':
+            self.setToolTip('')
+        if self.mode == 'zones':
+            place = event.position()
+            self._hover(zone_scope.zone_at(self.rect(), self.font(), place))
+            data = self.zone_data()
+            face = zone_scope.face_at(self.rect(), self.font(), data, place)
+            self.setToolTip('' if data is None else zone_scope.face_tip(data, face) if face is not None
+                            else zone_scope.zone_tip(data, self.hover) if self.hover is not None else '')
+        super().mouseMoveEvent(event)
+
+    def leaveEvent(self, event):
+        self._hover(None)
+        super().leaveEvent(event)
+
+    def hideEvent(self, event):
+        self._hover(None)
+        super().hideEvent(event)
 
     def set_data(self, data):
         self.data = data
+        if data is None:
+            self.shown = self.zones = None          # (no photo: nothing of the last one stays)
         self._prepare_traces()
         self.update()
 
@@ -364,6 +483,9 @@ class ColorScopes(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), QColor('#111315'))
+        if self.mode == 'zones':
+            zone_scope.paint(painter, self.rect(), self.zone_data(), self.hover)
+            return
         box = QRectF(self.rect()).adjusted(24, 8, -10, -10)
         if self.mode == 'vector':
             self._vectors(painter, box)
@@ -386,5 +508,9 @@ class ColorScopes(QWidget):
             counts = np.sqrt(self.data.histogram[:, ::2])
             counts /= max(1., counts.max())
             x = np.linspace(0, 1, counts.shape[1])
-            for curve, color in zip(counts, CURVE_COLORS[2:]):
-                _graph(painter, box, x, curve * .96, color, 1.55)
+            curves = [[_pixel((a, b), box) for a, b in zip(x, curve * .96)] for curve in counts]
+            fill_curves(painter, curves, box.bottom())
+            for points, color in zip(curves, CURVE_COLORS[2:]):
+                painter.setPen(QPen(QColor(color), 1.55))
+                painter.drawPolyline(points)
+            self._triangles(painter)

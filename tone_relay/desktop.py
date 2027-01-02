@@ -97,6 +97,8 @@ from .narrow_rows import FitTexts, NarrowRow, SignButton, halves, side_by_side, 
 from .output_dialog import OutputFinishControls, stored as stored_value
 from .portrait_pose import lower_leg_segments
 from . import live_view
+from . import zone_scope
+from . import pointer_rgb
 from .ui_watch import StallWatch
 from .preview import PreviewProgress, PreviewRenderer
 from . import camera_updates, lens_sources, raw_denoise
@@ -1740,11 +1742,14 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         view, controls = page('細部調色', '')
         controls.setSpacing(4)
         self.scope_picker = combo([('RGB 直方圖', 'histogram'), ('亮度波形', 'waveform'),
-                                   ('RGB 分列波形', 'parade'), ('向量色相圖', 'vector')])
+                                   ('RGB 分列波形', 'parade'), ('向量色相圖', 'vector'), ('明暗分區', 'zones')])
         self.scopes = ColorScopes()
+        self.scopes.zone_hovered.connect(self._refresh_grade_overlay)      # 3.3: the zone under the pointer, on the photo
         self.scope_picker.currentIndexChanged.connect(lambda: self.scopes.set_mode(self.scope_picker.currentData()))
         controls.addWidget(self.scopes)
         self.capture_line = CaptureLine()                   # 3.2: how the photo was taken
+        self.pointer_rgb = pointer_rgb.Watch(self, self.canvas)     # 3.3: R G B under the pointer, in that line
+        self.pointer_rgb.show_on(self.capture_line)
         controls.addWidget(self.capture_line)
         self.fuji_panel = FujiPanel(self.capture_line, self.settings)       # 3.2: what a Fujifilm camera was set to
         self.fuji_panel.wanted.connect(self._take_camera_colours)
@@ -1753,6 +1758,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
         self.clipping_toggle = QCheckBox('亮暗溢位')
         set_tooltip(self.clipping_toggle, '藍色顯示純黑像素，紅色顯示達到上限的色彩通道。')
         self.clipping_toggle.toggled.connect(self._refresh_grade_overlay)
+        self.clipping_toggle.toggled.connect(self.scopes.set_clip_shown)       # 3.3: the histogram's corner triangles
+        self.scopes.clip_clicked.connect(self.clipping_toggle.toggle)
         self.clip_readout = label('', 'Meta')
         next_line.addWidget(self.clipping_toggle)
         next_line.addStretch()
@@ -7104,6 +7111,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                           coverage)
         else:
             self.light_status.clear()
+        if covers is None and (zone := self.scopes.marked()) is not None and (frame := self.preview_pixels) is not None:
+            covers = ('zone', zone), (frame,), lambda: zone_scope.cover(frame, zone, (h, w))      # 3.3: 明暗分區
         warning = self.preview_pixels if self.clipping_toggle.isChecked() else None
         if covers is not None or warning is not None:
             self.canvas.grade_overlay = self._grade_tint((h, w), covers, warning)
@@ -8160,7 +8169,10 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                 # then only cuts a window out of it (0.3 ms instead of 3.4 ms a step, measured).
                 turned = self.histogram_turned = (held[1], key[0],
                                                   look_thumbnail.shown(held[1], key[0], (0., 0., 1., 1.)))
-            self.histogram.set_samples(crop_pixels(turned[2], key[1]))
+            shown = crop_pixels(turned[2], key[1])
+            self.histogram.set_samples(shown)
+            analysis = held[0].analysis                     # 3.3: 明暗分區 counts the same picture (zone_scope)
+            self.scopes.set_shown(held[1], *key, shown, None if analysis is None else analysis.faces)
 
     def _start_preview(self):
         shot = self.current
