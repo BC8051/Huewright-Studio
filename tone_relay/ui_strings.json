@@ -3086,7 +3086,20 @@
     "複製遮罩": "Duplicate Mask",
     "重新命名": "Rename",
     "複製並反轉": "Duplicate and Invert",
-    "相交於…": "Intersect With…"
+    "相交於…": "Intersect With…",
+    "整個人": "Entire Person",
+    "臉部皮膚": "Facial Skin",
+    "身體皮膚": "Body Skin",
+    "眉毛": "Eyebrows",
+    "眼白": "Eye Sclera",
+    "虹膜與瞳孔": "Iris and Pupil",
+    "嘴唇": "Lips",
+    "牙齒": "Teeth",
+    "衣服": "Clothes",
+    "無法辨識人物": "People could not be detected",
+    "正在尋找照片裡的人物…": "Looking for people in the photo…",
+    "這一版還不能分開選取這個人的臉、頭髮或衣服，會選取整個人。": "This version cannot yet select this person's face, hair or clothes separately; the entire person is selected.",
+    "建立人物遮罩": "Create Person Mask"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -6175,6 +6188,19 @@
     "複製遮罩": "复制遮罩",
     "重新命名": "重命名",
     "複製並反轉": "复制并反转",
-    "相交於…": "相交于…"
+    "相交於…": "相交于…",
+    "整個人": "整个人",
+    "臉部皮膚": "脸部皮肤",
+    "身體皮膚": "身体皮肤",
+    "眉毛": "眉毛",
+    "眼白": "眼白",
+    "虹膜與瞳孔": "虹膜与瞳孔",
+    "嘴唇": "嘴唇",
+    "牙齒": "牙齿",
+    "衣服": "衣服",
+    "無法辨識人物": "无法识别人物",
+    "正在尋找照片裡的人物…": "正在寻找照片里的人物…",
+    "這一版還不能分開選取這個人的臉、頭髮或衣服，會選取整個人。": "这一版还不能分开选取这个人的脸、头发或衣服，会选取整个人。",
+    "建立人物遮罩": "创建人物遮罩"
   }
 }

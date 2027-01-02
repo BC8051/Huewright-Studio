@@ -7070,6 +7070,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
                           coverage)
         else:
             self.light_status.clear()
+        if tab == 4 and (person := self.mask_page.person_cover((h, w))) is not None:
+            covers, self.canvas.light_outline = person, None       # 3.3: the page of a person shows who would be selected
         warning = self.preview_pixels if self.clipping_toggle.isChecked() else None
         if covers is not None or warning is not None:
             self.canvas.grade_overlay = self._grade_tint((h, w), covers, warning)

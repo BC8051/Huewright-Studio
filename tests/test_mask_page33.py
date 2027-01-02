@@ -7,6 +7,7 @@ from dataclasses import replace
 import json
 import re
 import unittest
+from unittest.mock import patch
 import zlib
 
 import numpy as np
@@ -14,7 +15,7 @@ from PySide6.QtCore import QPoint, QRect, QSettings, Qt
 from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QLineEdit
 
 import test_edit_qa28 as qa
-from tone_relay import edit_state
+from tone_relay import edit_state, mask_people
 from tone_relay.color import build_cube
 from tone_relay.imaging import LightMask, MaskPart, Optics, render_color
 from tone_relay.mask_page import FLOAT_WIDTH, MASK_PAGE
@@ -30,7 +31,15 @@ KEYS_320 = ['kind', 'start', 'end', 'exposure', 'feather', 'inverted', 'contrast
 
 
 class Page(qa.Driven):
+    PEOPLE = False          # whether the persons of the photo are really looked for when the page opens (test_mask_person33)
+
     def setUp(self):
+        if not self.PEOPLE:
+            # (each search loads the models of the analysis on a thread of this window: a module of thirty windows would
+            # need some gigabytes for what none of its tests looks at)
+            nobody = patch.object(mask_people, 'persons', lambda image, analysis=None: (analysis, ()))
+            nobody.start()
+            self.addCleanup(nobody.stop)
         super().setUp()
         self.page = self.w.mask_page
 
@@ -140,7 +149,7 @@ class NewMask(Page):
         self.assertEqual(set(page.kind_buttons), set(w.mask_labels))            # nothing the old list offered is missing
         w.display_ai_mattes = {}
         made = []
-        for kind in ('subject', 'sky', 'background', 'person'):                 # the large buttons and 所有人
+        for kind in ('subject', 'sky', 'background'):                           # the large buttons (所有人: test_mask_person33)
             self.click(self.place(page.kind_buttons[kind]))
             made.append(kind)
             self.assertEqual([mask.kind for mask in self.masks()], made)
@@ -164,9 +173,9 @@ class NewMask(Page):
         self.click(self.place(page.list_panel.new_button))
         self.click(self.place(page.back_button))                                # 回到清單
         self.assertTrue(page.adjust_view.isVisibleTo(w))
-        self.assertEqual(len(self.masks()), 6)
-        self.type(Qt.Key.Key_Z, qa.CTRL)
         self.assertEqual(len(self.masks()), 5)
+        self.type(Qt.Key.Key_Z, qa.CTRL)
+        self.assertEqual(len(self.masks()), 4)
 
     def test_gradients_and_the_brush_from_their_rows(self):
         w, page = self.w, self.page

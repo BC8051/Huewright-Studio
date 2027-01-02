@@ -14,9 +14,11 @@ import numpy as np
 from PySide6.QtCore import QEvent, QPoint, QRect, QSignalBlocker, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtGui import QIcon, QPainterPath
+from PySide6.QtWidgets import QCheckBox
 from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton,
                                QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
+from . import mask_people
 from .grade_choices import mask_shape, mask_type_icon
 from .i18n import set_text, set_tooltip, tr
 from .panel_widgets import Fold
@@ -74,6 +76,8 @@ QPushButton#MaskChip:hover { background: #3a3d42; color: #ffffff; }
 QLabel#MaskHead { font-size: 14px; font-weight: 600; color: #e4e4e4; }
 QFrame#MaskRule { background: #2c2e31; }
 QFrame#MaskDockMark { border: 2px solid #e2b27a; border-radius: 4px; background: rgba(226, 178, 122, 28); }
+QToolButton#MaskPerson { background: transparent; border: 0; border-radius: 6px; padding: 2px; color: #dcdee0; }
+QToolButton#MaskPerson:hover { background: #2a2c30; color: #ffffff; }
 QToolButton#MaskSwatch { border: 1px solid #50545a; border-radius: 9px; }
 QToolButton#MaskSwatch::menu-indicator { image: none; }
 '''
@@ -257,6 +261,95 @@ class TitleBar(QWidget):
                 self.panel.set_floating(False)
             else:
                 self.panel.remember()
+
+
+def round_picture(pixels, size=64, ring='#50545a'):
+    """A person's picture (uint8 RGB) in a circle, as the page shows him."""
+    pixels = np.ascontiguousarray(pixels)
+    h, w = pixels.shape[:2]
+    image = QImage(pixels.data, w, h, pixels.strides[0], QImage.Format.Format_RGB888).copy()
+    side = size * 2
+    pixmap = QPixmap(side, side)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    with QPainter(pixmap) as painter:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        circle = QPainterPath()
+        circle.addEllipse(3, 3, side - 6, side - 6)
+        painter.setClipPath(circle)
+        painter.drawImage(QRect(0, 0, side, side), image)
+        painter.setClipping(False)
+        painter.setPen(QPen(QColor(ring), 4))
+        painter.drawEllipse(3, 3, side - 6, side - 6)
+    pixmap.setDevicePixelRatio(2.)
+    return pixmap
+
+
+class PeopleRow(QWidget):
+    """所有人 and the persons of the photo, each a round picture with 人物 N under it."""
+
+    def __init__(self, page, chosen=False):
+        super().__init__()
+        self.page, self.marks = page, chosen
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setHorizontalSpacing(12)
+        self.grid.setVerticalSpacing(8)
+        self.everyone = self._button()
+        set_text(self.everyone, '所有人')
+        self.everyone.setAccessibleName('所有人')
+        icon = QPixmap(128, 128)
+        icon.fill(Qt.GlobalColor.transparent)
+        with QPainter(icon) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(QPen(QColor('#50545a'), 4))
+            painter.setBrush(QColor('#2a2c2f'))
+            painter.drawEllipse(3, 3, 122, 122)
+            painter.setPen(QPen(QColor('#dcdee0'), 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawEllipse(38, 34, 26, 26)
+            painter.drawArc(26, 66, 50, 44, 0, 180 * 16)
+            painter.drawEllipse(74, 42, 20, 20)
+            painter.drawArc(70, 70, 36, 36, 0, 100 * 16)
+        icon.setDevicePixelRatio(2.)
+        self.everyone.setIcon(QIcon(icon))
+        self.everyone.clicked.connect(lambda: page.open_person(None))
+        self.buttons = []
+        self._of = None
+        self.grid.addWidget(self.everyone, 0, 0)
+        self.grid.setColumnStretch(4, 1)
+
+    @staticmethod
+    def _button():
+        item = QToolButton()
+        item.setObjectName('MaskPerson')
+        item.setIconSize(QSize(64, 64))
+        item.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        item.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        item.setCursor(Qt.CursorShape.PointingHandCursor)
+        return item
+
+    def show_people(self, people, chosen):
+        key = tuple(id(person) for person in people), id(chosen) if self.marks else None, tr('人物')
+        if key == self._of:
+            return
+        self._of = key
+        for item in self.buttons:
+            self.grid.removeWidget(item)
+            item.hide()
+            item.setParent(None)
+            item.deleteLater()
+        self.buttons = []
+        for index, person in enumerate(people):
+            item = self._button()
+            name = f'{tr("人物")} {index + 1}'
+            item.setText(name)
+            item.setAccessibleName(name)
+            item.setIcon(QIcon(round_picture(person.picture, ring='#e2b27a' if self.marks and person is chosen else '#50545a')))
+            item.clicked.connect(lambda _=False, person=person: self.page.open_person(person))
+            self.buttons.append(item)
+            self.grid.addWidget(item, (index + 1) // 4, (index + 1) % 4)
+            item.show()
 
 
 class MaskRow(QFrame):
@@ -569,6 +662,9 @@ class MaskPage(QWidget):
         super().__init__()
         self.w = w = window
         self.adding = False             # 「＋ 新增遮罩」 was pressed: the page for a new mask, though there are masks
+        self.person = None              # the person whose page is open (mask_people.Found)
+        self._people = None             # (the photo's frame, its analysis, its persons | None while they are looked for | error)
+        self._person_tint = None        # (what it is of, the matte) of the person's page
         self._shot = None
         self._count = 0
         self._head_home = None          # where the graph and the capture line stand on the edit page
@@ -626,6 +722,8 @@ class MaskPage(QWidget):
 
         self.new_view = self._new_view()
         body.addWidget(self.new_view)
+        self.person_view = self._person_view()
+        body.addWidget(self.person_view)
         self.adjust_view = self._adjust_view()
         body.addWidget(self.adjust_view)
         body.addStretch(1)
@@ -718,22 +816,9 @@ class MaskPage(QWidget):
         self.people_note.setWordWrap(True)
         self.people_note.hide()
         box.addWidget(self.people_note)
-        self.people_row = QHBoxLayout()
-        self.people_row.setSpacing(14)
-        everyone = QToolButton()
-        everyone.setObjectName('MaskBig')
-        everyone.setText('所有人')
-        everyone.setAccessibleName('所有人')
-        everyone.setIcon(mask_type_icon('person'))
-        everyone.setIconSize(QSize(54, 40))
-        everyone.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        everyone.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        everyone.setCursor(Qt.CursorShape.PointingHandCursor)
-        everyone.clicked.connect(lambda: self.create('person'))
-        self.kind_buttons['person'] = self.everyone = everyone
-        self.people_row.addWidget(everyone)
-        self.people_row.addStretch(1)
-        box.addLayout(self.people_row)
+        self.people_row = PeopleRow(self)
+        self.kind_buttons['person'] = self.everyone = self.people_row.everyone
+        box.addWidget(self.people_row)
         self.new_note = QLabel('')
         self.new_note.setObjectName('Meta')
         self.new_note.setWordWrap(True)
@@ -758,10 +843,177 @@ class MaskPage(QWidget):
         self.sync()
 
     def show_list(self):
-        if self.adding:
+        if self.adding or self.person is not None:
             self.w._cancel_grade_tool()
-            self.adding = False
+            self.adding, self.person = False, None
             self.sync()
+            self.w._refresh_grade_overlay()
+
+    # --- 人物 --------------------------------------------------------------------------------------------------
+    def _person_view(self):
+        view = QWidget()
+        box = QVBoxLayout(view)
+        box.setContentsMargins(0, 4, 0, 0)
+        box.setSpacing(10)
+        title = QLabel('新增遮罩')
+        title.setObjectName('Heading')
+        box.addWidget(title)
+        self.person_row = PeopleRow(self, chosen=True)
+        box.addWidget(self.person_row)
+        self.whole_box = QCheckBox('整個人')
+        self.whole_box.setChecked(True)
+        box.addWidget(self.whole_box)
+        box.addWidget(rule())
+        self.part_boxes = {}
+        for name, title in mask_people.PARTS:
+            item = self.part_boxes[name] = QCheckBox(title)
+            box.addWidget(item)
+        self.parts_rule = rule()
+        box.addWidget(self.parts_rule)
+        self.all_box = QCheckBox('全選')
+        box.addWidget(self.all_box)
+        for item in (self.whole_box, self.all_box, *self.part_boxes.values()):
+            item.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            item.clicked.connect(lambda _=False, item=item: self._part_ticked(item))
+        self.person_note = QLabel('')
+        self.person_note.setObjectName('Meta')
+        self.person_note.setWordWrap(True)
+        box.addWidget(self.person_note)
+        ends = QHBoxLayout()
+        ends.addStretch(1)
+        self.cancel_button = plain('取消', 'MaskSmall', self.leave_person)
+        self.make_button = plain('建立', 'MaskSmall', self.make_person)
+        self.make_button.setObjectName('Primary')
+        ends.addWidget(self.cancel_button)
+        ends.addWidget(self.make_button)
+        box.addLayout(ends)
+        return view
+
+    def find_people(self):
+        """The persons of the photo are looked for, once, in the background, when the page for a new mask is shown."""
+        w = self.w
+        shot = w.current
+        if shot is None or shot.photo is None or not self.shown():
+            return
+        source = shot.photo
+        if self._people is not None and self._people[0] is source:
+            return
+        self._people = source, shot.analysis, None
+        analysis, image = shot.analysis, source.image
+
+        def done(output, error):
+            if self._people is None or self._people[0] is not source:
+                return
+            self._people = (source, None, error or '無法辨識人物') if error or output is None else (source, *output)
+            self.sync()
+        w._job(lambda _status: mask_people.persons(image, analysis), done, busy=False)
+
+    def people(self):
+        """The persons of the photo that is shown: a tuple, None while they are looked for, or a text (why not)."""
+        shot = self.w.current
+        held = self._people
+        if shot is None or shot.photo is None or held is None or held[0] is not shot.photo:
+            return None
+        return held[2]
+
+    def open_person(self, person):
+        if person is None:                  # 所有人
+            self.person = None
+            self.create('person')
+            return
+        self.w._cancel_grade_tool()
+        self.person = person
+        with QSignalBlocker(self.whole_box), QSignalBlocker(self.all_box):
+            self.whole_box.setChecked(True)
+            self.all_box.setChecked(False)
+        for item in self.part_boxes.values():
+            with QSignalBlocker(item):
+                item.setChecked(False)
+        self.sync()
+        self._tint_person()
+
+    def leave_person(self):
+        self.person, self._person_tint = None, None
+        self.sync()
+        self.w._refresh_grade_overlay()
+
+    def chosen_parts(self):
+        """() for 整個人, else the parts that are ticked."""
+        if self.whole_box.isChecked():
+            return ()
+        return tuple(name for name, item in self.part_boxes.items() if item.isChecked() and not item.isHidden())
+
+    def _part_ticked(self, item):
+        offered = [box for name, box in self.part_boxes.items() if self.person is not None and name in self.person.parts]
+        if item is self.all_box:
+            for box in offered:
+                box.setChecked(self.all_box.isChecked())
+            self.whole_box.setChecked(not self.all_box.isChecked() or not offered)
+        elif item is self.whole_box:
+            if self.whole_box.isChecked():
+                for box in (*offered, self.all_box):
+                    box.setChecked(False)
+            elif not any(box.isChecked() for box in offered):
+                self.whole_box.setChecked(True)         # (something is always selected)
+        else:
+            ticked = [box.isChecked() for box in offered]
+            self.whole_box.setChecked(not any(ticked))
+            self.all_box.setChecked(all(ticked))
+        self._tint_person()
+
+    def _tint_person(self):
+        """What would be selected is shown on the photo in the colour of 顯示遮罩, at once."""
+        w, person = self.w, self.person
+        held = self._people
+        if person is None or held is None or not isinstance(held[2], tuple):
+            return
+        source, analysis, _ = held
+        parts = self.chosen_parts()
+        key = source, person, parts
+
+        def done(output, error):
+            if self.person is not person or self.chosen_parts() != parts or error or output is None:
+                return
+            self._person_tint = key, output
+            w._refresh_grade_overlay()
+        if self._person_tint is not None and self._person_tint[0] == key:
+            w._refresh_grade_overlay()
+        else:
+            image = source.image
+            w._job(lambda _status: mask_people.matte(image, analysis, person, parts), done, busy=False)
+
+    def person_cover(self, size):
+        """For `_refresh_grade_overlay`: what the person's page shows on the photo, as it takes a coverage (what it is of,
+        the objects it is made of, how it is made), or None."""
+        held = self._person_tint
+        shot = self.w.current
+        if (self.person is None or held is None or held[0][1] is not self.person or shot is None or shot.photo is None
+                or held[0][0] is not shot.photo):
+            return None
+        matte, warp = held[1], self.w.display_warp
+        h, w = size
+
+        def cover():
+            import cv2
+            opacity = cv2.resize(matte, (w, h), interpolation=cv2.INTER_LINEAR)
+            return opacity if warp is None else warp.apply(opacity)
+        return ('person', held[0][2]), (matte, warp), cover
+
+    def make_person(self):
+        w, person = self.w, self.person
+        shot = w.current
+        if person is None or shot is None or shot.photo is None or len(shot.optics.masks) >= 12:
+            return
+        people = self.people()
+        number = people.index(person) if isinstance(people, tuple) and person in people else person.number
+        mask = mask_people.mask_for(person, self.chosen_parts(), number)
+        if mask is None:
+            return
+        self.person, self._person_tint, self.adding = None, None, False
+        masks = (*shot.optics.masks, mask)
+        if self._set('建立人物遮罩', masks, len(masks) - 1):
+            w.show_light_range.setChecked(True)
+        self.sync()
 
     # --- the chosen component and the chosen mask ------------------------------------------------------------
     def _adjust_view(self):
@@ -984,7 +1236,7 @@ class MaskPage(QWidget):
                 for index, layout, widget in self._head_home:
                     layout.insertWidget(index, widget)
                 self._head_home = None
-            self.adding = False
+            self.adding, self.person = False, None
         w._update_active_group()
         self.place()
 
@@ -992,7 +1244,9 @@ class MaskPage(QWidget):
         """Esc with no tool in hand: from the page for a new mask back to the list; from the list back to the edit page."""
         if not self.shown() or self.w.gallery_open:
             return False
-        if self.adding and self.w.current is not None and self.w.current.optics.masks:
+        if self.person is not None:
+            self.leave_person()
+        elif self.adding and self.w.current is not None and self.w.current.optics.masks:
             self.show_list()
         else:
             self.w._change_page(1)
@@ -1012,14 +1266,38 @@ class MaskPage(QWidget):
         elif len(masks) > self._count:
             self.adding = False         # (the one asked for is there)
         self._count = len(masks)
-        view = 'new' if not masks or self.adding else 'list'
+        if self.person is not None and (shot is None or self._people is None or self._people[0] is not shot.photo):
+            self.person = None          # (another photo, or this one developed again)
+        view = 'person' if self.person is not None else 'new' if not masks or self.adding else 'list'
         self.view = view
         self.new_view.setVisible(view == 'new')
+        self.person_view.setVisible(view == 'person')
+        if view == 'new':
+            self.find_people()
+        people = self.people()
+        found = isinstance(people, tuple)
+        for row in (self.people_row, self.person_row):
+            row.show_people(people if found else (), self.person)
+        # Nothing of 人物 where there is nobody; a line while they are looked for.
+        self.people_title.setVisible(people is None or bool(people))
+        set_text(self.people_note, '正在尋找照片裡的人物…' if people is None else people if isinstance(people, str) else '')
+        self.people_note.setVisible(bool(self.people_note.text()))
+        self.people_row.setVisible(found and bool(people))
+        if view == 'person':
+            offered = self.person.parts
+            for name, item in self.part_boxes.items():
+                item.setVisible(name in offered)
+            self.parts_rule.setVisible(bool(offered))
+            self.all_box.setVisible(bool(offered))
+            set_text(self.person_note, '' if offered else '這一版還不能分開選取這個人的臉、頭髮或衣服，會選取整個人。')
+            self.person_note.setVisible(not offered)
+            self.make_button.setEnabled(bool(shot is not None and shot.photo is not None and len(masks) < 12))
         self.adjust_view.setVisible(view == 'list')
         self.back_button.setVisible(bool(masks))
         ready = bool(shot is not None and shot.photo is not None and len(masks) < 12)
         for control in self.kind_buttons.values():
             control.setEnabled(ready)
+        self.people_row.setEnabled(ready)
         set_text(self.new_note, '' if shot is None or len(masks) < 12 else '一張照片最多 12 個遮罩。')
         self.new_note.setVisible(bool(self.new_note.text()))
         self.list_panel.sync(masks)
@@ -1069,4 +1347,5 @@ class MaskPage(QWidget):
 
     def retranslate(self):
         self.list_panel._signature = None       # (the names the program gave are in the language chosen)
+        self.people_row._of = self.person_row._of = None
         self.sync()
