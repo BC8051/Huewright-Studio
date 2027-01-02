@@ -3139,7 +3139,10 @@
     "筆刷選取": "Brush select",
     "框選": "Rectangle select",
     "沒有選到東西，請再刷一次或框大一點。": "Nothing was selected. Brush again or drag a larger rectangle.",
-    "選取物件…": "Selecting the object…"
+    "選取物件…": "Selecting the object…",
+    "建立物件遮罩": "Create Object Mask",
+    "物件選取": "Object selection",
+    "開啟模型庫": "Open Model Library"
   },
   "zh-Hans": {
     "RAW Lab · Native C++ CPU": "RAW Lab · 原生 C++ CPU",
@@ -6281,6 +6284,9 @@
     "筆刷選取": "笔刷选取",
     "框選": "框选",
     "沒有選到東西，請再刷一次或框大一點。": "没有选到东西，请再刷一次或框大一点。",
-    "選取物件…": "选取物件…"
+    "選取物件…": "选取物件…",
+    "建立物件遮罩": "建立物件蒙版",
+    "物件選取": "物件选取",
+    "開啟模型庫": "打开模型库"
   }
 }

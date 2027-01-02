@@ -171,7 +171,8 @@ LOOK_QUIET_MOST = 4800
 GUARD_CONTROLS = (('strength', '全局追色強度'), ('protection', '區域保護強度'), ('person', '人物及膚色'),
                   ('hair', '頭髮'), ('clothes', '衣物'), ('sky', '天空'), ('vegetation', '植被'),
                   ('neutral', '中性灰'), ('dark', '深色'), ('saturated', '高飽和材質'))
-LOCAL_MASK_LABELS = {'linear': '線性漸層', 'radial': '放射漸層', 'brush': '筆刷', **AI_MASK_LABELS}
+LOCAL_MASK_LABELS = type(AI_MASK_LABELS)({'linear': '線性漸層', 'radial': '放射漸層', 'brush': '筆刷', **AI_MASK_LABELS})
+LOCAL_MASK_LABELS.open = AI_MASK_LABELS.open        # 3.3: the kinds that name what they select (a person, a colour, a thing)
 # 2.8: what a component does to the mask it belongs to, and the sign it has in the list of components
 MASK_PART_MODE_LABELS = (('add', '加入', '＋'), ('subtract', '減去', '－'), ('intersect', '相交', '∩'))
 RESET_PHOTO_TITLE = '重設所有設定'
