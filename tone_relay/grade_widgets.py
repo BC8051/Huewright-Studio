@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import (QColor, QConicalGradient, QImage, QPainter, QPen, QRadialGradient)
+from PySide6.QtGui import (QColor, QConicalGradient, QImage, QPainter, QPen, QPolygonF, QRadialGradient)
 from PySide6.QtWidgets import QWidget
 
 from .i18n import tr
@@ -80,6 +80,24 @@ def _grid(painter, box):
 def _graph(painter, box, x, y, color, weight=1.):
     painter.setPen(QPen(QColor(color), weight))
     painter.drawPolyline([_pixel((a, b), box) for a, b in zip(x, y)])
+
+
+# 3.3: what lies under each curve of an RGB histogram is filled with a dark tint of its channel and the three are
+# ADDED: the three tints sum to a neutral grey, two of them to their mix (red + green: olive yellow …), as
+# Lightroom draws its histogram. One polygon a channel; nothing is worked out for the overlaps.
+HISTOGRAM_FILLS = ((60, 16, 16), (16, 60, 16), (16, 16, 60))
+
+
+def fill_curves(painter, curves, base, fills=HISTOGRAM_FILLS):
+    """Fill under each of `curves` (lists of QPointF, left to right) down to the row `base`, added together."""
+    painter.save()
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)      # the line drawn on top is the smooth edge
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
+    for points, fill in zip(curves, fills):
+        painter.setBrush(QColor(*fill))
+        painter.drawPolygon(QPolygonF([QPointF(points[0].x(), base), *points, QPointF(points[-1].x(), base)]))
+    painter.restore()
 
 
 class CurveEditor(QWidget):
@@ -386,5 +404,8 @@ class ColorScopes(QWidget):
             counts = np.sqrt(self.data.histogram[:, ::2])
             counts /= max(1., counts.max())
             x = np.linspace(0, 1, counts.shape[1])
-            for curve, color in zip(counts, CURVE_COLORS[2:]):
-                _graph(painter, box, x, curve * .96, color, 1.55)
+            curves = [[_pixel((a, b), box) for a, b in zip(x, curve * .96)] for curve in counts]
+            fill_curves(painter, curves, box.bottom())
+            for points, color in zip(curves, CURVE_COLORS[2:]):
+                painter.setPen(QPen(QColor(color), 1.55))
+                painter.drawPolyline(points)
