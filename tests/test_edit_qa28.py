@@ -264,8 +264,7 @@ class Escape(Driven):
         self.type(Qt.Key.Key_Escape)
         self.assertFalse(canvas.pick_color or w.neutral_button.isChecked())
         w._open_fine('mask')
-        w.light_kind.setCurrentIndex(w.light_kind.findData('brush'))
-        self.click(self.place(w.add_light_button))
+        self.click(self.place(w.mask_page.kind_buttons['brush']))       # (3.3: the row 筆刷 of the mask page)
         self.assertEqual(canvas.brush, 'light')
         self.type(Qt.Key.Key_Escape)
         self.assertIsNone(canvas.brush)
@@ -922,8 +921,8 @@ class Texts(Driven):
 
     def test_the_tool_search_finds_the_tools_by_what_they_do(self):
         w = self.w
-        for word, page, open_section in (('裁切', 8, None), ('upright', 8, None), ('旋轉', 8, None), ('漸層', 1, 'mask'),
-                                         ('筆刷', 1, 'mask'), ('暗角', 1, 'effects'), ('色輪', 1, 'grading'),
+        for word, page, open_section in (('裁切', 8, None), ('upright', 8, None), ('旋轉', 8, None), ('漸層', 9, None),
+                                         ('筆刷', 9, None), ('暗角', 1, 'effects'), ('色輪', 1, 'grading'),
                                          ('銳利化', 1, 'detail'), ('陰影', 1, 'light')):
             keys_found = [tool.key for tool in matching_tools(word)]
             wanted = next(key for key in keys_found if key not in ('rays', 'brush', 'heal'))

@@ -130,9 +130,9 @@ class Rails(unittest.TestCase):
         for key, text, page in TOOLS:
             self.assertIn(key, ICONS)
             self.assertFalse(icon_path(key).isEmpty())
-            self.assertIn(page, range(9))
+            self.assertIn(page, range(10))
             self.assertTrue(text)
-        self.assertEqual(sorted({page for _, _, page in TOOLS}), list(range(9)))   # every page is reachable
+        self.assertEqual(sorted({page for _, _, page in TOOLS}), list(range(10)))   # every page is reachable
         for key, _ in SOURCES:
             self.assertFalse(icon_path(key).isEmpty())
 
@@ -195,12 +195,17 @@ class Editor(unittest.TestCase):
                 self.assertEqual(win.pages.currentIndex(), page, key)
                 self.assertTrue(win.tool_rail.buttons[key].isChecked(), key)
                 self.assertTrue(win.nav.button(page).isChecked(), key)
+            # 3.3: the masks have a page of their own; its button again leaves it for the edit page, as in Lightroom.
             win.tool_rail.buttons['mask'].click()
-            self.assertTrue(win.fine_folds['mask'].expanded)
+            self.assertIs(win.pages.currentWidget(), win.mask_page)
+            win.tool_rail.buttons['mask'].click()
+            self.assertEqual(win.pages.currentIndex(), 1)
+            self.assertTrue(win.tool_rail.buttons['edit'].isChecked() and win.editor_panel.isVisible())
             # The open tool's button puts the panel away and brings it back.
-            win.tool_rail.buttons['mask'].click()
+            win.tool_rail.buttons['optics'].click()
+            win.tool_rail.buttons['optics'].click()
             self.assertFalse(win.editor_panel.isVisible())
-            win.tool_rail.buttons['mask'].click()
+            win.tool_rail.buttons['optics'].click()
             self.assertTrue(win.editor_panel.isVisible())
             win.left_rail.buttons['folders'].click()
             self.assertTrue(win.folder_panel.isVisible())

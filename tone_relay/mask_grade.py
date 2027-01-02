@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 from .color import (GAMUT_INSIDE, GAMUT_MARGIN, LAB, LAB_INV, LMS, LMS_INV, Color, GradeWheel, _grade_wheels, channel_max,
-                    channel_min)
+                    channel_min, smoothstep)
 
 DETAILS = ('texture', 'clarity')
 WHEELS = (GradeWheel(),) * 4
@@ -21,6 +21,10 @@ _STEPS = 32768                  # of lightness: a step is less than a code of 16
 
 def graded(mask):
     return any(wheel.saturation or wheel.luminance for wheel in mask.wheels)
+
+
+def toned(mask):
+    return bool(mask.whites or mask.blacks)
 
 
 def added(mask):
@@ -106,6 +110,78 @@ def grade(linear, masks, covers):
         result[outside] += (held - result[outside]) * np.minimum(over[outside] / GAMUT_MARGIN, 1.)[:, None]
     if whole:
         return result.reshape(linear.shape)
+    linear[where] = result
+    return linear
+
+
+def _in_range(lab, rgb, result):
+    """`result` (linear light made of `lab`) brought into the range `rgb` had, as `grade` does it: less chroma, the same
+    lightness and hue."""
+    top, low = np.maximum(channel_max(rgb), 1.), np.minimum(channel_min(rgb), 0.)
+    over = np.maximum(channel_max(result) - top, low - channel_min(result))
+    outside = over > GAMUT_INSIDE
+    if outside.any():
+        held = _less_chroma(lab[outside], low[outside] - GAMUT_INSIDE, top[outside] + GAMUT_INSIDE)
+        result[outside] += (held - result[outside]) * np.minimum(over[outside] / GAMUT_MARGIN, 1.)[:, None]
+    return result
+
+
+def turn(linear, masks, covers):
+    """`linear` with the masks' 色相: every colour turned round the colour circle of OKLab by the degrees of the masks that
+    cover it (lightness and chroma stay). The array itself may be changed."""
+    degrees = None
+    for mask, cover in zip(masks, covers):
+        if mask.hue:
+            degrees = cover * (mask.hue * 100.) if degrees is None else degrees + cover * (mask.hue * 100.)
+    if degrees is None:
+        return linear
+    where = degrees != 0
+    if not where.any():
+        return linear
+    rgb = linear[where]
+    lab = _to_lab(rgb)
+    angle = np.radians(np.clip(degrees[where], -360., 360.))
+    cos, sin = np.cos(angle), np.sin(angle)
+    a, b = lab[:, 1].copy(), lab[:, 2]
+    lab[:, 1] = a * cos - b * sin
+    lab[:, 2] = a * sin + b * cos
+    linear[where] = _in_range(lab, rgb, _to_linear(lab))
+    return linear
+
+
+def tone(linear, masks, covers):
+    """`linear` with the masks' 白色 and 黑色: what the sliders of the whole photo do to the lightness of a colour
+    (`color.build_cube`: the same two terms, the same order), here by as much as the masks cover the pixel. Light above
+    white stays above it. The array itself may be changed."""
+    whites = blacks = None
+    for mask, cover in zip(masks, covers):
+        if mask.whites:
+            whites = cover * mask.whites if whites is None else whites + cover * mask.whites
+        if mask.blacks:
+            blacks = cover * mask.blacks if blacks is None else blacks + cover * mask.blacks
+    if whites is None and blacks is None:
+        return linear
+    where = (whites != 0) if blacks is None else (blacks != 0) if whites is None else (whites != 0) | (blacks != 0)
+    if not where.any():
+        return linear
+    rgb = linear[where]
+    lab = _to_lab(rgb)
+    light = lab[:, 0]
+    before = light.copy()
+    if whites is not None:
+        light += np.clip(whites[where], -2., 2.) * .15 * smoothstep(.53, .99, light)
+    if blacks is not None:
+        light += np.clip(blacks[where], -2., 2.) * .14 * (1 - smoothstep(.02, .49, light))
+    np.clip(light, 0., np.maximum(before, 1.), out=light)
+    top, low = np.maximum(channel_max(rgb), 1.), np.minimum(channel_min(rgb), 0.)
+    result = _to_linear(lab)
+    # Into the range as `grade` does it. A colour made lighter may be one no display has; one made darker never is,
+    # but black itself must not go below nothing.
+    over = np.maximum(channel_max(result) - top, low - channel_min(result))
+    outside = over > GAMUT_INSIDE
+    if outside.any():
+        held = _less_chroma(lab[outside], low[outside] - GAMUT_INSIDE, top[outside] + GAMUT_INSIDE)
+        result[outside] += (held - result[outside]) * np.minimum(over[outside] / GAMUT_MARGIN, 1.)[:, None]
     linear[where] = result
     return linear
 

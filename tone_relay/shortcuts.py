@@ -396,7 +396,7 @@ class LightroomCommands:
     def _take_up_waiting_tool(self, shot):
         """The photo is there: the tool whose key was pressed meanwhile (see `_with_photo`)."""
         waiting, self.tool_waiting = self.tool_waiting, None
-        if waiting is not None and waiting[0] is shot and self.current is shot and self.pages.currentIndex() == 1:
+        if waiting is not None and waiting[0] is shot and self.current is shot and self.pages.currentIndex() in (1, 9):
             waiting[1]()
 
     def _new_mask(self, kind):
@@ -407,7 +407,8 @@ class LightroomCommands:
         index = self.light_kind.findData(kind)
         if index >= 0:
             self.light_kind.setCurrentIndex(index)
-        self._click(self.add_light_button)
+        if self.add_light_button.isEnabled() and self.mask_page.shown():   # (3.3: the button itself is out of sight)
+            self._arm_light_mask(not self.add_light_button.isChecked(), False)
 
     def _white_balance_tool(self):
         """Lightroom's W, wherever the panel is: the picker is a button of 顏色, and with that section closed or

@@ -274,6 +274,19 @@ def _mask_parts(value):
 MASK_ADDED = {**dict.fromkeys(mask_grade.DETAILS, 0.), 'wheels': tuple(asdict(wheel) for wheel in mask_grade.WHEELS)}
 
 
+# And with the mask page of 3.3 (mask_page.py): its name, the eye, 總量, 白色 and 黑色, the whole of it turned round.
+MASK_PAGE_ADDED = dict(name='', hidden=False, amount=1., whites=0., blacks=0., flipped=False, hue=0.)
+MASK_ADDED.update(MASK_PAGE_ADDED)
+
+
+def _mask_page_added(data):
+    name = data.get('name')
+    return dict(name=name[:60] if isinstance(name, str) else '', hidden=data.get('hidden') is True,
+                flipped=data.get('flipped') is True, amount=_bounded(data.get('amount'), 1., (0., 2.)),
+                whites=_bounded(data.get('whites'), 0., (-1., 1.)), blacks=_bounded(data.get('blacks'), 0., (-1., 1.)),
+                hue=_bounded(data.get('hue'), 0., (-1.8, 1.8)))
+
+
 def _mask_added(data):
     """Those settings of a stored mask; the default for one that is not there or makes no sense."""
     wheels, limits = data.get('wheels'), {'hue': (0., 359.), 'saturation': (-1., 1.), 'luminance': (-1., 1.)}
@@ -282,7 +295,8 @@ def _mask_added(data):
                        for wheel in wheels)
     else:
         wheels = mask_grade.WHEELS
-    return dict(wheels=wheels, **{key: _bounded(data.get(key), 0., (-1., 1.)) for key in mask_grade.DETAILS})
+    return dict(wheels=wheels, **{key: _bounded(data.get(key), 0., (-1., 1.)) for key in mask_grade.DETAILS},
+                **_mask_page_added(data))
 
 
 def _load_grade(data):
@@ -323,6 +337,8 @@ def _load_grade(data):
 # lens 2: auto_focus / falloff / subject_select / grain (2.4.1 development)
 # masks 2: a mask of brush strokes, and masks with components added, subtracted or intersected (2.8)
 # masks 3: 紋理, 清晰度 and 色彩分級 of a mask (mask_grade.py); an earlier build leaves them out
+# masks 4: a mask that is hidden or turned round as a whole, its 總量, 白色, 黑色 and 色相 (mask_page.py); an earlier build
+#   shows a hidden mask, and leaves the others out (a name alone needs no level: nothing is drawn by it)
 # portrait 2: retouched with the corrected steps (`Retouch.method`); an earlier build shows its own
 # lighting 2: the lamps of version 2 (relight2.py)
 # eye_veins 1: 眼白血絲 (eye_veins.py); an earlier build leaves them
@@ -338,7 +354,7 @@ def _load_grade(data):
 # colour_mist 1: 藍柔, 橘柔 and 綠柔 (colour_mist.py); an earlier build draws 黑柔擴散 of the same strength
 # people 1: settings of single persons, or a match on one person (one_person.py); an earlier build leaves them out, and lays
 #   that match on everybody
-FEATURES = {'lens': 2, 'masks': 3, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
+FEATURES = {'lens': 2, 'masks': 4, 'portrait': RETOUCH_METHOD, 'lighting': 2, 'look': 2, 'glow': glow2.VERSION, 'match': 2,
             'eye_veins': 1, 'selections': denoise_order.VERSION, 'lens_manual': 1, 'lens_profile': 1, 'camera_colours': 1,
             'people': 1, 'face_form': 1, 'sky': 1, 'scene_effects': 1, 'eye_look': 1, 'colour_mist': 1}
 
@@ -352,6 +368,8 @@ def feature_levels(state):
         levels['masks'] = 2
     if any(mask.texture or mask.clarity or mask_grade.graded(mask) for mask in state.optics.masks):
         levels['masks'] = 3
+    if any(mask.hidden or mask.flipped or mask.amount != 1. or mask.whites or mask.blacks or mask.hue for mask in state.optics.masks):
+        levels['masks'] = 4
     if state.portrait.method > 1 and needs_method(state.portrait, state.strokes):
         levels['portrait'] = state.portrait.method
     if state.optics.light_model != 1:

@@ -410,10 +410,10 @@ class CropCommands:
     def _mask_has_keys(self):
         """The mask brush is in hand, or what was touched last is the list of masks or, on the photo, a gradient that
         shows its handles."""
-        if self.gallery_open or self._active_light_mask() is None or self.pages.currentIndex() != 1:
+        if self.gallery_open or self._active_light_mask() is None or not self.mask_page.shown():
             return False
         held = QApplication.focusWidget()
-        return (self.canvas.brush == 'light' or held is not None and held in (self.light_picker, self.light_parts)
+        return (self.canvas.brush == 'light' or self.mask_page.has_keys()
                 or held is self.canvas and self.canvas.light_outline is not None)
 
     def _sync_geometry_controls(self):

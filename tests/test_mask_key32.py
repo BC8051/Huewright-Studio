@@ -51,7 +51,7 @@ def fresh(w):
         return QImage()
     rgba = np.zeros((h, w_, 4), np.uint8)
     if opacity is not None:
-        rgba[..., :3] = (52, 211, 178)
+        rgba[..., :3] = w.mask_tint          # (3.3: the colour is a choice of the mask page)
         rgba[..., 3] = (np.clip(opacity, 0, 1) * 130).astype(np.uint8)
     if warning:
         rgba[np.all(w.preview_pixels == 0, axis=2)] = (71, 113, 255, 195)
