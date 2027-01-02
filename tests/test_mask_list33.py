@@ -359,18 +359,19 @@ class ListOperations(Page):
     def test_duplicate_invert_and_duplicate_inverted(self):
         w = self.w
         self.menu(0, '複製')
-        self.assertEqual(self.names(), ['遮罩 1', '遮罩 1 複本', '遮罩 3'])       # (a mask without a name is called by its place)
-        self.assertEqual(self.masks()[1], replace(self.masks()[0], name='遮罩 1 複本'))
+        # (owner 2027-01-02: a mask keeps the number it was made with; the copy gets the next free one: test_mask_numbers33)
+        self.assertEqual(self.names(), ['遮罩 1', '遮罩 3', '遮罩 2'])
+        self.assertEqual(self.masks()[1], replace(self.masks()[0], number=3))
         self.assertEqual(w.light_picker.currentRow(), 1)
         self.menu(2, '反轉')                                          # a single shape: as 反轉 of its shape
         self.assertEqual((self.masks()[2].inverted, self.masks()[2].flipped), (True, False))
         self.assertTrue(w.invert_light.isChecked())
         self.menu(2, '反轉')
-        self.assertEqual(self.masks()[2], RADIAL)
+        self.assertEqual(self.masks()[2], replace(RADIAL, number=2))
         self.put(replace(LEFT_HALF, exposure=1., parts=(MaskPart('radial', 'subtract', (.2, .5), (.3, .7)),)))
         before = self.masks()[0].coverage((60, 90))
         self.menu(0, '複製並反轉')
-        self.assertEqual(self.names(), ['遮罩 1', '遮罩 1 複本'])
+        self.assertEqual(self.names(), ['遮罩 1', '遮罩 2'])
         copy = self.masks()[1]
         self.assertTrue(copy.flipped and not copy.inverted and copy.exposure == 1.)
         np.testing.assert_allclose(copy.coverage((60, 90)), 1 - before, atol=1e-6)
@@ -398,7 +399,7 @@ class ListOperations(Page):
         self.assertEqual([(part.kind, part.mode) for part in self.masks()[0].parts], [('bright_range', 'intersect')])
         self.menu(0, '刪除')
         self.assertEqual([mask.kind for mask in self.masks()], ['radial'])
-        self.assertEqual(self.names(), ['遮罩 1'])
+        self.assertEqual(self.names(), ['遮罩 2'])                    # (deleting does not renumber)
         self.type(Qt.Key.Key_Z, qa.CTRL)
         self.assertEqual(len(self.masks()), 2)
 

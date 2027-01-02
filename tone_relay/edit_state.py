@@ -282,13 +282,14 @@ MASK_ADDED = {**dict.fromkeys(mask_grade.DETAILS, 0.), 'wheels': tuple(asdict(wh
 
 
 # And with the mask page of 3.3 (mask_page.py): its name, the eye, 總量, 白色 and 黑色, the whole of it turned round.
-MASK_PAGE_ADDED = dict(name='', hidden=False, amount=1., whites=0., blacks=0., flipped=False, hue=0.)
+MASK_PAGE_ADDED = dict(name='', hidden=False, amount=1., whites=0., blacks=0., flipped=False, hue=0., number=0)
 MASK_ADDED.update(MASK_PAGE_ADDED)
 
 
 def _mask_page_added(data):
-    name = data.get('name')
-    return dict(name=name[:60] if isinstance(name, str) else '', hidden=data.get('hidden') is True,
+    name, number = data.get('name'), data.get('number')
+    number = number if type(number) is int and 0 < number <= 9999 else 0        # (mask_numbers.py: 0 is "its place")
+    return dict(number=number, name=name[:60] if isinstance(name, str) else '', hidden=data.get('hidden') is True,
                 flipped=data.get('flipped') is True, amount=_bounded(data.get('amount'), 1., (0., 2.)),
                 whites=_bounded(data.get('whites'), 0., (-1., 1.)), blacks=_bounded(data.get('blacks'), 0., (-1., 1.)),
                 hue=_bounded(data.get('hue'), 0., (-1.8, 1.8)))

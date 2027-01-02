@@ -79,6 +79,7 @@ from .film import BUILTINS, CATEGORIES, PAPERS, Film, import_preset, preset_file
 from .film_negative import Negative
 from .grade_choices import HueSwatches, MaskThumbnails, mask_shape, mask_type_icon
 from .mask_page import MASK_PAGE, MaskPage
+from . import mask_numbers
 from .group_view import Groups
 from .grade_widgets import ColorScopes, ColorWheel, CurveEditor, ScopeData
 from . import file_dialogs, former_name, one_window, scene
@@ -7533,6 +7534,8 @@ class MainWindow(LightroomCommands, CropCommands, HistoryPanel, Albums, OpenRule
             values['optics'] = glow2.settled(values.get('optics', shot.optics), values.get('film', shot.film),
                                              began.get('optics', shot.optics), began.get('film', shot.film), shot.optics)
             values['optics'] = denoise_order.settled(values['optics'], began.get('optics', shot.optics))
+            if values['optics'].masks is not shot.optics.masks:     # 3.3: a mask keeps the number it was made with
+                values['optics'] = replace(values['optics'], masks=mask_numbers.settled(values['optics'].masks, shot.optics.masks))
         change = PhotoChange.apply(shot, **values)
         if change is None:
             return False

@@ -526,6 +526,7 @@ class LightMask:
     blacks: float = 0.
     flipped: bool = False           # the whole of it turned round, components and all (`inverted` is its own shape's)
     hue: float = 0.                 # 色相: every colour turned round the colour circle, in hundreds of degrees (-1.8 to 1.8)
+    number: int = 0                 # 3.3: the number it was made with (mask_numbers.py); 0: its place in the list, as before
 
     @property
     def is_ai(self):

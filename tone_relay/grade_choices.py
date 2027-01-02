@@ -183,7 +183,7 @@ class MaskThumbnails(QListWidget):
                 self.takeItem(self.count() - 1)
             del self._cached[len(masks):]
             for slot, mask in enumerate(masks):
-                name = f'{tr(labels[mask.kind])} {slot + 1}'
+                name = f'{tr(labels[mask.kind])} {getattr(mask, "number", 0) or slot + 1}'       # (3.3: mask_numbers.py)
                 lost = bool(set(mask.ai_kinds) & mattes.get('_lost', frozenset()))
                 if lost:                    # (3.0: made by the coarser network, the fine model is damaged or gone)
                     name += ' ⚠️'

@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (QApplication, QFrame, QGridLayout, QHBoxLayout, Q
 
 from . import colour_range, mask_people, people_select
 from .grade_choices import mask_shape, mask_type_icon
+from .mask_numbers import number_of
 from .i18n import set_text, set_tooltip, tr
 from .panel_widgets import Fold
 from .widgets import Knob
@@ -201,12 +202,13 @@ def kind_label(window, kind):
     return tr(window.mask_labels.get(kind) or kind)
 
 
-def default_name(row):
-    return f'{tr("遮罩")} {row + 1}'
+def default_name(mask, row):
+    """遮罩 N: the number it was made with (mask_numbers.py), which is its place for a mask that says nothing else."""
+    return f'{tr("遮罩")} {number_of(mask, row)}'
 
 
 def shown_name(mask, row):
-    return getattr(mask, 'name', '') or default_name(row)
+    return getattr(mask, 'name', '') or default_name(mask, row)
 
 
 def coverage_picture(mask, mattes, shape, size=THUMB):
@@ -549,7 +551,7 @@ class MaskListPanel(QFrame):
         lost = w.display_ai_mattes.get('_lost', frozenset())
         people = self.page.people()
         signature = (id(w.current), row, part, id(people) if isinstance(people, tuple) else None, tuple(
-            (mask.kind if not colour_range.is_kind(mask.kind) else 'colour', getattr(mask, 'name', ''),
+            (mask.kind if not colour_range.is_kind(mask.kind) else 'colour', getattr(mask, 'name', ''), mask.number,
              getattr(mask, 'hidden', False),
              tuple((one.kind if not colour_range.is_kind(one.kind) else 'colour', one.mode) for one in mask.parts),
              bool(set(mask.ai_kinds) & lost)) for mask in masks))
@@ -766,7 +768,7 @@ class Pins(QObject):
             place = pin_place(mask, mattes) if row != chosen else None
             if place is not None and 0 <= place[0] <= 1 and 0 <= place[1] <= 1:
                 found.append((row, QPoint(round(box.x() + place[0] * box.width()) - self.SIDE // 2,
-                                          round(box.y() + place[1] * box.height()) - self.SIDE // 2), mask.hidden))
+                                          round(box.y() + place[1] * box.height()) - self.SIDE // 2), number_of(mask, row)))
         return found
 
     def place(self):
@@ -782,11 +784,11 @@ class Pins(QObject):
                                'QToolButton#MaskPin:hover { border-color: #e2b27a; color: #ffdbad; }')
             item.clicked.connect(lambda _=False, item=item: self.page.list_panel.choose(item.row))
             self.items.append(item)
-        for item, (row, point, hidden) in zip(self.items, wanted):
+        for item, (row, point, number) in zip(self.items, wanted):
             item.row = row
-            if item.text() != str(row + 1):
-                item.setText(str(row + 1))
-                item.setAccessibleName(f'{tr("遮罩")} {row + 1}')
+            if item.text() != str(number):
+                item.setText(str(number))
+                item.setAccessibleName(f'{tr("遮罩")} {number}')
             if item.pos() != point:
                 item.move(point)
             if not item.isVisible():
@@ -1440,7 +1442,7 @@ class MaskPage(QWidget):
         masks = self._masks(row)
         if masks is None:
             return
-        name = '' if name == default_name(row) else name[:60]
+        name = '' if name == default_name(masks[row], row) else name[:60]
         if name != masks[row].name:
             masks[row] = replace(masks[row], name=name)
             self._set('重新命名遮罩', masks)
@@ -1462,7 +1464,9 @@ class MaskPage(QWidget):
         masks = self._masks(row)
         if masks is None or len(masks) >= 12:
             return
-        copy = replace(masks[row], name=f'{shown_name(masks[row], row)} {tr("複本")}'[:60])
+        # A copy of a mask the user named says whose copy it is; one of 遮罩 N is a mask with the next free number
+        # (`mask_numbers.settled`, by the window's `_change_photo`).
+        copy = replace(masks[row], name=f'{masks[row].name} {tr("複本")}'[:60] if masks[row].name else '')
         masks.insert(row + 1, self.turned(copy) if turn else copy)
         self._set('複製並反轉遮罩' if turn else '複製遮罩', masks, row + 1)
 
